@@ -1,0 +1,18 @@
+/* Every outside address the map uses, in one place. To change provider, change it
+   here. None of these need an account or a key. */
+const MAP_CONFIG = {
+  library: 'https://unpkg.com/maplibre-gl@6.23.1/dist/maplibre-gl.mjs',
+  libraryCss: 'https://unpkg.com/maplibre-gl@6.23.1/dist/maplibre-gl.css',
+  // Roads, lakes, lifts and towns, from OpenStreetMap.
+  streets: 'https://tiles.openfreemap.org/planet',
+  fonts: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+  // Ground height, stored as the colors of an image. "terrarium" is the recipe
+  // for turning a color back into meters.
+  terrain: { type: 'raster-dem', tiles: ['https://tiles.mapterhorn.com/{z}/{x}/{y}.webp'], tileSize: 512, maxzoom: 12, encoding: 'terrarium',
+    attribution: '<a href="https://mapterhorn.com/attribution">© Mapterhorn</a>' },
+  // The other free choice, slower in our tests:
+  terrainBackup: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 14, encoding: 'terrarium',
+    attribution: '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain Tiles</a>' },
+  exaggeration: 1.25,                       // mountains drawn 25% taller, so they read on a phone
+  towns: ['Denver', 'Boulder', 'Vail', 'Grand Junction', 'Fort Collins', 'Glenwood Springs'],
+};

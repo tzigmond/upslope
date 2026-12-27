@@ -4,7 +4,7 @@ What tomorrow will really feel like on the mountain, and what to wear for it.
 
 **Live site: https://tzigmond.github.io/brr/**
 
-Brr shows how cold it will feel at the village and at the summit, hour by hour, for the 9 Colorado Ikon mountains. It also ranks them by conditions and suggests what to wear.
+Brr shows how cold it will feel at the village and at the summit, hour by hour, for the 9 Colorado Ikon mountains. It also ranks them by conditions, suggests what to wear, and shows each mountain in 3D.
 
 ## Where it stands
 The site shows the normal weather forecast today. Next is a machine learning model that corrects the temperature forecast using measurements from real mountain stations. It will only go live if it beats the normal forecast on a season it never trained on. Progress is in [PLAN.md](PLAN.md).
@@ -15,11 +15,13 @@ python -m http.server 8000
 ```
 Then open http://localhost:8000. There is nothing to install.
 
-To add a mountain, add an entry to `mountains.json`, then run `python tools/snow_stations.py` to find its nearby snow stations. `data/all_us_mountains.json` has the rest of the US ready to copy from.
+To add a mountain, add an entry to `mountains.json`, then run `python tools/snow_stations.py` to find its nearby snow stations and `python tools/map_points.py` to place its village and summit on the 3D map. `data/all_us_mountains.json` has the rest of the US ready to copy from.
 
 ## Credits
 - Weather: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)
 - Snowpack, recent snow and station temperatures: USDA NRCS SNOTEL
+- Map: [MapLibre](https://maplibre.org/), [OpenFreeMap](https://openfreemap.org/), © [OpenMapTiles](https://openmaptiles.org/), data from [OpenStreetMap](https://www.openstreetmap.org/copyright)
+- 3D terrain: [Mapterhorn](https://mapterhorn.com/attribution)
 - Mountains: [OpenSkiMap](https://openskimap.org/), © OpenStreetMap contributors
 
 Forecasts can be wrong, and exposed ridges are often windier than shown. Brr is not connected to Ikon or any resort.

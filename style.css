@@ -1,0 +1,105 @@
+/* First light: the hour before sunrise. Indigo valleys, and a pink glow used only
+   for the chosen day and for focus. Temperature colors live in app.js (HEAT). */
+:root{color-scheme:dark;--night:#131838;--dusk:#1d2450;--line:#333c74;--ink:#f3f1fb;--soft:#b3b9e0;--glow:#f9b9a6;--village:#cf7a2e;--summit:#6f8cf0}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--night);color:var(--ink);font:400 16px/1.45 "Bricolage Grotesque",system-ui,sans-serif}
+button,select,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--glow);outline-offset:3px;border-radius:6px}
+h1,h2,h3,p{margin:0}h1:focus{outline:none}
+small{display:block;font-size:13px}.soft,small{color:var(--soft)}
+.warn{color:#ffb3a0;font-weight:600}
+
+/* Top bar */
+header{display:flex;align-items:center;gap:20px;padding:12px 18px 0}
+.brand{font-size:26px;font-weight:800;letter-spacing:-.03em;text-decoration:none}
+#days{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none}
+#days button{flex:none;min-height:44px;color:var(--soft);font-weight:600;white-space:nowrap;border-bottom:3px solid transparent}
+#days [aria-pressed=true]{color:var(--ink);border-color:var(--glow)}
+#days button:focus-visible{outline-offset:-3px}
+
+/* The answer, in one headline */
+#lead{padding:14px 18px 16px}
+#lead h1{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.025em;text-wrap:balance}
+.now{display:flex;gap:26px;margin:12px 0 8px;font-size:14px;color:var(--soft)}
+.now b{display:block;font-size:52px;line-height:.95;font-weight:700;letter-spacing:-.04em;color:var(--ink)}
+.back{color:var(--soft);font-weight:600;min-height:44px}
+.star{width:44px;height:44px;font-size:24px;line-height:1;text-align:center;color:var(--soft)}.star[aria-pressed=true]{color:var(--glow)}
+.name h1{display:inline}.name .star{display:inline-block;vertical-align:.15em}
+
+/* Map */
+#stage{position:relative;overflow:hidden;height:330px;background:var(--dusk)}
+#map,#pins{position:absolute;inset:0}
+#map{opacity:0;transition:opacity .6s}.ready #map{opacity:1}
+#pins{z-index:2;pointer-events:none;overflow:hidden;visibility:hidden}.ready #pins{visibility:visible}
+#pins svg{position:absolute;width:100%;height:100%}#pins line{stroke:var(--ink);stroke-opacity:.75;stroke-width:1.5}#pins circle{fill:var(--ink)}
+.pin,.flag{position:absolute;left:0;top:0;display:flex;align-items:center;gap:7px;background:#131838e8;border-radius:99px;padding:3px 11px 3px 3px;font-size:13px;font-weight:600;white-space:nowrap}
+.pin{pointer-events:auto}
+.pin b,.flag b{color:#10142f;border-radius:99px;font-weight:800;font-size:16px;min-width:38px;height:30px;padding:0 7px;display:grid;place-items:center}
+.flag{padding:5px 16px 5px 5px;font-size:16px;line-height:1.2}.flag b{font-size:28px;height:50px;min-width:68px}.flag small{font-weight:400;line-height:1.1}
+#stage.failed{height:auto}#stage.failed #map{position:static;opacity:1;padding:18px;color:var(--soft)}#stage.failed #pins{display:none}
+/* The map library's own styles load later, so these need !important to win. */
+.maplibregl-ctrl-attrib{background:#131838d9!important;color:var(--ink)!important;font-size:11px}.maplibregl-ctrl-attrib a{color:var(--ink)!important}
+[data-view=mountain] #stage{height:430px}
+[data-view=mountain] #stage.failed{height:auto}
+[data-view=mountain] #stage:not(.failed)::after{content:"";position:absolute;z-index:1;inset:auto 0 0;height:60px;background:linear-gradient(transparent,var(--night));pointer-events:none}
+
+/* List */
+.row{display:flex;flex-wrap:wrap;gap:8px}#tools .row:not(:empty){padding:0 18px}
+#passes{padding-top:14px!important}#passes button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:99px;font-weight:600}#passes [aria-pressed=true]{background:var(--ink);color:var(--night)}
+input,select{min-height:44px;font-size:16px;background:var(--dusk);border:1px solid var(--line);border-radius:10px;padding:0 12px}input{flex:1 1 170px}
+#list h2.group{font-size:20px;font-weight:700;padding:20px 18px 8px}
+.keys{display:grid;grid-template-columns:1fr 62px 62px;align-items:end;font-size:13px;color:var(--soft);padding:14px 18px 6px}.keys span+span{text-align:center}
+.item{display:grid;grid-template-columns:36px 1fr 62px 62px;align-items:center;padding:11px 18px 11px 6px;border-top:1px solid var(--line);position:relative}
+.item:hover{background:var(--dusk)}
+.item .star{width:36px;font-size:20px;position:relative;z-index:1;align-self:start}
+.item .open{font-size:19px;font-weight:700;line-height:1.15;padding:10px 0 2px}.item .open::after{content:"";position:absolute;inset:0}
+.item p{font-size:15px}
+.item b{font-size:25px;font-weight:700;text-align:center;letter-spacing:-.03em}
+.item b.top{color:#10142f;border-radius:99px;margin:0 3px;padding:3px 0}
+.item .wait{grid-column:3/5;text-align:center;color:var(--soft);font-size:14px}
+.again{margin:10px 18px;min-height:44px;padding:0 18px;border-radius:99px;background:var(--ink);color:var(--night);font-weight:700}
+p.note{padding:14px 18px 4px}
+
+/* Mountain page */
+.sec{padding:22px 18px 4px}.sec>h2{font-size:20px;font-weight:700;letter-spacing:-.01em;margin-bottom:8px}
+.sec ul{padding-left:20px;margin:6px 0 10px}.sec li{margin:3px 0}
+.wear>p{font-size:22px;line-height:1.2;font-weight:600}
+.danger{margin:18px 18px 0;padding:14px 16px;border-radius:14px;background:#4a1f3a;color:#ffe3da;font-weight:600}.danger p+p{margin-top:8px}
+.plot{position:relative}.plot svg{display:block;width:100%}
+.plot text{font-size:13px;fill:var(--soft)}.plot .name{fill:var(--ink);font-weight:600;font-size:14px}
+.grid{stroke:var(--line)}.zero{stroke:#7079b8}.cross{stroke:var(--soft)}.cross[hidden]{display:none}
+polyline{fill:none;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+polyline.base{stroke:var(--village)}polyline.top{stroke:var(--summit)}circle.base{fill:var(--village)}circle.top{fill:var(--summit)}.bar{fill:var(--summit)}
+.tip{position:absolute;top:0;width:124px;background:var(--night);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:14px;pointer-events:none}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:400}td,thead th+th{text-align:right}td{font-weight:600}th,td{padding:7px 0;border-top:1px solid var(--line)}thead th{border:0;color:var(--soft)}
+details{margin-top:8px}summary{cursor:pointer;color:var(--soft);min-height:44px;line-height:44px}
+footer{padding:28px 18px;color:var(--soft);font-size:13px}
+
+@media(min-width:800px){
+  header{padding:14px 32px 0;gap:22px}#lead{padding-left:32px;padding-right:32px}
+  /* Home: list on the left, map filling the rest. */
+  [data-view=home] #app{display:grid;grid-template:auto auto 1fr/480px 1fr;height:100vh}
+  [data-view=home] header{grid-area:1/1}[data-view=home] #lead{grid-area:2/1}
+  [data-view=home] #panel{grid-area:3/1;overflow-y:auto}
+  [data-view=home] #stage{grid-area:1/2/4/3;height:auto}
+  [data-view=home] #stage.failed{padding:32px}
+  [data-view=home] #days{gap:14px}
+  [data-view=home] #lead h1{font-size:44px}.now b{font-size:64px}
+  .keys,#tools .row:not(:empty),p.note,#list h2.group,footer{padding-left:32px;padding-right:32px}
+  .item{padding-right:32px;padding-left:20px;grid-template-columns:36px 1fr 62px 62px}.again{margin-left:32px}
+  /* Mountain: the 3D view fills the top, with the title resting on it. */
+  [data-view=mountain] #stage{height:min(600px,72vh)}
+  [data-view=mountain]:not(.nomap) header{position:absolute;z-index:3;width:100%}
+  [data-view=mountain]:not(.nomap) #days button,[data-view=mountain] .back{color:var(--ink)}
+  [data-view=mountain]:not(.nomap) #lead{position:absolute;z-index:3;top:70px;max-width:460px}
+  [data-view=mountain] #lead h1{font-size:60px}
+  [data-view=mountain] #stage:not(.failed)::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#131838d9,#13183880 32%,transparent 52%),linear-gradient(#131838b3,transparent 90px);pointer-events:none}
+  [data-view=mountain] #panel{max-width:1240px;margin:auto;padding:0 32px}
+  .cols{display:grid;grid-template-columns:3fr 2fr;gap:0 44px}.cols .sec{padding-left:0;padding-right:0}.danger{margin-left:0;margin-right:0}
+  [data-view=mountain] footer{padding-left:0;padding-right:0}
+}
+@media(prefers-reduced-motion:reduce){#map{transition:none}}

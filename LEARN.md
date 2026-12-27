@@ -29,3 +29,21 @@ Measure the noise first. Find times when you know nothing happened, look at how 
 
 **Interview question.** *You find large outliers in your target variable. Should you remove them?*
 Only if you can show they are measurement errors using evidence that does not depend on your model or its baseline. Removing points because the prediction was far off is a form of leakage: it bakes the answer into the data and makes the test look better than real life. Decide the rules before looking at scores, apply the same rules to training and test data, and report how much was removed.
+
+## 3. How the map and the 3D terrain work
+
+**What we did.** The home page has a dark map with a pin for each mountain. Opening a mountain flies the same map into a 3D view, with labels standing on the village and the summit.
+
+**How it works.**
+- **Tiles.** The world is cut into small squares, with a new set for every zoom level. The browser only downloads the squares on screen, so a map of the whole planet still loads on a phone.
+- **Two kinds of tiles.** Roads, lakes and lifts arrive as shapes (vector tiles from OpenFreeMap), so we choose the colors ourselves. Ground height arrives as pictures (from Mapterhorn), where each pixel's color is a code for a height: `red * 256 + green + blue / 256 - 32768` meters.
+- **3D.** MapLibre turns those heights into a mesh, like a sheet draped over the mountains, and the phone's graphics chip draws it. The pink light is the same height data again: steep ground facing the rising sun gets the light color, and ground facing away gets the dark one.
+- **Where the labels go.** We knew how high each village and summit is, but not where. Ski lifts start at the village and end near the summit, so we looked up the height of both ends of every lift nearby and kept the best matches. All 18 points landed within about 105 feet of the known heights.
+- **Keeping it fast.** The list comes first and the map second. There is only ever one map, and the 3D is switched off on the home page.
+
+**What we measured.** On a simulated slow phone, the numbers appeared after about 1.2 seconds and the full 3D view after about 7.5. The other free height source, AWS Terrain Tiles, took about 8.5. That is only three clean runs each on one computer, so it is a hint, not proof.
+
+**What could go wrong.** The map depends on three free services that could slow down or disappear, so their addresses sit in one file, and the page works without them. The ground is drawn 25% taller than it is, so slopes look steeper than real life. This is scenery, not a tool for judging terrain.
+
+**Interview question.** *Your page needs a heavy component, like a 3D map. How do you keep the page fast?*
+Decide what the visitor came for and send that first. Here it is a few numbers, so the list never waits for the map. Load the heavy part afterwards, make it once and reuse it, and turn off what is not on screen. Then plan for it to fail: block it on purpose and check the page still does its job. Measure on a slow phone, not on your own laptop.

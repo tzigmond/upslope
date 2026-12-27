@@ -25,15 +25,16 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 - [ ] Add a `LEARN.md` entry
 
 ## Design pass
-- [ ] Mock up 2 different looks and choose one from screenshots
+- [x] Mock up 2 different looks and choose one from screenshots
 - [x] Test which free terrain source loads faster on a phone
-- [ ] Map style and terrain addresses in one config file
-- [ ] Home: dark Colorado map with feels-like markers, plus the list
-- [ ] Mountain page: 3D terrain with village and summit labels
-- [ ] Below it: hourly chart, wind, snow, what to wear, with room for the packing list after it
-- [ ] Check that the list still works when the map fails
-- [ ] Credits for OpenStreetMap, OpenFreeMap and the terrain source
-- [ ] Add a `LEARN.md` entry on the map and 3D terrain
+- [x] Map style and terrain addresses in one config file
+- [x] Home: dark Colorado map with feels-like markers, plus the list
+- [x] Mountain page: 3D terrain with village and summit labels
+- [x] Below it: hourly chart, wind, snow, what to wear, with room for the packing list after it
+- [x] Check that the list still works when the map fails
+- [x] Credits for OpenStreetMap, OpenFreeMap and the terrain source
+- [x] Add a `LEARN.md` entry on the map and 3D terrain
+- [ ] Try the 3D map on a real phone
 
 ## 3. Train the temperature fixer
 - [x] Set aside 2025-26 and three whole groups of stations before training

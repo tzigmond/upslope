@@ -1,0 +1,142 @@
+/* ---------------------------------------------------------------------------
+   BRR: the map. One map is made once and moved between the two pages, because
+   each new one would cost a phone more memory and a fresh download.
+   app.js loads this last. If anything here fails, the list is not affected.
+   ------------------------------------------------------------------------- */
+const phone = () => innerWidth < 800;
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SHORT = { 'Arapahoe Basin': 'A-Basin', 'Copper Mountain': 'Copper', 'Aspen Mountain': 'Aspen Mtn', 'Aspen Highlands': 'Highlands' };
+let map = null;
+
+/* The look: indigo valleys and snowy peaks, lit from the east just before sunrise. */
+function mapStyle() {
+  const line = (id, layer, filter, paint, more = {}) => ({ id, type: 'line', source: 'osm', 'source-layer': layer, filter, paint, ...more });
+  return { version: 8, glyphs: MAP_CONFIG.fonts,
+    // The height data is listed twice on purpose: MapLibre draws sharper shading
+    // when the 3D shape and the shading do not share a source.
+    sources: { osm: { type: 'vector', url: MAP_CONFIG.streets }, dem: MAP_CONFIG.terrain, shade: MAP_CONFIG.terrain },
+    layers: [
+      { id: 'ground', type: 'background', paint: { 'background-color': '#131838' } },
+      // Color by height in meters. Trees stop near 3,500 m here, so snow starts there.
+      { id: 'tint', type: 'color-relief', source: 'shade', paint: { 'color-relief-color': ['interpolate', ['linear'], ['elevation'], 1500, '#151a3e', 2300, '#1f2658', 2800, '#2f3878', 3200, '#525a9e', 3500, '#a89cc6', 3800, '#f0c9c6', 4200, '#fff0ea'] } },
+      { id: 'shading', type: 'hillshade', source: 'shade', paint: { 'hillshade-illumination-direction': 105, 'hillshade-illumination-anchor': 'map', 'hillshade-exaggeration': .55, 'hillshade-shadow-color': '#0c1030', 'hillshade-highlight-color': '#ffc4b0', 'hillshade-accent-color': '#1a1f4a' } },
+      { id: 'water', type: 'fill', source: 'osm', 'source-layer': 'water', paint: { 'fill-color': '#0f1330' } },
+      line('roads', 'transportation', ['in', ['get', 'class'], ['literal', ['motorway', 'trunk']]], { 'line-color': '#aeb4e6', 'line-opacity': .45, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, .6, 13, 3] }),
+      line('lifts', 'transportation', ['==', ['get', 'class'], 'aerialway'], { 'line-color': '#131838', 'line-width': 1.6, 'line-opacity': .8 }, { minzoom: 10 }),
+      line('states', 'boundary', ['==', ['get', 'admin_level'], 4], { 'line-color': '#8f97d4', 'line-dasharray': [3, 2], 'line-opacity': .6 }),
+      { id: 'towns', type: 'symbol', source: 'osm', 'source-layer': 'place', maxzoom: 10, filter: ['in', ['get', 'name:en'], ['literal', MAP_CONFIG.towns]], layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 13 }, paint: { 'text-color': '#c9cef0', 'text-halo-color': '#131838', 'text-halo-width': 1.5 } },
+    ] };
+}
+
+/* Browsers stop drawing in background tabs, so a map there would never finish. */
+const seen = () => new Promise(ok => { if (!document.hidden) return ok(); const f = () => { if (!document.hidden) { document.removeEventListener('visibilitychange', f); ok(); } }; document.addEventListener('visibilitychange', f); });
+
+async function startMap() {
+  await seen();
+  document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: MAP_CONFIG.libraryCss }));
+  const lib = await import(MAP_CONFIG.library);
+  const made = new lib.Map({ container: 'map', style: mapStyle(), attributionControl: false, maxPitch: 75, canvasContextAttributes: { antialias: true }, center: [-106.2, 39.6], zoom: 7,
+    // One finger scrolls the page, two move the map. Otherwise the map would trap
+    // anyone trying to scroll past it.
+    cooperativeGestures: true });
+  made.addControl(new lib.AttributionControl({ compact: false }), 'bottom-right');
+  await new Promise((ok, no) => {
+    // Give up after 20 seconds of actually being looked at.
+    let left = 20; const slow = setInterval(() => { if (!document.hidden && --left <= 0) { clearInterval(slow); no(new Error('map took too long')); } }, 1000);
+    made.once('load', () => { clearInterval(slow); ok(); });
+  }).catch(e => { made.remove(); throw e; });
+  made.setSky({ 'sky-color': '#232a63', 'horizon-color': '#f4a99a', 'fog-color': '#3a3a78', 'sky-horizon-blend': .75, 'horizon-fog-blend': .6, 'fog-ground-blend': .75 });
+  map = made;
+  map.on('render', pins);
+  $('stage').classList.add('ready');
+  camera(false);
+}
+
+const toKm = (a, b) => { const x = (b[1] - a[1]) * 111.32 * Math.cos(a[0] * Math.PI / 180), y = (b[0] - a[0]) * 110.57; return { x, y, far: Math.hypot(x, y) }; };
+
+/* Points the camera at all the mountains, or flies to the open one. */
+function camera(move) {
+  if (!map) return;
+  map.resize();
+  map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });   // the last page's padding would add up
+  if (open) {
+    map.setTerrain({ source: 'dem', exaggeration: MAP_CONFIG.exaggeration });
+    let view = { center: [open.lon, open.lat], zoom: 12, bearing: 0 };
+    if (open.village && open.summit) {
+      // Stand behind the village and look up at the summit. The farther apart
+      // they are, the farther back the camera goes.
+      const { x, y, far } = toKm(open.village, open.summit);
+      view = { center: [(open.village[1] + open.summit[1]) / 2, (open.village[0] + open.summit[0]) / 2], bearing: Math.atan2(x, y) * 180 / Math.PI,
+        zoom: Math.max(11.4, Math.min(13.4, 12.85 - Math.log2(far / 3.8))) - (phone() ? .55 : 0) };
+    }
+    const to = { ...view, pitch: 66, padding: phone() ? { top: 60, bottom: 0, left: 0, right: 0 } : { top: 120, bottom: 0, left: Math.min(320, innerWidth * .22), right: 0 } };
+    move && !calm() ? map.flyTo({ ...to, duration: 3200 }) : map.jumpTo(to);
+  } else {
+    map.setTerrain(null);                    // flat again, which is lighter work for a phone
+    const lat = M.map(m => m.lat), lon = M.map(m => m.lon);
+    map.fitBounds([[Math.min(...lon), Math.min(...lat)], [Math.max(...lon), Math.max(...lat)]], { bearing: 0, pitch: 0, maxZoom: 9,
+      padding: phone() ? { top: 70, bottom: 46, left: 116, right: 60 } : { top: 110, bottom: 120, left: 150, right: 170 }, duration: move && !calm() ? 1600 : 0 });
+  }
+}
+
+/* ---------- Labels ----------
+   Home: one pin per mountain with the summit number. Mountain page: two flags,
+   standing on the village and the summit. */
+function drawPins() {
+  const box = $('pins'), ready = m => skiDay(m, day);
+  box.replaceChildren(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
+  box.at = [];
+  const tag = f => { const b = el('b', {}, deg(f)); b.style.background = heat(f); return b; };
+  if (open) {
+    const d = ready(open);
+    if (d && open.village && open.summit) for (const [name, spot, f, ft] of [['Summit', open.summit, d.top[1].f, open.top], ['Village', open.village, d.base[1].f, open.base]]) {
+      box.append(el('div', { className: 'flag' }, tag(f), el('span', {}, name, el('small', {}, ft.toLocaleString() + ' ft'))));
+      box.at.push([spot[1], spot[0]]);
+    }
+  } else for (const m of M) {
+    const d = ready(m); if (!d) continue;
+    const b = el('button', { className: 'pin', onclick: () => go(m) }, tag(d.top[1].f), el('span', {}, SHORT[m.name] || m.name));
+    b.setAttribute('aria-label', `${m.name}, summit feels like ${deg(d.top[1].f)} at 9am`);
+    box.append(b); box.at.push([m.lon, m.lat]);
+  }
+  pins();
+}
+
+/* Runs on every frame while the map moves, so the labels stay on their spots. */
+function pins() {
+  const box = $('pins');
+  if (!map || !box.at) return;
+  const W = box.clientWidth, H = box.clientHeight, tags = [...box.children].slice(1);
+  const P = tags.map((e, i) => { const p = map.project(box.at[i]); return { e, spot: [box.at[i][1], box.at[i][0]], ax: p.x, ay: p.y, x: p.x, y: p.y - 78, w: e.offsetWidth + 6, h: e.offsetHeight + 5 }; });
+  if (open) {
+    // Seen from far away the two flags can cover each other. Lift the summit's.
+    if (P.length === 2 && Math.abs(P[0].x - P[1].x) < P[0].w && P[1].y - P[0].y < P[0].h) P[0].y = P[1].y - P[0].h - 4;
+  } else {
+    // Aspen's four mountains sit within 8 miles, so their pins would hide each
+    // other. Three or more that close get a tidy column beside them, with lines.
+    // Distance is judged in miles on the ground, so a small screen does not sweep
+    // in mountains that only look close.
+    const near = (a, b) => toKm(a.spot, b.spot).far < 12.5 && Math.hypot(a.ax - b.ax, a.ay - b.ay) < 70;
+    const crowd = P.find(p => P.filter(o => near(p, o)).length > 2);
+    const close = crowd ? P.filter(p => near(p, crowd)).sort((a, b) => a.ay - b.ay) : [];
+    const right = Math.min(...close.map(p => p.ax)) - 22, tall = close.reduce((a, p) => a + p.h, 0);
+    let y = Math.min(close.reduce((a, p) => a + p.ay, 0) / close.length - tall / 2, H - 26 - tall);
+    for (const p of close) { p.held = true; p.x = Math.max(p.w / 2 + 6, right - p.w / 2); p.y = y + p.h / 2; y += p.h; }
+    // Everyone else is pulled toward their spot and pushed off their neighbors,
+    // over and over, until they settle.
+    for (let k = 0; k < 120; k++) {
+      for (const p of P) if (!p.held) { p.x += (p.ax - p.x) * .03; p.y += (p.ay - p.h / 2 - 12 - p.y) * .03; }
+      for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+        const a = P[i], b = P[j]; if (a.held && b.held) continue;
+        const ox = (a.w + b.w) / 2 - Math.abs(a.x - b.x), oy = (a.h + b.h) / 2 - Math.abs(a.y - b.y);
+        if (ox <= 0 || oy <= 0) continue;
+        const up = oy <= ox, push = (up ? (a.y <= b.y ? -oy : oy) : (a.x <= b.x ? -ox : ox)) / (a.held || b.held ? 1 : 2);
+        if (!a.held) a[up ? 'y' : 'x'] += push;
+        if (!b.held) b[up ? 'y' : 'x'] -= push;
+      }
+      for (const p of P) if (!p.held) { p.x = Math.max(p.w / 2 + 6, Math.min(W - p.w / 2 - 6, p.x)); p.y = Math.max(p.h / 2 + 6, Math.min(H - p.h / 2 - 24, p.y)); }
+    }
+  }
+  for (const p of P) p.e.style.transform = `translate(${p.x - (p.w - 6) / 2}px,${p.y - (p.h - 5) / 2}px)`;
+  box.firstChild.innerHTML = P.map(p => `<line x1="${p.held ? p.x + p.w / 2 - 3 : p.x}" y1="${p.y}" x2="${p.ax}" y2="${p.ay}"/><circle cx="${p.ax}" cy="${p.ay}" r="${open ? 5 : 3.5}"/>`).join('');
+}

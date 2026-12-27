@@ -12,7 +12,7 @@ All three should be easy to see on a phone in a few seconds.
 ## Scope
 - **Now:** the 9 Colorado Ikon mountains: Arapahoe Basin, Copper, Eldora, Steamboat, Winter Park, Aspen Mountain, Aspen Highlands, Buttermilk, Snowmass.
 - **Next:** all Ikon mountains, then Epic and the rest of the US.
-- One mountain = one entry in `mountains.json`. Adding one should never need code changes. Run `tools/snow_stations.py` afterwards to fill in its nearby snow stations.
+- One mountain = one entry in `mountains.json`. Adding one should never need code changes. Afterwards run `tools/snow_stations.py` for its nearby snow stations and `tools/map_points.py` for its 3D labels.
 - **Later, do not build yet:** too cold / good / too hot buttons, AI written morning report, I-70 traffic, crowds, phone app.
 
 ## Rules
@@ -55,7 +55,7 @@ The Aspen mountains have no station within 10 miles. Castle Peak (1326:CO:SNTL) 
 
 **Design pass (after step 2, before step 3).** The feel: a dark map, big clear numbers, simple tabs. Do not copy anyone's layout, logo or branding.
 - Use the installed design skills that fit, such as frontend-design and dataviz.
-- **Show 2 different looks as screenshots before building the full thing.**
+- **Chosen look: "First light"**, the hour before sunrise. Indigo valleys, snowy peaks in pink light, Bricolage Grotesque type, and the best pick stated as one headline. Keep new work in this style.
 - **Home:** a dark map of Colorado with the 9 mountains. Each marker shows the summit "feels like" number, colored by temperature, and changes with the day. The list sits beside the map on a computer and below it on a phone.
 - **Mountain page:** 3D terrain that flies to the mountain, with village and summit labeled with their feels-like temperatures. This is the feature people should remember. Below it: hourly village vs summit chart, wind, snow, what to wear.
 - **Tools:** MapLibre GL JS with OpenFreeMap, styled dark. 3D terrain from free elevation tiles with no key, such as AWS Terrain Tiles or Mapterhorn; test which loads faster on a phone. No account, token or paid service. Keep the map style and terrain addresses in one config file.
