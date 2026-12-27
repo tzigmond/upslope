@@ -33,9 +33,9 @@ EXTRA = ["changed", "clear_calm"]
 BASIC = WEATHER + CLOCK + EXTRA + ["feet"]
 
 
-def load():
+def load(seasons=TRAIN_SEASONS):
     p = pd.read_pickle(RAW / "pairs.pkl")
-    p = p[p["season"].isin(TRAIN_SEASONS) & p["hour"].between(8, 16)]
+    p = p[p["season"].isin(seasons) & p["hour"].between(8, 16)]
     p = p.dropna(subset=[f"temperature_2m_previous_day{n}" for n in DAYS_AHEAD])
     split = json.loads((ROOT / "split.json").read_text())
     p = p[p["station"].isin(split["download_first"])].copy()
