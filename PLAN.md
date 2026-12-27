@@ -42,7 +42,8 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 - [x] Still pictures of the 3D view for phones, made by `tools/stills.mjs`
 - [x] Say "ranked without snow data", and never make such a mountain the top pick
 - [x] Count the drive in the ranking, from Denver unless changed
-- [ ] Approve the screenshots, then publish
+- [x] Approve the screenshots, then publish
+- [ ] Fine tune: everything people need at a quick look
 - [ ] Add the survey link (`SURVEY_URL` in `map-config.js`)
 
 ## 3. Train the temperature fixer
