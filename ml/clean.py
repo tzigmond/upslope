@@ -1,11 +1,12 @@
 """Step B, part 2: remove broken readings and pair the rest with forecasts.
 
-    python ml/clean.py
+    python ml/clean.py                training seasons only, with whatever has arrived
+    python ml/clean.py --with-test    also the 2025-26 test, once every station is in
 
 A reading is never removed for disagreeing with the FORECAST. Those misses are
 exactly what the model has to learn, and dropping them would fake a good score.
 """
-import json
+import json, sys
 import numpy as np, pandas as pd
 from config import RAW, ROOT, SEASONS, TRAIN_SEASONS
 
@@ -23,16 +24,16 @@ def load_measured(season):
     return pd.concat(parts, ignore_index=True).sort_values(["station", "date"], ignore_index=True)
 
 
-def clean(d):
-    """Blank out bad readings. Returns the data and a count for each reason."""
-    count = {}
+def clean(d, keep):
+    """Blank out bad readings. Returns the kept stations and a count for each reason."""
+    count, ours = {}, d["station"].isin(keep)
     def drop(name, bad):
         bad = bad & d["value"].notna()
-        count[name] = int(bad.sum())
+        count[name] = int((bad & ours).sum())
         d.loc[bad, "value"] = np.nan
 
     d = d.copy()
-    count["missing to begin with"] = int(d["value"].isna().sum())
+    count["missing to begin with"] = int((d["value"].isna() & ours).sum())
     # USDA's own marks: edited, estimated, suspect, or no usable profile.
     drop("flagged by USDA", d["qcFlag"].isin(list("EBKXSN")))
     drop("impossible value", ~d["value"].between(-60, 95) & d["value"].notna())
@@ -51,7 +52,13 @@ def clean(d):
     far = gap.abs().gt(30).stack()
     far = far[far].index
     drop("30+ F off from other stations", pd.MultiIndex.from_frame(d[["date", "station"]]).isin(far))
-    return d, count
+    return d[ours], count
+
+
+def arrived(seasons):
+    """Stations whose forecasts are complete for every season asked for."""
+    have = [{f.name.split(".")[0] for f in (RAW / "forecast" / s).glob("*.csv.gz")} for s in seasons]
+    return set.intersection(*have)
 
 
 def load_forecast(season):
@@ -80,9 +87,18 @@ def check_hours(p):
 
 
 if __name__ == "__main__":
-    report, pairs = {}, []
-    for season in SEASONS:
-        m, count = clean(load_measured(season))
+    seasons, have = list(TRAIN_SEASONS), arrived(TRAIN_SEASONS)
+    if "--with-test" in sys.argv:
+        everyone = set(json.loads((ROOT / "split.json").read_text())["group"])
+        missing = everyone - arrived(SEASONS)
+        # The test may be opened once. Refuse while any station is still missing.
+        assert not missing, f"{len(missing)} stations are not downloaded yet"
+        seasons = list(SEASONS)
+    report, pairs = {"stations with forecasts so far": len(have)}, []
+    for season in seasons:
+        # Clean with ALL stations, so each one is compared with the whole state,
+        # then keep the ones whose forecasts have arrived.
+        m, count = clean(load_measured(season), have)
         p = m.merge(load_forecast(season), on=["date", "station"], how="inner")
         p = add_local_time(p).assign(season=season)
         fc = [c for c in p if c.endswith("_previous_day1")]

@@ -16,26 +16,27 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 
 ## 2. Get the data
 - [x] Check which forecast inputs are available 1 to 7 days ahead, and drop the rest
-- [ ] Pick more Colorado SNOTEL stations, mostly at ski area elevations
+- [x] Pick more Colorado SNOTEL stations, mostly at ski area elevations
 - [ ] Look for something closer to the Aspen mountains
-- [ ] Download forecasts and measurements from January 2024 on, keeping 2026-27 out
+- [ ] Download 40 priority stations, then the rest, then the test season (2026-27 is never downloaded)
+- [ ] Clean again with every station in before the final training
 - [ ] Line up the hours (stations are UTC-8 all year)
 - [ ] Remove broken sensor readings
 - [ ] Add a `LEARN.md` entry
 
 ## Design pass
 - [ ] Mock up 2 different looks and choose one from screenshots
-- [ ] Test which free terrain source loads faster on a phone
+- [x] Test which free terrain source loads faster on a phone
 - [ ] Map style and terrain addresses in one config file
 - [ ] Home: dark Colorado map with feels-like markers, plus the list
 - [ ] Mountain page: 3D terrain with village and summit labels
-- [ ] Below it: hourly chart, wind, snow, what to wear
+- [ ] Below it: hourly chart, wind, snow, what to wear, with room for the packing list after it
 - [ ] Check that the list still works when the map fails
 - [ ] Credits for OpenStreetMap, OpenFreeMap and the terrain source
 - [ ] Add a `LEARN.md` entry on the map and 3D terrain
 
 ## 3. Train the temperature fixer
-- [ ] Set aside 2025-26 and a few whole stations before training
+- [x] Set aside 2025-26 and three whole groups of stations before training
 - [ ] Score the raw forecast
 - [ ] Try subtracting the average miss
 - [ ] Try linear regression
@@ -56,4 +57,11 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 - [ ] Accuracy page, scoring 2026-27 live with the locked model
 
 ## Later
+Do not build these yet. The packing list comes first, after the design pass.
+- [ ] Packing list: built from the mountain, day and weather, plus basics like pass, helmet, boots and goggles. Check items off, saved on the phone. A share link gives friends the same list, with no accounts or server.
+- [ ] I-70 traffic: check whether Colorado's public road data is free to use and works without a server or secret key
+- [ ] Links to each resort's official webcams
 - [ ] The rest of the Ikon mountains, then Epic and the rest of the US
+
+## Not doing for now
+Live lift lines and user video clips. Both need lots of users and a server.

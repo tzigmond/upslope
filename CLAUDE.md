@@ -35,6 +35,7 @@ Speed first: make sensible choices and keep moving. I want to learn as we go, mo
 - Forecast: `previous-runs-api.open-meteo.com/v1/forecast`, variable `temperature_2m_previous_day1`, starts January 2024. Set `elevation` (meters) to the station's height.
 - Get all the history available, from January 2024 on.
 - **No leakage:** every weather input must be a value that was forecast ahead of time, never what actually happened. Tomorrow's model uses forecasts made one day earlier (`_previous_day1`), day 3 uses three days earlier (`_previous_day3`), and so on. This covers wind, cloud and humidity too, not just temperature.
+- Start cleaning and testing with about 40 stations. Add the rest before the final training, and do not look at any 2025-26 result until every station is in.
 - Check that each input is really available that way, and drop any that are not. Also check that `temperature_2m_previous_day2` to `_previous_day7` are available.
 - Measured: USDA AWDB API, `wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data`, element `TOBS`, duration `HOURLY`.
 - Station times are UTC-8 all year. Request the forecast in `Etc/GMT+8` or the hours will not line up.

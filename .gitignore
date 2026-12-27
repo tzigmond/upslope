@@ -5,3 +5,6 @@ __pycache__/
 
 # Raw downloads are large and can be fetched again with ml/download.py
 ml/raw/
+
+# Design mockups are throwaway, only the chosen look gets built
+mockups/
