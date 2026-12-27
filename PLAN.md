@@ -20,8 +20,8 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 - [ ] Look for something closer to the Aspen mountains
 - [ ] Download 40 priority stations, then the rest, then the test season (2026-27 is never downloaded)
 - [ ] Clean again with every station in before the final training
-- [ ] Line up the hours (stations are UTC-8 all year)
-- [ ] Remove broken sensor readings
+- [x] Line up the hours (stations are UTC-8 all year)
+- [x] Remove broken sensor readings (first 40 stations)
 - [ ] Add a `LEARN.md` entry
 
 ## Design pass

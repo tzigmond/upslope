@@ -1,0 +1,39 @@
+{
+  "stations with forecasts so far": 40,
+  "2023-24": {
+    "missing to begin with": 158,
+    "flagged by USDA": 3,
+    "impossible value": 0,
+    "one-hour spike": 1,
+    "stuck for 12+ hours": 0,
+    "30+ F off from other stations": 13,
+    "readings": 152241,
+    "hours with no forecast": 3746,
+    "calendar days": 103,
+    "first day": "2024-01-19",
+    "last day": "2024-04-30",
+    "stations": 38,
+    "station-days": 3903
+  },
+  "2024-25": {
+    "missing to begin with": 1383,
+    "flagged by USDA": 770,
+    "impossible value": 0,
+    "one-hour spike": 1,
+    "stuck for 12+ hours": 0,
+    "30+ F off from other stations": 0,
+    "readings": 290176,
+    "hours with no forecast": 0,
+    "calendar days": 181,
+    "first day": "2024-11-01",
+    "last day": "2025-04-30",
+    "stations": 40,
+    "station-days": 7181
+  },
+  "stations kept": 40,
+  "best hour shift, number of stations": {
+    "0": 38,
+    "-1": 1,
+    "1": 1
+  }
+}
