@@ -43,6 +43,7 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 - [x] Say "ranked without snow data", and never make such a mountain the top pick
 - [x] Count the drive in the ranking, from Denver unless changed
 - [x] Approve the screenshots, then publish
+- [x] Name only as the headline, A to Z table, °F / °C switch, no dragging pictures
 - [ ] Fine tune: everything people need at a quick look
 - [ ] Add the survey link (`SURVEY_URL` in `map-config.js`)
 

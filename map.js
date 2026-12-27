@@ -81,7 +81,9 @@ function camera(move) {
       look = { center: [(m.village[1] + m.summit[1]) / 2, (m.village[0] + m.summit[0]) / 2], bearing: Math.atan2(x, y) * 180 / Math.PI,
         zoom: Math.max(11.4, Math.min(13.4, 12.85 - Math.log2(far / 3.8))) - (phone() ? .55 : 0) };
     }
-    const to = { ...look, pitch: 66, padding: phone() ? { top: 60, bottom: 0, left: 0, right: 0 } : { top: 120, bottom: 0, left: view === 'home' ? innerWidth * .42 : Math.min(320, innerWidth * .22), right: 0 } };
+    // Home's picture is shorter, so step back a little to keep the village in it.
+    if (view === 'home') look.zoom -= .3;
+    const to = { ...look, pitch: 66, padding: phone() ? { top: 60, bottom: 0, left: 0, right: 0 } : { top: 120, bottom: view === 'home' ? 40 : 0, left: view === 'home' ? innerWidth * .42 : Math.min(320, innerWidth * .22), right: 0 } };
     move && !calm() ? map.flyTo({ ...to, duration: 3200 }) : map.jumpTo(to);
   } else {
     map.setTerrain(null);                    // flat again, which is lighter work for a phone
@@ -98,17 +100,17 @@ function drawPins() {
   const box = $('pins'), m = subject(), ready = m => skiDay(m, day);
   box.replaceChildren(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
   box.at = [];
-  const tag = f => { const b = el('b', {}, deg(f)); b.style.background = heat(f); return b; };
+  const tag = (f, write = deg) => { const b = el('b', {}, write(f)); b.style.background = heat(f); return b; };
   if (m) {
     const d = ready(m);
     if (d && m.village && m.summit) for (const [name, spot, f, ft] of [['Summit', m.summit, d.top[1].f, m.top], ['Village', m.village, d.base[1].f, m.base]]) {
-      box.append(el('div', { className: 'flag' }, tag(f), el('span', {}, name, el('small', {}, ft.toLocaleString() + ' ft'))));
+      box.append(el('div', { className: 'flag' }, tag(f, degU), el('span', {}, name, el('small', {}, ft.toLocaleString() + ' ft'))));
       box.at.push([spot[1], spot[0]]);
     }
   } else for (const m of M) {
     const d = ready(m); if (!d) continue;
     const b = el('button', { className: 'pin', onclick: () => go(m) }, tag(d.top[1].f), el('span', {}, SHORT[m.name] || m.name));
-    b.setAttribute('aria-label', `${m.name}, summit feels like ${deg(d.top[1].f)} at 9am`);
+    b.setAttribute('aria-label', `${m.name}, summit feels like ${degU(d.top[1].f)} at 9am`);
     box.append(b); box.at.push([m.lon, m.lat]);
   }
   pins();

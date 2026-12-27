@@ -71,27 +71,26 @@ function fromWhere(m) {
 // When the drive changed the answer, say what it cost.
 function farther() {
   const m = bestAnywhere(M)[0]; if (!m || m === pick || !m.drive[S.from]) return '';
-  return el('p', { className: 'drive' }, 'Better conditions, longer drive: ', el('a', { href: linkOf(m) }, m.name), `, ${lasts(m.drive[S.from])}.`);
+  return el('p', { className: 'drive' }, 'Worth a longer drive: ', el('a', { href: linkOf(m) }, m.name), `, ${lasts(m.drive[S.from])}.`);
 }
 
 /* The answer at the top of Home and Map. */
-function headline(withReason) {
+function headline() {
   const d = pick && skiDay(pick, day), loaded = M.some(m => skiDay(m, day));
   if (!d) return [el(loaded ? 'h1' : 'p', { className: trouble ? 'warn' : loaded ? '' : 'soft' }, trouble || (!loaded ? (M.some(m => m.wx) ? 'No forecast for this day yet.' : 'Getting the forecast…')
     : snowDone ? 'No top pick right now, because no snow station is answering.' : 'Checking the snow stations…'))];
-  // If somewhere farther has better conditions, do not claim this one is simply the best.
-  const verdict = pick !== bestAnywhere(M)[0] && pick.drive[S.from] <= 180 ? 'looks like the best day trip' : 'looks best';
+  // Just the name. Being here at all says it is the pick, and the next lines say why.
   return [
-    el('button', { onclick: () => go(pick) }, el('h1', {}, `${pick.name} ${verdict} ${when()}${withReason ? ': ' + reason(pick, d) : ''}.`)),
-    temps(d), el('p', {}, wear(d).short + '.'), ...dangers(d).map(r => el('p', { className: 'warn' }, '⚠ ' + r.short)), fromWhere(pick), farther()];
+    el('button', { onclick: () => go(pick) }, el('h1', {}, pick.name)),
+    temps(d), el('p', {}, cap(reason(pick, d)).replace(' and ', ', ').replace(' up top', '') + '.'), el('p', {}, wear(d).short + '.'), ...dangers(d).map(r => el('p', { className: 'warn' }, '⚠ ' + r.short)), fromWhere(pick), farther()];
 }
-const temps = d => el('div', { className: 'now' }, el('div', {}, el('b', {}, deg(d.top[1].f)), 'summit feels like, 9am'), el('div', {}, el('b', {}, deg(d.base[1].f)), 'village feels like, 9am'));
+const temps = d => el('div', { className: 'now' }, el('div', {}, el('b', {}, degU(d.top[1].f)), 'summit feels like, 9am'), el('div', {}, el('b', {}, degU(d.base[1].f)), 'village feels like, 9am'));
 const retry = () => el('button', { className: 'again', textContent: 'Try again', onclick: () => { trouble = ''; draw(); } });
 const favorites = () => best(M.filter(m => S.fav.includes(keyOf(m))));
 const load = a => { if (!trouble) a.forEach(want); };
 
 /* ---------- Home ---------- */
-let sorted = { by: 'best', up: false };
+let sorted = { by: 'name', up: true };       // A to Z until someone taps a column
 const COLUMNS = [
   { key: 'name', name: 'Mountain', of: m => m.name, up: true },
   { key: 'drive', name: 'Drive', of: m => m.drive[S.from] ?? null, show: m => m.drive[S.from] ? lasts(m.drive[S.from]) : null, up: true, wide: true },
@@ -102,11 +101,11 @@ const COLUMNS = [
   { key: 'pack', name: 'Pack', of: m => m.snow ? m.snow.pct : null, show: m => m.snow ? m.snow.pct + '%' : null },
 ];
 function table() {
-  const col = COLUMNS.find(c => c.key === sorted.by), value = m => { const d = skiDay(m, day); return d ? col.of(m, d) : null; };
+  const col = COLUMNS.find(c => c.key === sorted.by), value = m => { const d = skiDay(m, day); return d || ['name', 'drive'].includes(col.key) ? col.of(m, d) : null; };
   // A mountain with no reading goes last whichever way the column is sorted.
-  const rows = !col ? best(M) : [...M].sort((a, b) => { const x = value(a), y = value(b); if (x == null || y == null) return (x == null) - (y == null); return (x < y ? -1 : x > y ? 1 : 0) * (sorted.up ? 1 : -1); });
+  const rows = [...M].sort((a, b) => { const x = value(a), y = value(b); if (x == null || y == null) return (x == null) - (y == null); return (x < y ? -1 : x > y ? 1 : 0) * (sorted.up ? 1 : -1); });
   const head = el('tr', {}, ...COLUMNS.map(c => {
-    const on = c.key === sorted.by, th = el('th', { scope: 'col', className: c.wide ? 'wide' : '' }, el('button', { onclick: () => { sorted = { by: c.key, up: on ? !sorted.up : !!c.up }; draw(); } }, c.name, el('span', { className: 'arrow' }, on ? (sorted.up ? '▲' : '▼') : '')));
+    const on = c.key === sorted.by, th = el('th', { scope: 'col', className: c.wide ? 'wide' : '' }, el('button', { onclick: () => { sorted = { by: c.key, up: on ? !sorted.up : !!c.up }; draw(); } }, c.name, ['summit', 'village'].includes(c.key) ? el('span', { className: 'unit' }, ' °' + S.unit) : '', el('span', { className: 'arrow' }, on ? (sorted.up ? '▲' : '▼') : '')));
     if (on) th.setAttribute('aria-sort', sorted.up ? 'ascending' : 'descending');
     return th;
   }));
@@ -114,7 +113,7 @@ function table() {
     const d = skiDay(m, day), name = el('th', { scope: 'row' }, el('a', { href: linkOf(m) }, m.name));
     // A phone has no room for a Drive column, so it goes under the name there.
     if (m.drive[S.from]) name.append(el('small', { className: 'narrow' }, lasts(m.drive[S.from]) + ' drive'));
-    if (d && snowDone && !m.recent) name.append(el('small', {}, 'ranked without snow data'));
+    if (d && snowDone && !m.recent) name.append(el('small', {}, 'no snow data'));
     return el('tr', {}, name, ...COLUMNS.slice(1).map(c => {
       const v = d ? c.show(m, d) : null, td = el('td', { className: c.wide ? 'wide' : '' }, v ?? '–');
       if (d && c.key === 'summit') { const chip = el('b', {}, v); chip.style.background = heat(d.top[1].f); td.replaceChildren(chip); }
@@ -122,9 +121,9 @@ function table() {
       return td;
     }));
   });
-  return el('section', { className: 'block' }, el('div', { className: 'title' }, el('h2', {}, `All ${M.length} mountains ${when()}`), sorted.by === 'best' ? el('small', {}, 'Best first') : el('button', { className: 'link', onclick: () => { sorted = { by: 'best' }; draw(); } }, 'Sort by best')),
+  return el('section', { className: 'block' }, el('h2', {}, `All ${M.length} mountains ${when()}`),
     el('table', { className: 'all' }, el('thead', {}, head), el('tbody', {}, ...body)),
-    el('p', { className: 'soft fine' }, `Summit and village: feels like at 9am. Snow: ${day >= 3 ? 'forecast for' : 'estimated new snow in'} the 3 days before 8am. Wind: strongest gust up top, in mph. Pack: snowpack compared with normal. Drive: dry roads and no traffic, so allow more on ski mornings. A dash means no station nearby.`));
+    el('p', { className: 'soft fine' }, `Summit and village: feels like at 9am, in °${S.unit}. Snow: ${day >= 3 ? 'forecast for' : 'estimated new snow in'} the 3 days before 8am. Wind: strongest gust up top, in mph. Pack: snowpack compared with normal. Drive: dry roads and no traffic, so allow more on ski mornings. A dash means no station nearby.`));
 }
 
 function preview() {
@@ -133,7 +132,7 @@ function preview() {
   const d = skiDay(m, day), spots = SPOTS[linkOf(m).slice(1)];
   const shot = el('div', { className: 'shot' }, el('img', { src: picture(m), alt: `3D view of ${m.name}`, loading: 'lazy', onerror: () => shot.classList.add('bare') }));
   for (const [name, f, at] of [['Summit', d.top[1].f, spots?.summit], ['Village', d.base[1].f, spots?.village]]) if (at) {
-    const tag = el('b', {}, deg(f)), flag = el('div', { className: 'flag' }, tag, el('span', {}, name)); tag.style.background = heat(f); flag.style.left = at[0] + '%'; flag.style.top = at[1] + '%'; shot.append(flag);
+    const tag = el('b', {}, degU(f)), flag = el('div', { className: 'flag' }, tag, el('span', {}, name)); tag.style.background = heat(f); flag.style.left = at[0] + '%'; flag.style.top = at[1] + '%'; shot.append(flag);
   }
   shot.append(el('small', { className: 'credit' }, MAP_CONFIG.credit));
   return el('section', { className: 'block' }, el('h2', {}, `See ${m.name} in 3D`), el('a', { className: 'peek', href: linkOf(m) }, shot,
@@ -141,13 +140,10 @@ function preview() {
 }
 
 function drawHome() {
-  $('lead').replaceChildren(el('p', { className: 'what' }, 'How cold it will feel on the mountain, and what to wear.'), ...headline(true));
+  $('lead').replaceChildren(...headline());
   const favs = favorites(), out = trouble ? [retry()] : [];
   if (favs.length) out.push(el('section', { className: 'block' }, el('h2', {}, 'Your favorites'), keys(), ...favs.map(item)));
-  out.push(table(), preview(), el('section', { className: 'block' }, el('h2', {}, 'How it works'),
-    el('p', {}, 'Brr takes the forecast for the exact height of the village and the summit, and adds snow measured by nearby government stations.'),
-    el('p', {}, el('b', {}, 'The forecast misses by about 3 degrees.'), ' That is the average for tomorrow at 40 Colorado mountain stations over two winters, 8am to 4pm. We are training a model to do better, and it will only go live if it proves it on a winter it has never seen.'),
-    el('a', { className: 'link', href: '#how' }, 'More about how it works')));
+  out.push(table(), preview());
   if (SURVEY_URL) out.push(el('section', { className: 'block' }, el('h2', {}, 'Help make Brr better'), el('p', {}, 'Tell us what you check before a ski day. It takes a few minutes.'), el('a', { className: 'again', href: SURVEY_URL, target: '_blank', rel: 'noopener' }, 'Take the survey')));
   $('list').replaceChildren(...out);
   load(M);
@@ -159,14 +155,14 @@ function drawMountains() {
   $('list').replaceChildren(...trouble ? [el('p', { className: 'note warn' }, trouble), retry()] : [], el('div', { className: 'gallery' }, ...[...M].sort((a, b) => a.name.localeCompare(b.name)).map(m => {
     const d = skiDay(m, day), img = el('img', { src: picture(m), alt: '', loading: 'lazy', onerror: () => img.remove() });
     return el('article', { className: 'tile' }, el('a', { href: linkOf(m) }, img, el('h2', {}, m.name)), star(m),
-      el('p', {}, d ? `Summit ${deg(d.top[1].f)}, village ${deg(d.base[1].f)}` : 'Loading…'),
+      el('p', {}, d ? `Summit ${degU(d.top[1].f)}, village ${degU(d.base[1].f)}` : 'Loading…'),
       el('small', {}, `${m.base.toLocaleString()} to ${m.top.toLocaleString()} ft, a ${(m.top - m.base).toLocaleString()} ft rise`));
   })), el('p', { className: 'soft fine pad' }, 'Pictures: ' + MAP_CONFIG.credit));
   load(M);
 }
 
 /* ---------- Map ---------- */
-const keys = () => el('div', { className: 'keys' }, el('span', {}, 'Feels like at 9am'), el('span', {}, 'Summit'), el('span', {}, 'Village'));
+const keys = () => el('div', { className: 'keys' }, el('span', {}, `Feels like at 9am, °${S.unit}`), el('span', {}, 'Summit'), el('span', {}, 'Village'));
 function drawMap() {
   const words = $('find').value.trim().toLowerCase(), named = m => !words || m.name.toLowerCase().includes(words);
   const passOk = m => S.pass === 'all' || (S.pass === 'both' ? m.pass.length : m.pass.includes(S.pass));
@@ -176,7 +172,7 @@ function drawMap() {
   const small = rest.length <= 45;
   if (small) rest = best(rest);
 
-  $('lead').replaceChildren(...headline(false));
+  $('lead').replaceChildren(...headline());
   const out = trouble ? [retry()] : [];
   if (favs.length) out.push(el('h2', { className: 'group' }, 'Your favorites'), keys(), ...favs.map(item));
   if (rest.length) { if (favs.length) out.push(el('h2', { className: 'group' }, 'More mountains')); out.push(keys(), ...rest.map(item)); }
@@ -197,22 +193,22 @@ function drawMountain(m) {
     $('list').replaceChildren(...trouble ? [el('button', { className: 'again', textContent: 'Try again', onclick: () => { trouble = ''; draw(); } })] : []);
     return;
   }
-  const gap = Math.round(d.base[1].f - d.top[1].f), sec = (name, ...kids) => el('section', { className: 'sec' }, el('h2', {}, name), ...kids);
-  $('lead').replaceChildren(...top, el('p', {}, gap > 3 ? `The summit feels ${gap}° colder than the village at 9am ${when()}.` : gap < -3 ? `The village feels ${-gap}° colder than the summit at 9am ${when()}.` : `The village and summit feel about the same at 9am ${when()}.`),
+  const gap = Math.round(shown(d.base[1].f)) - Math.round(shown(d.top[1].f)), much = S.unit === 'C' ? 1 : 3, sec = (name, ...kids) => el('section', { className: 'sec' }, el('h2', {}, name), ...kids);
+  $('lead').replaceChildren(...top, el('p', {}, gap > much ? `The summit feels ${gap}°${S.unit} colder than the village at 9am ${when()}.` : gap < -much ? `The village feels ${-gap}°${S.unit} colder than the summit at 9am ${when()}.` : `The village and summit feel about the same at 9am ${when()}.`),
     // The flags on the map show these numbers. Without a map they still need a home.
-    ...document.body.classList.contains('nomap') || !m.village ? [el('div', { className: 'now' }, el('div', {}, el('b', {}, deg(d.top[1].f)), 'summit feels like, 9am'), el('div', {}, el('b', {}, deg(d.base[1].f)), 'village feels like, 9am'))] : []);
+    ...document.body.classList.contains('nomap') || !m.village ? [temps(d)] : []);
 
   const w = wear(d), clothes = sec('What to wear', el('p', {}, w.list[0]), el('ul', {}, ...w.list.slice(1).map(t => el('li', {}, t))), warmth());
   clothes.classList.add('wear');
   // The packing list will go here, right after what to wear.
   const numbers = el('details', {}, el('summary', {}, 'See the numbers'), el('table', {},
-    el('thead', {}, el('tr', {}, ...['Hour', 'Village', 'Summit', 'Gusts'].map(t => el('th', {}, t)))),
+    el('thead', {}, el('tr', {}, ...['Hour', `Village °${S.unit}`, `Summit °${S.unit}`, 'Gusts'].map(t => el('th', {}, t)))),
     el('tbody', {}, ...HOURS.map((h, i) => el('tr', {}, el('th', {}, hour(h)), el('td', {}, deg(d.base[i].f)), el('td', {}, deg(d.top[i].f)), el('td', {}, Math.round(d.top[i].g) + ' mph'))))));
   const risk = dangers(d);
   $('list').replaceChildren(
     ...risk.length ? [el('div', { className: 'danger' }, ...risk.map(r => el('p', {}, '⚠ ' + r.long)))] : [],
     el('div', { className: 'cols' },
-      el('div', {}, clothes, sec('How it feels, hour by hour', el('div', { className: 'plot', id: 'feel' }), numbers)),
+      el('div', {}, clothes, sec(`How it feels, hour by hour, °${S.unit}`, el('div', { className: 'plot', id: 'feel' }), numbers)),
       el('div', {}, sec('Wind at the summit, mph', el('p', {}, cap(windText(d)) + '. Exposed ridges can be windier.'), el('div', { className: 'plot', id: 'wind' })), sec('Snow', ...snowSection(m, d)))));
   charts(d);
 }
@@ -254,15 +250,16 @@ function charts(d) {
   const text = (x, y, t, a = 'middle', c = '') => `<text class="${c}" x="${x}" y="${y}" text-anchor="${a}">${t}</text>`;
   const hours = (x, y) => HOURS.map((h, i) => i % 2 ? '' : text(x(i), y, hour(h))).join('');
 
-  const all = [...d.base, ...d.top].map(p => p.f), lo = Math.floor((Math.min(...all) - 2) / 10) * 10, hi = Math.ceil((Math.max(...all) + 2) / 10) * 10, H = 230, step = hi - lo > 60 ? 20 : 10;
-  plot('feel', H, 66, `Feels like, 8am to 4pm. Village ${d.base.map(p => deg(p.f)).join(', ')}. Summit ${d.top.map(p => deg(p.f)).join(', ')}.`, (x, W) => {
+  // Drawn in the chosen unit, so the grid lines land on round numbers either way.
+  const all = [...d.base, ...d.top].map(p => shown(p.f)), by = S.unit === 'C' ? 5 : 10, lo = Math.floor((Math.min(...all) - 1) / by) * by, hi = Math.ceil((Math.max(...all) + 1) / by) * by, H = 230, step = hi - lo > 6 * by ? 2 * by : by;
+  plot('feel', H, 66, `Feels like in °${S.unit}, 8am to 4pm. Village ${d.base.map(p => deg(p.f)).join(', ')}. Summit ${d.top.map(p => deg(p.f)).join(', ')}.`, (x, W) => {
     const y = f => 12 + (hi - f) * (H - 42) / (hi - lo); let s = hours(x, H - 6);
-    for (let f = hi; f >= lo; f -= step) s += `<line class="grid${f === 0 ? ' zero' : ''}" x1="36" x2="${W - 66}" y1="${y(f)}" y2="${y(f)}"/>` + text(28, y(f) + 4, deg(f), 'end');
+    for (let f = hi; f >= lo; f -= step) s += `<line class="grid${f === 0 ? ' zero' : ''}" x1="36" x2="${W - 66}" y1="${y(f)}" y2="${y(f)}"/>` + text(28, y(f) + 4, minus(f), 'end');
     // The names sit at the line ends, nudged apart if the lines finish together.
-    const e = [y(d.base[8].f), y(d.top[8].f)], tight = Math.abs(e[0] - e[1]) < 18, mid = (e[0] + e[1]) / 2, first = e[0] <= e[1] ? 0 : 1;
-    ['base', 'top'].forEach((k, n) => { s += `<polyline class="${k}" points="${d[k].map((p, i) => x(i) + ',' + y(p.f)).join(' ')}"/><circle class="${k}" cx="${x(8)}" cy="${e[n]}" r="5"/>` + text(x(8) + 11, (tight ? mid + (n === first ? -9 : 9) : e[n]) + 5, n ? 'Summit' : 'Village', 'start', 'name'); });
+    const e = [y(shown(d.base[8].f)), y(shown(d.top[8].f))], tight = Math.abs(e[0] - e[1]) < 18, mid = (e[0] + e[1]) / 2, first = e[0] <= e[1] ? 0 : 1;
+    ['base', 'top'].forEach((k, n) => { s += `<polyline class="${k}" points="${d[k].map((p, i) => x(i) + ',' + y(shown(p.f))).join(' ')}"/><circle class="${k}" cx="${x(8)}" cy="${e[n]}" r="5"/>` + text(x(8) + 11, (tight ? mid + (n === first ? -9 : 9) : e[n]) + 5, n ? 'Summit' : 'Village', 'start', 'name'); });
     return s;
-  }, i => ['Village ' + deg(d.base[i].f), 'Summit ' + deg(d.top[i].f)]);
+  }, i => ['Village ' + degU(d.base[i].f), 'Summit ' + degU(d.top[i].f)]);
 
   const g = d.top.map(p => p.g), most = Math.max(40, ...g), peak = g.indexOf(Math.max(...g)), h = 140;
   plot('wind', h, 20, `Summit gusts in mph, 8am to 4pm: ${g.map(Math.round).join(', ')}.`, (x, W) => {
@@ -282,6 +279,7 @@ function draw() {
   document.title = (open ? open.name + ' | ' : { map: 'Map | ', mountains: 'Mountains | ', how: 'How it works | ' }[view] || '') + 'Brr';
   document.querySelectorAll('#menu a').forEach(a => a.dataset.to === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   document.querySelectorAll('#days button').forEach((b, i) => b.setAttribute('aria-pressed', i === day));
+  document.querySelectorAll('#units button').forEach(b => b.setAttribute('aria-pressed', b.dataset.u === S.unit));
   document.querySelectorAll('#passes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === S.pass));
   $('tools').hidden = view !== 'map'; $('how-page').hidden = view !== 'how'; $('days').hidden = $('lead').hidden = view === 'how';
   if (view === 'how') $('list').replaceChildren(); else ({ home: drawHome, map: drawMap, mountains: drawMountains, mountain: () => drawMountain(open) })[view]();
@@ -313,6 +311,9 @@ addEventListener('hashchange', () => route(true));
 let sizing; addEventListener('resize', () => { clearTimeout(sizing); sizing = setTimeout(() => { if (!M.length) return; draw(); if (typeof camera === 'function') camera(false); getMap(); }, 150); });
 
 for (let d = 0; d < 7; d++) $('days').append(el('button', { textContent: dayName(d), onclick: () => { day = d; draw(); } }));
+document.querySelectorAll('#units button').forEach(b => { b.onclick = () => { S.unit = b.dataset.u; save(); draw(); }; });
+// Browsers let you pick up any picture and drag a ghost of it around. Not here.
+addEventListener('dragstart', e => e.preventDefault());
 $('state').onchange = e => { S.state = e.target.value; save(); draw(); };
 let typing; $('find').oninput = () => { clearTimeout(typing); typing = setTimeout(draw, 250); };
 $('still').onerror = () => { lost.add($('still').getAttribute('src')); $('still').hidden = true; };

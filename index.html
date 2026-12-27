@@ -17,6 +17,7 @@
     <nav id="menu" aria-label="Main">
       <a href="#" data-to="home">Home</a><a href="#map" data-to="map">Map</a><a href="#mountains" data-to="mountains">Mountains</a><a href="#how" data-to="how">How it works</a>
     </nav>
+    <div id="units" role="group" aria-label="Temperature units"><button data-u="F" aria-label="Fahrenheit">°F</button><button data-u="C" aria-label="Celsius">°C</button></div>
     <!-- "Sign in" will go here, at the right end. -->
   </header>
   <nav id="days" aria-label="Day"></nav>
@@ -42,7 +43,7 @@
       <h2>The ranking</h2>
       <p>New snow counts the most, then how the season's snowpack compares with normal, then warmth and light wind. The drive counts too, starting from Denver unless you change it. Up to 2 hours it hardly matters, and after that a mountain needs clearly better snow to win. How much each thing counts is our own judgment. A mountain with no snow reading is marked "ranked without snow data" and is never the top pick.</p>
       <h2>How wrong is the forecast?</h2>
-      <p class="big">About 3° off, on average</p>
+      <p class="big">About 3°F off, on average</p>
       <p>We checked old forecasts against 40 mountain stations in Colorado. Across 278 days in two winters, the forecast for tomorrow missed the real temperature by about 3°F between 8am and 4pm. Seven days ahead, it missed by more than 5°F.</p>
       <h2>What we are building</h2>
       <p>We are training a model to predict when the forecast will miss, and by how much. It is not on the site yet. It will only go live if it beats the normal forecast on a winter it has never seen. If it does not, we will say so here.</p>

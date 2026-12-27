@@ -20,14 +20,18 @@ const toMountain = (r, id) => ({ id, name: r.name, st: r.state, pass: r.passes |
 
 /* ---------- Choices, remembered in this browser only ---------- */
 const KEY = 'brr';
-let S = { pass: 'all', state: 'US', body: 0, fav: [], from: 'Denver' };
+let S = { pass: 'all', state: 'US', body: 0, fav: [], from: 'Denver', unit: 'F' };
 // Storage can be blocked, so both directions are wrapped and failure is harmless.
 try { S = { ...S, ...JSON.parse(localStorage[KEY] || '{}') }; } catch {}
 const save = () => { try { localStorage[KEY] = JSON.stringify(S); } catch {} };
 const keyOf = m => m.name + '|' + m.st;      // stays the same if the list is rebuilt
 let day = 1;                                 // day 0 is today, 1 is tomorrow
 // A real minus sign, because a hyphen is easy to miss in front of a cold number.
-const deg = f => String(Math.round(f)).replace('-', '\u2212') + '°';
+// Everything is worked out in Fahrenheit. Only what is shown gets converted.
+const shown = f => S.unit === 'C' ? (f - 32) / 1.8 : f;
+const minus = n => String(Math.round(n)).replace('-', '\u2212') + '°';
+const deg = f => minus(shown(f));
+const degU = f => deg(f) + S.unit;           // with the letter, where a number stands alone
 
 /* ---------- Weather math ---------- */
 // National Weather Service wind chill. It only applies at 50F or colder with at
@@ -138,7 +142,7 @@ function reason(m, d) {
 const FROSTBITE = -18, LIFT_WIND = 45;
 function dangers(d) {
   const out = [];
-  if (d.cold <= FROSTBITE) out.push({ short: `Feels as cold as ${deg(d.cold)}, frostbite risk`, long: `It could feel like ${deg(d.cold)} at the summit. Bare skin can freeze within 30 minutes, so cover up and take breaks inside.` });
+  if (d.cold <= FROSTBITE) out.push({ short: `Feels as cold as ${degU(d.cold)}, frostbite risk`, long: `It could feel like ${degU(d.cold)} at the summit. Bare skin can freeze within 30 minutes, so cover up and take breaks inside.` });
   if (d.gust >= LIFT_WIND) out.push({ short: `${Math.round(d.gust)} mph gusts, lifts may hold`, long: `Gusts to ${Math.round(d.gust)} mph. Upper lifts could stop.` });
   return out;
 }

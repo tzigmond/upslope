@@ -55,10 +55,11 @@ The Aspen mountains have no station within 10 miles. Castle Peak (1326:CO:SNTL) 
 
 **Design pass (after step 2, before step 3).** The feel: a dark map, big clear numbers, simple tabs. Do not copy anyone's layout, logo or branding.
 - Use the installed design skills that fit, such as frontend-design and dataviz.
-- **Chosen look: "First light"**, the hour before sunrise. Indigo valleys, snowy peaks in pink light, Bricolage Grotesque type, and the best pick stated as one headline. Keep new work in this style.
-- **Home page:** says what Brr does, then the best pick and why, over our own 3D view (a still picture on phones). Then favorites, a sortable table, a 3D preview and how it works. Tomorrow's conditions must show on a phone without scrolling.
+- **Chosen look: "First light"**, the hour before sunrise. Indigo valleys, snowy peaks in pink light, Bricolage Grotesque type, and the best pick as one big name. Keep new work in this style.
+- **Home page:** everything at a quick look. The pick is shown as just its name, never "X looks best", then temperatures, snow and wind, what to wear and the drive, over our own 3D view (a still picture on phones). Then favorites, a sortable table that starts A to Z, and a 3D preview. How it works is its own page, not on Home. Tomorrow's conditions must show on a phone without scrolling.
 - **The drive counts in the ranking**, from Denver unless the person changes it, because most people go up for the day. Times come from `tools/drive_times.py` and are saved in `mountains.json`. Never ask for someone's location unless they choose it, and never send or save it.
-- **Never pick a mountain without snow data** as the best one. Label it "ranked without snow data".
+- **Never pick a mountain without snow data** as the best one. Label it "ranked without snow data" in the ranked list on the Map page, and "no snow data" in the A to Z table.
+- **Temperatures** are in Fahrenheit with a °F / °C switch. Work everything out in Fahrenheit and convert only what is shown.
 - **Map page:** a dark map of Colorado with the 9 mountains. Each marker shows the summit "feels like" number, colored by temperature, and changes with the day. The list sits beside the map on a computer and below it on a phone.
 - **Mountain page:** 3D terrain that flies to the mountain, with village and summit labeled with their feels-like temperatures. This is the feature people should remember. Below it: hourly village vs summit chart, wind, snow, what to wear.
 - **Tools:** MapLibre GL JS with OpenFreeMap, styled dark. 3D terrain from free elevation tiles with no key, such as AWS Terrain Tiles or Mapterhorn; test which loads faster on a phone. No account, token or paid service. Keep the map style and terrain addresses in one config file.
