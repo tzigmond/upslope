@@ -1,0 +1,6 @@
+# Exact versions, because a saved model must be opened by the version that made it.
+scikit-learn==1.6.1
+numpy==2.2.1
+pandas==2.2.3
+joblib==1.4.2
+tzdata

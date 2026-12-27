@@ -57,7 +57,8 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 - [x] Try gradient boosted trees (better in both winters, also at never-seen stations)
 - [x] Test whether adding fall and spring data helps, tuning only on data before 2025-26 (no clear difference for the trees)
 - [x] Run the 2025-26 test once, and report unseen stations separately (never-seen: 2.79 F down to 2.51 F)
-- [ ] Decide: does tomorrow's correction ship? (it passed the mark; going over it together first)
+- [x] Ship tomorrow's correction (also checked at 14 airports and passes: valleys 4.19 F down to 3.63 F, ridges 2.59 F down to 2.16 F)
+- [x] Lock the final model (`ml/model_lock.json`, December 27, 2026)
 - [ ] Repeat for days 2 to 7, judging each day on its own
 - [ ] Retrain on everything through 2025-26, then lock the model
 - [ ] Add a `LEARN.md` entry for each step
@@ -68,7 +69,15 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 - [ ] Show 7 days ahead (the site shows today plus 6 now)
 - [ ] Label summit corrections as less certain
 - [ ] Base frostbite warnings on the colder forecast
-- [ ] Accuracy page, scoring 2026-27 live with the locked model
+- [x] Score 2026-27 live with the locked model, shown on How it works. Counts only days after the lock, scored 2 days later
+
+## Resort data
+Checked December 27, 2026. Each site's robots.txt and terms were read.
+- [x] Copper: open feed, robots.txt allows it, its site links to no terms of use, and it points programs to its snow feed
+- [ ] Eldora: the same kind of feed, but its site links to Powdr's terms, which ban automated collection. Ask first
+- [ ] Winter Park, Steamboat, A-Basin: Alterra's terms ban bots. Ask first
+- [ ] The four Aspen mountains: terms allow personal use only. Ask first
+- [ ] ski-run-scraper on GitHub: no license, so ask the owner. It reads some resorts with an access token, which we will not reuse
 
 ## Accounts (after the 2025-26 test, plan only for now)
 Optional. The whole site must work without one.

@@ -8,3 +8,6 @@ ml/raw/
 
 # Design mockups are throwaway, only the chosen look gets built
 mockups/
+
+# Live results are kept on the "data" branch, written by .github/workflows/update.yml
+live/

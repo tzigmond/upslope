@@ -116,3 +116,26 @@ The pass mark was that the whole range for the never-seen stations had to be abo
 
 **Interview question.** *Why can you only use a test set once?*
 Each time you look at the score and change something, you are fitting to the test a little. After enough tries, something will look good by luck. Decide the model and the pass mark first, look once, and report what you get. If you need to keep trying ideas, do it on separate validation data.
+
+## 7. Locking the model, and checking it where people actually are
+
+**What we did.** We retrained the tested recipe on all three winters at all 40 stations and locked it. The file has a fingerprint (a hash), and the daily job refuses to run if the file changes. Every evening it saves its guesses for tomorrow at the 40 stations. Two days later it checks them against what was measured.
+
+Before shipping, one thing looked wrong: the model wanted to cool some villages by 7 to 11 F in the morning. Our stations are on mountainsides and villages are on valley floors, so the model could have been stretching past what it knew. We tested the same recipe on winter 2025-26 at 14 airports and passes it had never seen.
+
+| Average error | Normal | Model |
+|---|---|---|
+| 8 valley airports | 4.19 F | **3.63 F** |
+| 6 ridges and passes | 2.59 F | **2.16 F** |
+| Valley hours it cooled by more than 6 F | 9.64 F | **4.68 F** |
+
+The big cooling was right. Cold air really does pool there.
+
+**What could go wrong.**
+- It got worse at Buena Vista (3.64 to 4.03 F).
+- Valleys are still hard: 1 forecast in 5 there misses by more than about 6 F.
+- The model learned from forecasts made about a day ahead. The website uses the newest one, which can be a few hours fresher.
+- If Open-Meteo changes its weather model, our correction could slowly go stale. The live score is how we would notice.
+
+**Interview question.** *Your model does well on the test set. What else do you check before shipping?*
+Whether the test set looks like the place it will be used. Ours was all mountainside stations, but half our predictions are for valley towns. So we found separate data for valleys and checked there too. This difference between training and real use is called distribution shift.

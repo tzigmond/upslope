@@ -7,7 +7,7 @@ What tomorrow will really feel like on the mountain, and what to wear for it.
 Brr shows how cold it will feel at the village and at the summit, hour by hour, for the 9 Colorado Ikon mountains. It also ranks them by conditions, suggests what to wear, and shows each mountain in 3D.
 
 ## Where it stands
-The site shows the normal weather forecast today. Next is a machine learning model that corrects the temperature forecast using measurements from real mountain stations. It will only go live if it beats the normal forecast on a season it never trained on. Progress is in [PLAN.md](PLAN.md).
+Tomorrow's temperatures are corrected by a machine learning model trained on forecasts and real readings from 40 mountain stations. On winter 2025-26, which it had never seen, it cut the average miss from 2.8 to 2.5°F at new stations. The normal forecast is always shown beside it. A GitHub Action updates the correction, the live score, and lift and run status. Progress is in [PLAN.md](PLAN.md).
 
 ## Run it yourself
 ```
@@ -15,7 +15,7 @@ python -m http.server 8000
 ```
 Then open http://localhost:8000. There is nothing to install.
 
-To add a mountain, add an entry to `mountains.json`, then run `python tools/snow_stations.py` to find its nearby snow stations `python tools/drive_times.py` for drive times, `python tools/map_points.py` to place its village and summit on the 3D map, and `node tools/stills.mjs` to take its pictures. `data/all_us_mountains.json` has the rest of the US ready to copy from.
+To add a mountain, add an entry to `mountains.json`, then run `python ml/live.py places` for the model, `python tools/snow_stations.py` to find its nearby snow stations, `python tools/drive_times.py` for drive times, `python tools/map_points.py` to place its village and summit on the 3D map, and `node tools/stills.mjs` to take its pictures. `data/all_us_mountains.json` has the rest of the US ready to copy from.
 
 ## Credits
 - Weather: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)

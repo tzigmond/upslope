@@ -1,0 +1,28 @@
+{
+ "ridge": {
+  "hours": 7879.0,
+  "plain": 2.59,
+  "ours": 2.16,
+  "plain_lean": 0.05,
+  "ours_lean": -0.18,
+  "avg_change": 0.23,
+  "places": 6,
+  "low": 0.36,
+  "high": 0.5,
+  "off_by_80pct": 3.4,
+  "plain_off_by_80pct": 4.1
+ },
+ "valley": {
+  "hours": 12863.0,
+  "plain": 4.19,
+  "ours": 3.63,
+  "plain_lean": -2.28,
+  "ours_lean": -1.26,
+  "avg_change": -1.03,
+  "places": 8,
+  "low": 0.48,
+  "high": 0.67,
+  "off_by_80pct": 5.7,
+  "plain_off_by_80pct": 6.9
+ }
+}

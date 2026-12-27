@@ -1,0 +1,151 @@
+"""Step 4: use the locked model every day, and keep score in public.
+
+    python ml/live.py places     once per new mountain: describe its village and summit
+    python ml/live.py            every few hours, run by .github/workflows/update.yml
+
+It writes three things into live/, which the workflow keeps on the "data" branch:
+  correction.json    degrees to add to tomorrow's forecast, for the website
+  guesses/DATE.json  tomorrow's forecast and our version at 40 stations, saved the
+                     evening before, so nobody can change a guess afterwards
+  scores.json        how those guesses did once the stations have reported
+
+Winter 2026-27 is only ever scored here. Nothing in this file trains or tunes.
+"""
+import datetime as dt, hashlib, json, os, sys, urllib.parse
+from zoneinfo import ZoneInfo
+os.environ.setdefault("LOKY_MAX_CPU_COUNT", "8")
+import joblib, numpy as np, pandas as pd
+from clean import MIN_HOURS, add_local_time, clean
+from config import INPUTS, ROOT
+from download import USDA, get
+from train import D1
+
+LIVE = ROOT.parent / "live"
+FORECAST = "https://previous-runs-api.open-meteo.com/v1/forecast?"
+HOURS = list(range(8, 17))
+FREEZE = 16                 # from 4pm the day before, station guesses are saved and never touched again
+WAIT = 2                    # days to let late or corrected station readings arrive before scoring
+now = dt.datetime.now(ZoneInfo("America/Denver"))
+read = lambda p, other: json.loads(p.read_text(encoding="utf-8")) if p.exists() else other
+
+
+def write(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8")
+
+
+def locked_model():
+    """Refuses to run if the model file is not exactly the one that was locked."""
+    lock = json.loads((ROOT / "model_lock.json").read_text())
+    assert hashlib.sha256((ROOT / "model.joblib").read_bytes()).hexdigest() == lock["sha256"], "this is not the locked model"
+    return joblib.load(ROOT / "model.joblib"), lock
+
+
+def predict(places, model, lock):
+    """Tomorrow's forecast and the model's correction, 8am to 4pm, for each place."""
+    day, parts = (now.date() + dt.timedelta(days=1)).isoformat(), []
+    for i in range(0, len(places), 20):
+        group = places.iloc[i:i + 20]
+        join = lambda x: ",".join(map(str, x))
+        d = get(FORECAST + urllib.parse.urlencode({
+            "latitude": join(group["lat"]), "longitude": join(group["lon"]), "elevation": join((group["feet"] / 3.28084).round().astype(int)),
+            "hourly": ",".join(INPUTS + ["temperature_2m_previous_day2"]), "forecast_days": 3,
+            "temperature_unit": "fahrenheit", "wind_speed_unit": "mph", "precipitation_unit": "inch", "timezone": "Etc/GMT+8"}, safe=","))
+        for row, x in zip(group.to_dict("records"), d if isinstance(d, list) else [d]):
+            parts.append(pd.DataFrame(x["hourly"]).assign(**row))
+    p = pd.concat(parts, ignore_index=True)
+    # In training, "previous_day1" meant the forecast made about a day ahead. For
+    # tomorrow, today's newest forecast IS the one made about a day ahead.
+    p = p.rename(columns={v: v + "_previous_day1" for v in INPUTS})
+    p = add_local_time(p.assign(date=pd.to_datetime(p["time"])))
+    p = p[(p["day"] == day) & p["hour"].isin(HOURS)].copy()
+    # The same feature recipe as load() in train.py.
+    for name, x, size in [("hour", p["hour"], 24), ("year", p["day_of_year"], 365.25)]:
+        p[name + "_sin"], p[name + "_cos"] = np.sin(2 * np.pi * x / size), np.cos(2 * np.pi * x / size)
+    p["changed"] = p[D1] - p["temperature_2m_previous_day2"]
+    p["clear_calm"] = (1 - p["cloud_cover_previous_day1"] / 100) * np.exp(-p["wind_speed_10m_previous_day1"] / 5)
+    p = p.dropna(subset=lock["inputs"])
+    p["add"] = model.predict(p[lock["inputs"]])
+    full = p.groupby("place")["hour"].transform("size") == len(HOURS)    # all nine hours, or nothing
+    return day, p[full].sort_values(["place", "hour"])
+
+
+def give_or_take(lock):
+    """4 out of 5 misses were smaller than this. Tomorrow's numbers come from the airport
+    check (villages.py), because valley towns are much harder to forecast than ridges."""
+    v = json.loads((ROOT / "villages_report.json").read_text())
+    return lock["give_or_take_f"] | {"1": {"village": v["valley"]["off_by_80pct"], "summit": v["ridge"]["off_by_80pct"]}}
+
+
+def score(lock):
+    """Scores every saved day that is old enough and has not been scored yet."""
+    out = read(LIVE / "scores.json", {"locked": lock["locked"], "days": []})
+    done = {d["day"] for d in out["days"]}
+    due = [f for f in sorted((LIVE / "guesses").glob("*.json")) if f.stem not in done
+           and dt.date.fromisoformat(f.stem) <= now.date() - dt.timedelta(days=WAIT)]
+    # The site and CLAUDE.md define the season as November to April, 8am to 4pm.
+    due = [f for f in due if int(f.stem[5:7]) in (11, 12, 1, 2, 3, 4)]
+    if not due:
+        return out
+    st = pd.read_csv(ROOT / "live_stations.csv", dtype={"place": str})
+    start = dt.date.fromisoformat(due[0].stem) - dt.timedelta(days=30)
+    rows = []
+    for i in range(0, len(st), 10):
+        for s in get(USDA + "data?" + urllib.parse.urlencode({"stationTriplets": ",".join(st["place"].iloc[i:i + 10] + ":CO:SNTL"), "elements": "TOBS", "duration": "HOURLY",
+                                                              "beginDate": f"{start} 00:00", "endDate": f"{now.date()} 23:00", "returnFlags": "true"})):
+            for v in (s["data"][0]["values"] if s["data"] else []):
+                rows.append({"station": s["stationTriplet"].split(":")[0], "date": v["date"], "value": v.get("value"), "qcFlag": v.get("qcFlag"), "qaFlag": v.get("qaFlag")})
+    m = pd.DataFrame(rows).assign(date=lambda d: pd.to_datetime(d["date"]), value=lambda d: d["value"].astype(float)).sort_values(["station", "date"], ignore_index=True)
+    m, _ = clean(m, set(st["place"]))                   # the same rules for broken sensors as in training
+    m = add_local_time(m.dropna(subset=["value"])).set_index(["day", "station", "hour"])["value"]
+    new = set(st.loc[st["unseen"], "place"])
+    for f in due:
+        plain, ours, stations = [], [], 0
+        for place, g in json.loads(f.read_text())["places"].items():
+            real = m.get(f.stem, pd.Series(dtype=float)).get(place, pd.Series(dtype=float)).reindex(HOURS)
+            if real.notna().sum() < MIN_HOURS:
+                continue
+            stations += 1
+            plain += list((real - np.array(g["forecast"])).dropna()); ours += list((real - np.array(g["ours"])).dropna())
+        if stations < 20:
+            continue                                    # most stations are silent, so try again later
+        a, b = np.abs(plain), np.abs(ours)
+        out["days"].append({"day": f.stem, "stations": stations, "hours": len(a), "plain": round(a.mean(), 3), "ours": round(b.mean(), 3),
+                            "plain_over5": int((a > 5).sum()), "ours_over5": int((b > 5).sum()), "plain_lean": round(np.mean(plain), 3), "ours_lean": round(np.mean(ours), 3)})
+    out["days"].sort(key=lambda d: d["day"])
+    d = pd.DataFrame(out["days"])
+    if len(d):
+        n = d["hours"].sum(); avg = lambda c: round(float((d[c] * d["hours"]).sum() / n), 2)
+        out["total"] = {"days": len(d), "hours": int(n), "plain": avg("plain"), "ours": avg("ours"), "plain_over5": round(d["plain_over5"].sum() / n, 3),
+                        "ours_over5": round(d["ours_over5"].sum() / n, 3), "days_better": int((d["ours"] < d["plain"]).sum())}
+    return out
+
+
+def places():
+    """Works out the ground shape at each village and summit, from heights only."""
+    from terrain import TERRAIN, describe
+    rows = []
+    for m in json.loads((ROOT.parent / "mountains.json").read_text(encoding="utf-8")):
+        for end in ("village", "summit"):
+            d = describe(*m[end])
+            # The site asks for weather at one point per mountain, so this does too.
+            rows.append({"place": f"{m['name']}|{m['state']}|{end}", "lat": m["lat"], "lon": m["lon"], "feet": m[end + "_ft"], **{k: round(d[k], 3) for k in TERRAIN}})
+            print(rows[-1]["place"], "listed", m[end + "_ft"], "ft, map says", round(d["ground_m"] * 3.28084))
+    pd.DataFrame(rows).to_csv(ROOT / "live_places.csv", index=False)
+
+
+if __name__ == "__main__":
+    if "places" in sys.argv:
+        sys.exit(places())
+    model, lock = locked_model()
+    day, p = predict(pd.read_csv(ROOT / "live_places.csv"), model, lock)
+    # If this run fails, the last file stays, and the site ignores it once it is old.
+    write(LIVE / "correction.json", {"made": now.isoformat(timespec="minutes"), "day": day, "hours": HOURS, "give_or_take_f": give_or_take(lock),
+                                     "add": {k: [round(float(x), 1) for x in g["add"]] for k, g in p.groupby("place")}})
+    path = LIVE / "guesses" / f"{day}.json"
+    if now.hour >= FREEZE and not path.exists():
+        _, s = predict(pd.read_csv(ROOT / "live_stations.csv", dtype={"place": str}), model, lock)
+        write(path, {"saved": now.isoformat(timespec="minutes"), "model": lock["sha256"][:12],
+                     "places": {k: {"forecast": [round(float(x), 1) for x in g[D1]], "ours": [round(float(x), 1) for x in g[D1] + g["add"]]} for k, g in s.groupby("place")}})
+    write(LIVE / "scores.json", score(lock))
+    print(day, "corrected", p["place"].nunique(), "places; average change", round(p["add"].mean(), 1), "F; guesses saved:", path.exists())

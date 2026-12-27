@@ -3,7 +3,8 @@
    Every visitor's browser asks two free public services for data directly:
      Open-Meteo: hourly forecast at the exact height of the village and summit
      USDA SNOTEL: snow depth, and how much water is in the snowpack
-   Because of that there is no server to run, and any free static host works.
+   A scheduled GitHub Action adds the rest: our correction for tomorrow, and lifts,
+   runs and reported snow from resorts that allow it. There is still no server.
    ------------------------------------------------------------------------- */
 
 /* The mountains live in mountains.json, so adding one never means touching this
@@ -13,7 +14,7 @@
 let M = [];
 const toMountain = (r, id) => ({ id, name: r.name, st: r.state, pass: r.passes || [], lat: r.lat, lon: r.lon, base: r.village_ft, top: r.summit_ft,
   sntl: r.station?.id, sname: r.station?.name, smi: r.station?.miles, wx: null, snow: null,
-  near: r.snow_stations || [], recent: null,
+  near: r.snow_stations || [], stations: null, recent: null, status: null, deep: null, models: null,
   // Where the 3D labels go, as [latitude, longitude]. See tools/map_points.py.
   village: r.village || null, summit: r.summit || null,
   drive: r.drive || {} });                  // minutes from each city. See tools/drive_times.py.
@@ -43,8 +44,10 @@ const PAST = 3, HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16];
 function skiDay(m, d) {
   if (!m.wx) return null;
   const start = (PAST + d) * 24;             // the data begins three days ago
-  const at = (h, i) => ({ t: h.temperature_2m[i], w: h.wind_speed_10m[i], g: h.wind_gusts_10m[i], f: feels(h.temperature_2m[i], h.wind_speed_10m[i]), c: h.weather_code[i], s: h.snowfall[i] || 0, r: h.rain[i] || 0 });
-  const base = HOURS.map(h => at(m.wx[0], start + h)), top = HOURS.map(h => at(m.wx[1], start + h));
+  const add = correctionFor(m, d, m.wx[1].time[start]?.slice(0, 10));
+  // f is what we show. f0 is the normal forecast, before our model's correction.
+  const at = (h, i, fix) => { const t0 = h.temperature_2m[i], t = t0 == null ? null : t0 + fix, w = h.wind_speed_10m[i]; return { t, w, g: h.wind_gusts_10m[i], f: feels(t, w), f0: feels(t0, w), c: h.weather_code[i], s: h.snowfall[i] || 0, r: h.rain[i] || 0 }; };
+  const base = HOURS.map((h, k) => at(m.wx[0], start + h, add ? add.village[k] : 0)), top = HOURS.map((h, k) => at(m.wx[1], start + h, add ? add.summit[k] : 0));
   if (base.concat(top).some(x => x.t == null)) return null;
   // Snow on the ground by 8am comes from two places: what stations measured on
   // the days that are over, and what is forecast for the hours since. The
@@ -58,8 +61,10 @@ function skiDay(m, d) {
   for (let i = Math.max(since, open - 72); i < open; i++) coming += m.wx[1].snowfall[i] || 0;
   const fresh = measured + coming;
   const all = f => Math.min(...top.map(f)), max = (a, f) => Math.max(...a.map(f));
-  return { base, top, fresh, coming, falling: top.reduce((a, x) => a + x.s, 0), rain: base.reduce((a, x) => a + x.r, 0),
-    cold: all(x => x.f), warm: max(base, x => x.f), gust: max(top, x => x.g),
+  return { base, top, fixed: !!add, give: giveOrTake(d, !!add), fresh, coming, falling: top.reduce((a, x) => a + x.s, 0), rain: base.reduce((a, x) => a + x.r, 0),
+    cold: all(x => x.f),
+    // Warnings use whichever forecast feels colder, so the model can never talk one away.
+    worst: all(x => Math.min(x.f, x.f0)), warm: max(base, x => x.f), gust: max(top, x => x.g),
     cloudy: top.filter(x => x.c >= 3).length >= 5 };
 }
 
@@ -77,55 +82,67 @@ function wear(d) {
   return { list: out, short: out[0] };
 }
 
-/* ---------- Recent snow, estimated from snow depth ----------
-   Stations measure how deep the snow is, not how much fell. Adding up the days
-   when the depth went up gives an estimate. A sensor also wobbles by an inch, so
-   small rises are not counted: on 1,535 dry station-days in winter 2024-25, a rise
-   of 2 inches or more showed up only about 0.4% of the time, and a 1 inch rise
-   about 2.5%. Snow also packs down as it falls, so the estimate can run low.
-   Up to three stations within 10 miles are averaged, because a single one can sit
-   in a much snowier or drier spot than the resort. */
-const REAL_RISE = 2, GLITCH = 30;            // inches in one day
+/* ---------- Recent snow ----------
+   The resort's own number comes first. Without one, we estimate from the nearest snow
+   stations. They weigh the snowpack, so new snow shows up as added water. Ten inches of
+   snow for each inch of water is the usual rule. We checked it on 4,095 station-days
+   here: on days it got 4 inches deeper or more, the middle ratio was 10.
+   The smallest step a station reports is a tenth of an inch of water, about 1" of snow,
+   and it can wobble by one step. So small totals say "under 2 inches", never zero. */
+const SNOW_PER_WATER = 10, SMALL = 2, GLITCH = 5;     // GLITCH: inches of water in one day
 const addDays = (date, n) => new Date(Date.parse(date + 'T00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const byDate = values => Object.fromEntries(values.filter(v => v.value != null).map(v => [v.date.slice(0, 10), v.value]));
 
-/* values is a list of end of day depths. Returns null unless the last reading is
-   at most two days old and the four days ending there are all present. */
-function recentAt(values, today) {
-  const depth = Object.fromEntries(values.filter(v => v.value != null).map(v => [v.date.slice(0, 10), v.value]));
-  const through = Object.keys(depth).filter(d => d < today).sort().pop();
+/* The last 3 full days at one station, or null unless the newest reading is at most two
+   days old and nothing in between is missing. */
+function recentAt(water, depth, today) {
+  const w = byDate(water), s = byDate(depth), through = Object.keys(w).filter(d => d < today).sort().pop();
   if (!through || through < addDays(today, -2)) return null;
-  const rises = [];
+  const days = [];
   for (let n = 2; n >= 0; n--) {
-    const d = addDays(through, -n), up = depth[d] - depth[addDays(d, -1)];
-    if (!(Math.abs(up) < GLITCH)) return null;  // a missing day or a broken sensor
-    rises.push({ date: d, up });
+    const date = addDays(through, -n), up = w[date] - w[addDays(date, -1)];
+    if (!(Math.abs(up) < GLITCH)) return null;   // a missing day or a broken sensor
+    // Deeper snow without more water still means something may have fallen.
+    days.push({ date, snow: Math.max(0, up) * SNOW_PER_WATER, maybe: up > .01 || s[date] - s[addDays(date, -1)] >= 1 });
   }
-  return { through, rises };
+  return { through, days };
 }
-const counted = (rises, from = '') => rises.reduce((a, r) => a + (r.up >= REAL_RISE && r.date >= from ? r.up : 0), 0);
-const recentSince = (recent, from) => recent.at.reduce((a, s) => a + counted(s.rises, from), 0) / recent.at.length;
-// With no station, assume what the other mountains got, so it is not ranked up or down.
+function stationSnow(m) {
+  const r = m.stations; if (!r) return null;
+  return { from: 'estimate', at: r.at, through: r.through, days: [2, 1, 0].map(n => {
+    const date = addDays(r.through, -n), a = r.at.map(s => s.days.find(d => d.date === date) || { snow: 0 });
+    return { date, snow: a.reduce((t, x) => t + x.snow, 0) / a.length, maybe: a.some(x => x.maybe) };
+  }) };
+}
+/* Resorts report totals for the last 24, 48 and 72 hours. Taking one from the next gives
+   each day. A report more than 36 hours old is not used. */
+function resortSnow(m) {
+  const s = m.status?.snow; if (!s) return null;
+  const at = colorado(s.published); if (Date.now() - at > 36 * 36e5) return null;
+  const through = addDays(s.published.slice(0, 10), -1);
+  return { from: m.status.source, at: [], through, published: at, days: [s.h72 - s.h48, s.h48 - s.h24, s.h24].map((snow, i) => ({ date: addDays(through, i - 2), snow })) };
+}
+// "2026-12-27 05:00" in Colorado, as a moment in time, wherever the visitor is.
+function colorado(text) {
+  const guess = Date.parse(text.replace(' ', 'T') + 'Z'), seen = new Date(guess).toLocaleString('sv', { timeZone: 'America/Denver' });
+  return guess + (guess - Date.parse(seen.replace(' ', 'T') + 'Z'));
+}
+const recentSince = (recent, from) => recent.days.reduce((a, x) => a + (x.date >= from ? x.snow : 0), 0);
+// With no reading, assume what the other mountains got, so it is not ranked up or down.
 const typicalRecent = from => { const r = M.filter(m => m.recent); return r.length ? r.reduce((a, m) => a + recentSince(m.recent, from), 0) / r.length : 0; };
 const names = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
 
 function recentText(m) {
-  if (!m.recent) return m.near.length ? 'no snow reading right now' : 'no snow reading nearby';
-  const n = recentSince(m.recent, ''), who = names(m.recent.at.map(s => s.name));
-  // "No new snow" needs every station to agree, not even a 1 inch rise.
-  if (m.recent.at.every(s => s.rises.every(r => r.up < 1))) return `no new snow in 3 days (${who})`;
-  return (n >= 1 ? `about ${Math.round(n)}" new in 3 days` : 'under 2" new in 3 days') + ` (estimate from ${who})`;
+  const r = m.recent;
+  if (!r) return m.near.length ? 'no snow reading right now' : 'no snow reading nearby';
+  const n = totalSnow(r.days), who = r.from === 'estimate' ? `estimate from ${names(r.at.map(s => s.name))}` : `reported by ${r.from}`;
+  if (r.from !== 'estimate') return (n >= .5 ? `${+n.toFixed(1)}" new in 3 days` : 'no new snow in 3 days') + ` (${who})`;
+  if (!r.days.some(x => x.maybe)) return `no new snow in 3 days (${who})`;
+  return (n >= SMALL ? `about ${Math.round(n)}" new in 3 days` : `under ${SMALL}" new in 3 days`) + ` (${who})`;
 }
 
-/* Snow day by day, for the little bars. Measured: the last 3 full days, averaged over
-   the stations, with the same 2" rule as everywhere else. A smaller rise is marked
-   "maybe" instead of being called zero. Forecast: today and the next 6 days up top. */
-function measuredDays(m) {
-  if (!m.recent) return null;
-  return [2, 1, 0].map(n => {
-    const date = addDays(m.recent.through, -n), ups = m.recent.at.map(s => s.rises.find(r => r.date === date)?.up ?? 0);
-    return { date, snow: ups.reduce((a, u) => a + (u >= REAL_RISE ? u : 0), 0) / ups.length, maybe: ups.some(u => u >= 1) };
-  });
-}
+/* Snow day by day, for the little bars: the last 3 full days, then today and the next 6. */
+const measuredDays = m => m.recent ? m.recent.days : null;
 function forecastDays(m) {
   if (!m.wx) return null;
   const { time, snowfall } = m.wx[1], days = [];
@@ -133,6 +150,14 @@ function forecastDays(m) {
   return days;
 }
 const totalSnow = days => days ? days.reduce((a, x) => a + x.snow, 0) : null;
+/* Weather models often disagree about snow a week out. When their 7 day totals are 3 or
+   more inches apart, one number would sound too sure, so the lowest and highest show. */
+const FAR_APART = 3;
+function snowRange(m) {
+  const one = totalSnow(forecastDays(m)); if (one == null || !m.models) return null;
+  const all = [one, ...m.models], lo = Math.min(...all), hi = Math.max(...all);
+  return hi - lo >= FAR_APART ? [lo, hi] : null;
+}
 
 /* Snow in one line: what fell, then what is on the way. */
 function snowText(m, d) {
@@ -156,7 +181,7 @@ function reason(m, d) {
 const FROSTBITE = -18, LIFT_WIND = 45;
 function dangers(d) {
   const out = [];
-  if (d.cold <= FROSTBITE) out.push({ short: `Feels as cold as ${degU(d.cold)}, frostbite risk`, long: `It could feel like ${degU(d.cold)} at the summit. Bare skin can freeze within 30 minutes, so cover up and take breaks inside.` });
+  if (d.worst <= FROSTBITE) out.push({ short: `Feels as cold as ${degU(d.worst)}, frostbite risk`, long: `It could feel like ${degU(d.worst)} at the summit. Bare skin can freeze within 30 minutes, so cover up and take breaks inside.` });
   if (d.gust >= LIFT_WIND) out.push({ short: `${Math.round(d.gust)} mph gusts, lifts may hold`, long: `Gusts to ${Math.round(d.gust)} mph. Upper lifts could stop.` });
   return out;
 }
@@ -182,6 +207,40 @@ const best = a => rank(a, (m, d) => score(m, d) - tooFar(m));
 const bestAnywhere = a => rank(a, score).filter(m => m.recent && skiDay(m, day));   // conditions only
 const eligible = a => best(a).filter(m => m.recent && skiDay(m, day));
 
+/* ---------- From our scheduled job ----------
+   Every file carries the time it was made, and anything too old is ignored. */
+let CORRECTION = null, SCORES = null, liveAsked = null;
+const hoursOld = t => (Date.now() - Date.parse(t)) / 36e5;
+function live() {
+  return liveAsked ||= Promise.all(['correction', 'status', 'scores'].map(f => fetch(DATA_URL + f + '.json', { signal: AbortSignal.timeout(8000) }).then(r => r.ok ? r.json() : null).catch(() => null))).then(([c, s, k]) => {
+    CORRECTION = c; SCORES = k;
+    // A day-old list of open lifts is worse than none.
+    for (const m of M) { const x = s?.mountains[keyOf(m)]; if (x && hoursOld(x.checked) < 24) { m.status = x; m.recent = resortSnow(m) || m.recent; } }
+  });
+}
+const OLD_STATUS = 3;                        // hours until lifts and runs are marked as old
+/* What to add to each hour at the village and summit. Only tomorrow has a proven
+   correction. Every other day, and a file more than 15 hours old, means no change. */
+function correctionFor(m, d, date) {
+  if (d !== 1 || !CORRECTION || CORRECTION.day !== date || hoursOld(CORRECTION.made) > 15) return null;
+  const village = CORRECTION.add[keyOf(m) + '|village'], summit = CORRECTION.add[keyOf(m) + '|summit'];
+  return village && summit ? { village, summit } : null;
+}
+/* How far off this day usually is: 4 out of 5 past misses were smaller. */
+function giveOrTake(d, fixed) {
+  const g = CORRECTION?.give_or_take_f?.[d]; if (!g || (d === 1 && !fixed)) return null;
+  return g.village ? g : { village: g, summit: g };
+}
+/* Total snow over the 7 days from four other weather models. Optional extra. */
+async function models(group) {
+  const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + group.map(m => m.lat) + '&longitude=' + group.map(m => m.lon) + '&elevation=' + group.map(m => Math.round(m.top / 3.28084))
+    + '&daily=snowfall_sum&models=ecmwf_ifs025,gfs_seamless,icon_seamless,gem_seamless&precipitation_unit=inch&timezone=auto&forecast_days=7';
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(12000) }); if (!r.ok) return;
+    [await r.json()].flat().forEach((x, i) => { const all = Object.entries(x.daily).filter(([k, v]) => k !== 'time' && v.every(n => n != null)).map(([, v]) => v.reduce((a, n) => a + n, 0)); if (all.length) group[i].models = all; });
+  } catch {}
+}
+
 /* ---------- Getting data ---------- */
 const asked = new Set();
 let waiting = [], timer = 0, trouble = '', snowDone = false;
@@ -197,8 +256,8 @@ async function send() {
     // The ranking needs snow, so wait for it a little. If the snow stations are
     // slow, show the weather anyway and redraw when they answer.
     const snow = snowpack(group);
-    await Promise.all([weather(group), Promise.race([snow, new Promise(r => setTimeout(r, 2500))])]);
-    draw(); snow.then(() => { snowDone = true; draw(); });
+    await Promise.all([weather(group), Promise.race([Promise.all([snow, live()]), new Promise(r => setTimeout(r, 2500))])]);
+    draw(); Promise.all([snow, live()]).then(() => { snowDone = true; draw(); }); models(group).then(draw);
   }
 }
 async function weather(group) {
@@ -228,16 +287,18 @@ async function snowpack(group) {
     const r = await fetch('https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=' + ids.join(',')
       + '&elements=WTEQ,SNWD&duration=DAILY&centralTendencyType=MEDIAN&beginDate=' + iso(7) + '&endDate=' + iso(0));
     if (!r.ok) throw new Error(r.status);
-    const found = await r.json(), depths = {};
-    for (const s of found) depths[s.stationTriplet] = s.data.find(x => x.stationElement.elementCode === 'SNWD')?.values || [];
+    const found = await r.json(), depths = {}, waters = {};
+    for (const s of found) for (const [code, box] of [['SNWD', depths], ['WTEQ', waters]]) box[s.stationTriplet] = s.data.find(x => x.stationElement.elementCode === code)?.values || [];
     for (const m of group) {
-      const at = m.near.map(s => ({ ...s, ...recentAt(depths[s.id] || [], iso(0)) })).filter(s => s.rises);
-      if (at.length) m.recent = { at, through: at.map(s => s.through).sort().pop() };
+      const at = m.near.map(s => ({ ...s, ...recentAt(waters[s.id] || [], depths[s.id] || [], iso(0)) })).filter(s => s.days);
+      if (at.length) m.stations = { at, through: at.map(s => s.through).sort().pop() };
+      m.recent = resortSnow(m) || stationSnow(m);
     }
     for (const s of found) {
       const last = code => (s.data.find(x => x.stationElement.elementCode === code)?.values || []).filter(v => v.value != null).pop();
       const water = last('WTEQ'), depth = last('SNWD');
       // Early in fall the normal is near zero and a percentage means nothing.
+      for (const m of group) if (m.sntl === s.stationTriplet && m.smi <= 10 && depth) m.deep = { inches: depth.value, date: depth.date };
       if (!water || !(water.median >= .5)) continue;
       for (const m of group) if (m.sntl === s.stationTriplet) m.snow = { pct: Math.round(100 * water.value / water.median), depth: depth?.value, date: water.date };
     }

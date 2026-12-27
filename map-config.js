@@ -2,6 +2,11 @@
 const CITIES = { 'Denver': [39.7392, -104.9903], 'Boulder': [40.0150, -105.2705], 'Fort Collins': [40.5853, -105.0844], 'Colorado Springs': [38.8339, -104.8214],
   'Silverthorne': [39.6296, -106.0713], 'Glenwood Springs': [39.5505, -107.3248], 'Grand Junction': [39.0639, -108.5506] };
 
+/* Numbers our scheduled GitHub Action works out: tomorrow's correction, lifts and runs,
+   and the live score. They sit on the repo's "data" branch. When testing on this
+   computer, the copies in the live/ folder are used instead. */
+const DATA_URL = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'live/' : 'https://raw.githubusercontent.com/tzigmond/brr/data/';
+
 /* Every outside address the map uses, in one place. To change provider, change it
    here. None of these need an account or a key. */
 const MAP_CONFIG = {

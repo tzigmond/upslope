@@ -12,7 +12,7 @@ All three should be easy to see on a phone in a few seconds.
 ## Scope
 - **Now:** the 9 Colorado Ikon mountains: Arapahoe Basin, Copper, Eldora, Steamboat, Winter Park, Aspen Mountain, Aspen Highlands, Buttermilk, Snowmass.
 - **Next:** all Ikon mountains, then Epic and the rest of the US.
-- One mountain = one entry in `mountains.json`. Adding one should never need code changes. Afterwards run `tools/snow_stations.py` for its nearby snow stations, `tools/drive_times.py` for its drive times, `tools/map_points.py` for its 3D labels, and `tools/stills.mjs` for its pictures.
+- One mountain = one entry in `mountains.json`. Adding one should never need code changes. Afterwards run `python ml/live.py places` for the model, `tools/snow_stations.py` for its nearby snow stations, `tools/drive_times.py` for its drive times, `tools/map_points.py` for its 3D labels, and `tools/stills.mjs` for its pictures.
 - **Later, do not build yet:** too cold / good / too hot buttons, AI written morning report, I-70 traffic, crowds, phone app.
 
 ## Rules
@@ -88,16 +88,21 @@ The Aspen mountains have no station within 10 miles. Castle Peak (1326:CO:SNTL) 
 **4. Put it on the site.** A daily GitHub Action runs the model and saves a small JSON file. Show corrected and original forecasts, plus a page with the real accuracy score, updated daily.
 - Always show all 7 days. Days without a proven correction show the normal forecast.
 - Show a "give or take" range for each day, based on real past errors for that day.
-- Label summit corrections as less certain, since the stations sit lower.
+- Label how certain each one is. The airport check (`ml/villages.py`) found villages less certain than summits, the opposite of what we expected.
 
 ## Recent snow
 Do not use Open-Meteo's past snowfall. It showed under 0.5" at Steamboat when the snow report said 4" in 3 days.
-- Estimate it from daily rises in SNOTEL depth (`SNWD`), averaged over up to three stations within 10 miles. Only count rises of 2" or more in a day, because smaller ones are often sensor wobble. The ranking uses the same number.
-- Name the stations and say it is an estimate.
+- Use the resort's own number first. Without one, estimate from the water gained at SNOTEL stations (`WTEQ`), 10" of snow per 1" of water, averaged over up to three stations within 10 miles, and label it "estimate". Never say 0" if a station gained water. The ranking uses the same number.
+- Name the stations.
 - Never say "no new snow" unless the stations support it. With no good station, say "no snow reading nearby".
 
 ## Do not fall for this: wind
 Do not train wind on these USDA stations. At Berthoud Summit the forecast averaged 20 mph and the station measured 3. The likely reason is that these stations sit in sheltered clearings, not that the ridge is calm. A model trained on them would tell people a brutal summit is calm. Show the forecast wind, and only correct it if we find stations on exposed ridges.
+
+## Lifts, runs and resort reports
+- Only use a resort's feed after reading its terms and robots.txt. Add it as `feed` in `mountains.json`. Today only Copper qualifies. Never get around a block, use someone else's token, or scrape OnTheSnow.
+- `.github/workflows/update.yml` fetches on a schedule and saves to the `data` branch. Visitors' browsers never contact a resort.
+- Never guess lift or run status. Show the source name and the time, mark it old after 3 hours, and drop it after a day.
 
 ## Safety
 Warn clearly about frostbite-level wind chill and strong gusts. When unsure, do not make it sound warmer or calmer than the forecast. Base frostbite warnings on whichever forecast feels colder, original or corrected.
