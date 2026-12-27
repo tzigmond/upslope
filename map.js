@@ -57,17 +57,26 @@ async function startMap() {
   made.setSky({ 'sky-color': '#232a63', 'horizon-color': '#f4a99a', 'fog-color': '#3a3a78', 'sky-horizon-blend': .75, 'horizon-fog-blend': .6, 'fog-ground-blend': .75 });
   map = made;
   map.on('render', pins);
+  // A click, a tap or a resize can stop a flight halfway, which used to leave the
+  // Copper page looking at another mountain. If a flight ends early, finish it.
+  map.on('moveend', () => {
+    if (!flying) return;
+    const to = flying; land();
+    if (Math.abs(map.getZoom() - to.zoom) > .02 || toKm([to.center[1], to.center[0]], [map.getCenter().lat, map.getCenter().lng]).far > .2) map.jumpTo(to);
+  });
   $('stage').classList.add('ready');
   camera(false);
 }
 
 const toKm = (a, b) => { const x = (b[1] - a[1]) * 111.32 * Math.cos(a[0] * Math.PI / 180), y = (b[0] - a[0]) * 110.57; return { x, y, far: Math.hypot(x, y) }; };
 
-let flownTo = null;
+let flownTo = null, flying = null;
+/* While the camera flies, the map ignores fingers and the mouse. Scrolling the page still works. */
+const land = () => { flying = null; $('map-box').style.pointerEvents = ''; };
 /* Points the camera at all the mountains, or flies to the open one. */
 function camera(move) {
   if (!map || !$('map-box').offsetHeight) return;         // not on screen, such as on a phone's home page
-  const m = subject(); flownTo = m;
+  const m = subject(); flownTo = m; land();
   map.resize();
   map.setPaintProperty('tint', 'color-relief-color', tint(m ? m.top * .3048 : 3700));
   map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });   // the last page's padding would add up
@@ -84,7 +93,10 @@ function camera(move) {
     // Home's picture is shorter, so step back a little to keep the village in it.
     if (view === 'home') look.zoom -= .3;
     const to = { ...look, pitch: 66, padding: phone() ? { top: 60, bottom: 0, left: 0, right: 0 } : { top: 120, bottom: view === 'home' ? 40 : 0, left: view === 'home' ? innerWidth * .42 : Math.min(320, innerWidth * .22), right: 0 } };
-    move && !calm() ? map.flyTo({ ...to, duration: 3200 }) : map.jumpTo(to);
+    if (move && !calm()) {
+      map.flyTo({ ...to, duration: 3200 });
+      flying = to; $('map-box').style.pointerEvents = 'none';   // set after flyTo, which first ends the last flight
+    } else map.jumpTo(to);
   } else {
     map.setTerrain(null);                    // flat again, which is lighter work for a phone
     const lat = M.map(m => m.lat), lon = M.map(m => m.lon);
