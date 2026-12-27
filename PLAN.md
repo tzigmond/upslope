@@ -38,8 +38,8 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 
 ## 3. Train the temperature fixer
 - [x] Set aside 2025-26 and three whole groups of stations before training
-- [ ] Score the raw forecast
-- [ ] Try subtracting the average miss
+- [x] Score the raw forecast (first 40 stations)
+- [x] Try subtracting the average miss (it did not help)
 - [ ] Try linear regression
 - [ ] Try gradient boosted trees
 - [ ] Test whether adding fall and spring data helps, tuning only on data before 2025-26

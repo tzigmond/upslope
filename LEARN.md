@@ -47,3 +47,22 @@ Only if you can show they are measurement errors using evidence that does not de
 
 **Interview question.** *Your page needs a heavy component, like a 3D map. How do you keep the page fast?*
 Decide what the visitor came for and send that first. Here it is a few numbers, so the list never waits for the map. Load the heavy part afterwards, make it once and reuse it, and turn off what is not on screen. Then plan for it to fail: block it on purpose and check the page still does its job. Measure on a slow phone, not on your own laptop.
+
+## 4. Setting the bar: how good is the plain forecast?
+
+**What we did.** Before training anything, we scored the plain forecast on 40 stations, 8am to 4pm, in the two training winters. Then we tried the simplest possible fix: work out the forecast's average miss in one winter and subtract it in the other.
+
+| Tomorrow's forecast, average error | Early 2024 | Winter 2024-25 |
+|---|---|---|
+| Plain forecast | 3.27 F | 2.93 F |
+| Minus its average miss | 3.27 F | 3.10 F |
+| Minus its average miss for each hour | 3.25 F | 3.14 F |
+
+These are the stations the model may learn from. On the never-seen ones the plain forecast missed by 3.45 F and 3.23 F. In 2024-25 the error grew from about 2.9 F one day ahead to 5.4 F seven days ahead.
+
+**Why.** A model score means nothing by itself. "Off by 2.8 F" is good only if the free forecast is worse than that. The simple fix failed for a reason worth knowing: in early 2024 the forecast ran 1.3 F too cold on average, and the next winter it had no average miss at all. Last year's correction was wrong for this year.
+
+**What could go wrong.** The forecast itself changes as weather services update their models, so the model may learn habits that no longer exist. One sign of that: in February and March 2024, the forecast made one day ahead was worse than the one made two days ahead. Also, 278 days is not many, and 40 stations under the same storm are closer to one lesson than to 40, so the error ranges are worked out by redrawing whole days, not single readings.
+
+**Interview question.** *Why build a baseline before a machine learning model?*
+It tells you whether the model earns its place. A baseline is cheap, hard to get wrong, and shows how much room there is to improve. It can also expose problems in the data before a complex model hides them. If a fancy model cannot clearly beat the simple one on data it has not seen, ship the simple one.

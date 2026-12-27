@@ -1,0 +1,1094 @@
+[
+ {
+  "days_ahead": 1,
+  "season": "2023-24",
+  "stations": "seen",
+  "method": "raw forecast",
+  "avg_error_F": 3.269,
+  "avg_miss_F": 1.323,
+  "range_95": [
+   3.13,
+   3.41
+  ],
+  "hours": 24396
+ },
+ {
+  "days_ahead": 1,
+  "season": "2023-24",
+  "stations": "seen",
+  "method": "minus average miss",
+  "avg_error_F": 3.273,
+  "avg_miss_F": 1.336,
+  "range_95": [
+   3.14,
+   3.42
+  ],
+  "hours": 24396
+ },
+ {
+  "days_ahead": 1,
+  "season": "2023-24",
+  "stations": "seen",
+  "method": "minus average miss by hour",
+  "avg_error_F": 3.251,
+  "avg_miss_F": 1.336,
+  "range_95": [
+   3.12,
+   3.39
+  ],
+  "hours": 24396
+ },
+ {
+  "days_ahead": 1,
+  "season": "2023-24",
+  "stations": "unseen",
+  "method": "raw forecast",
+  "avg_error_F": 3.451,
+  "avg_miss_F": 0.964,
+  "range_95": [
+   3.28,
+   3.64
+  ],
+  "hours": 8730
+ },
+ {
+  "days_ahead": 1,
+  "season": "2023-24",
+  "stations": "unseen",
+  "method": "minus average miss",
+  "avg_error_F": 3.454,
+  "avg_miss_F": 0.978,
+  "range_95": [
+   3.28,
+   3.64
+  ],
+  "hours": 8730
+ },
+ {
+  "days_ahead": 1,
+  "season": "2023-24",
+  "stations": "unseen",
+  "method": "minus average miss by hour",
+  "avg_error_F": 3.421,
+  "avg_miss_F": 0.978,
+  "range_95": [
+   3.26,
+   3.61
+  ],
+  "hours": 8730
+ },
+ {
+  "days_ahead": 1,
+  "season": "2024-25",
+  "stations": "seen",
+  "method": "raw forecast",
+  "avg_error_F": 2.934,
+  "avg_miss_F": -0.013,
+  "range_95": [
+   2.82,
+   3.04
+  ],
+  "hours": 46718
+ },
+ {
+  "days_ahead": 1,
+  "season": "2024-25",
+  "stations": "seen",
+  "method": "minus average miss",
+  "avg_error_F": 3.103,
+  "avg_miss_F": -1.336,
+  "range_95": [
+   2.98,
+   3.22
+  ],
+  "hours": 46718
+ },
+ {
+  "days_ahead": 1,
+  "season": "2024-25",
+  "stations": "seen",
+  "method": "minus average miss by hour",
+  "avg_error_F": 3.141,
+  "avg_miss_F": -1.336,
+  "range_95": [
+   3.02,
+   3.25
+  ],
+  "hours": 46718
+ },
+ {
+  "days_ahead": 1,
+  "season": "2024-25",
+  "stations": "unseen",
+  "method": "raw forecast",
+  "avg_error_F": 3.233,
+  "avg_miss_F": 0.315,
+  "range_95": [
+   3.08,
+   3.38
+  ],
+  "hours": 17909
+ },
+ {
+  "days_ahead": 1,
+  "season": "2024-25",
+  "stations": "unseen",
+  "method": "minus average miss",
+  "avg_error_F": 3.269,
+  "avg_miss_F": -1.008,
+  "range_95": [
+   3.11,
+   3.42
+  ],
+  "hours": 17909
+ },
+ {
+  "days_ahead": 1,
+  "season": "2024-25",
+  "stations": "unseen",
+  "method": "minus average miss by hour",
+  "avg_error_F": 3.259,
+  "avg_miss_F": -1.008,
+  "range_95": [
+   3.1,
+   3.4
+  ],
+  "hours": 17909
+ },
+ {
+  "days_ahead": 2,
+  "season": "2023-24",
+  "stations": "seen",
+  "method": "raw forecast",
+  "avg_error_F": 3.05,
+  "avg_miss_F": 0.922,
+  "range_95": [
+   2.91,
+   3.19
+  ],
+  "hours": 24396
+ },
+ {
+  "days_ahead": 2,
+  "season": "2023-24",
+  "stations": "seen",
+  "method": "minus average miss",
+  "avg_error_F": 3.091,
+  "avg_miss_F": 1.095,
+  "range_95": [
+   2.95,
+   3.24
+  ],
+  "hours": 24396
+ },
+ {
+  "days_ahead": 2,
+  "season": "2023-24",
+  "stations": "seen",
+  "method": "minus average miss by hour",
+  "avg_error_F": 3.133,
+  "avg_miss_F": 1.095,
+  "range_95": [
+   2.99,
+   3.28
+  ],
+  "hours": 24396
+ },
+ {
+  "days_ahead": 2,
+  "season": "2023-24",
+  "stations": "unseen",
+  "method": "raw forecast",
+  "avg_error_F": 3.098,
+  "avg_miss_F": 0.528,
+  "range_95": [
+   2.91,
+   3.29
+  ],
+  "hours": 8730
+ },
+ {
+  "days_ahead": 2,
+  "season": "2023-24",
+  "stations": "unseen",
+  "method": "minus average miss",
+  "avg_error_F": 3.131,
+  "avg_miss_F": 0.701,
+  "range_95": [
+   2.94,
+   3.33
+  ],
+  "hours": 8730
+ },
+ {
+  "days_ahead": 2,
+  "season": "2023-24",
+  "stations": "unseen",
+  "method": "minus average miss by hour",
+  "avg_error_F": 3.205,
+  "avg_miss_F": 0.701,
+  "range_95": [
+   3.01,
+   3.4
+  ],
+  "hours": 8730
+ },
+ {
+  "days_ahead": 2,
+  "season": "2024-25",
+  "stations": "seen",
+  "method": "raw forecast",
+  "avg_error_F": 3.23,
+  "avg_miss_F": -0.173,
+  "range_95": [
+   3.11,
+   3.36
+  ],
+  "hours": 46718
+ },
+ {
+  "days_ahead": 2,
+  "season": "2024-25",
+  "stations": "seen",
+  "method": "minus average miss",
+  "avg_error_F": 3.369,
+  "avg_miss_F": -1.095,
+  "range_95": [
+   3.24,
+   3.51
+  ],
+  "hours": 46718
+ },
+ {
+  "days_ahead": 2,
+  "season": "2024-25",
+  "stations": "seen",
+  "method": "minus average miss by hour",
+  "avg_error_F": 3.406,
+  "avg_miss_F": -1.095,
+  "range_95": [
+   3.28,
+   3.54
+  ],
+  "hours": 46718
+ },
+ {
+  "days_ahead": 2,
+  "season": "2024-25",
+  "stations": "unseen",
+  "method": "raw forecast",
+  "avg_error_F": 3.275,
+  "avg_miss_F": -0.394,
+  "range_95": [
+   3.13,
+   3.43
+  ],
+  "hours": 17909
+ },
+ {
+  "days_ahead": 2,
+  "season": "2024-25",
+  "stations": "unseen",
+  "method": "minus average miss",
+  "avg_error_F": 3.399,
+  "avg_miss_F": -1.316,
+  "range_95": [
+   3.25,
+   3.56
+  ],
+  "hours": 17909
+ },
+ {
+  "days_ahead": 2,
+  "season": "2024-25",
+  "stations": "unseen",
+  "method": "minus average miss by hour",
+  "avg_error_F": 3.37,
+  "avg_miss_F": -1.316,
+  "range_95": [
+   3.23,
+   3.53
+  ],
+  "hours": 17909
+ },
+ {
+  "days_ahead": 3,
+  "season": "2023-24",
+  "stations": "seen",
+  "method": "raw forecast",
+  "avg_error_F": 3.238,
+  "avg_miss_F": 0.792,
+  "range_95": [
+   3.07,
+   3.4
+  ],
+  "hours": 24396
+ },
+ {
+  "days_ahead": 3,
+  "season": "2023-24",
+  "stations": "seen",
+  "method": "minus average miss",
+  "avg_error_F": 3.285,
+  "avg_miss_F": 1.006,
+  "range_95": [
+   3.12,
+   3.45
+  ],
+  "hours": 24396
+ },
+ {
+  "days_ahead": 3,
+  "season": "2023-24",
+  "stations": "seen",
+  "method": "minus average miss by hour",
+  "avg_error_F": 3.319,
+  "avg_miss_F": 1.006,
+  "range_95": [
+   3.15,
+   3.48
+  ],
+  "hours": 24396
+ },
+ {
+  "days_ahead": 3,
+  "season": "2023-24",
+  "stations": "unseen",
+  "method": "raw forecast",
+  "avg_error_F": 3.301,
+  "avg_miss_F": 0.363,
+  "range_95": [
+   3.11,
+   3.51
+  ],
+  "hours": 8730
+ },
+ {
+  "days_ahead": 3,
+  "season": "2023-24",
+  "stations": "unseen",
+  "method": "minus average miss",
+  "avg_error_F": 3.333,
+  "avg_miss_F": 0.577,
+  "range_95": [
+   3.15,
+   3.54
+  ],
+  "hours": 8730
+ },
+ {
+  "days_ahead": 3,
+  "season": "2023-24",
+  "stations": "unseen",
+  "method": "minus average miss by hour",
+  "avg_error_F": 3.386,
+  "avg_miss_F": 0.577,
+  "range_95": [
+   3.2,
+   3.6
+  ],
+  "hours": 8730
+ },
+ {
+  "days_ahead": 3,
+  "season": "2024-25",
+  "stations": "seen",
+  "method": "raw forecast",
+  "avg_error_F": 3.58,
+  "avg_miss_F": -0.214,
+  "range_95": [
+   3.42,
+   3.75
+  ],
+  "hours": 46718
+ },
+ {
+  "days_ahead": 3,
+  "season": "2024-25",
+  "stations": "seen",
+  "method": "minus average miss",
+  "avg_error_F": 3.679,
+  "avg_miss_F": -1.006,
+  "range_95": [
+   3.52,
+   3.86
+  ],
+  "hours": 46718
+ },
+ {
+  "days_ahead": 3,
+  "season": "2024-25",
+  "stations": "seen",
+  "method": "minus average miss by hour",
+  "avg_error_F": 3.715,
+  "avg_miss_F": -1.006,
+  "range_95": [
+   3.56,
+   3.89
+  ],
+  "hours": 46718
+ },
+ {
+  "days_ahead": 3,
+  "season": "2024-25",
+  "stations": "unseen",
+  "method": "raw forecast",
+  "avg_error_F": 3.627,
+  "avg_miss_F": -0.379,
+  "range_95": [
+   3.43,
+   3.82
+  ],
+  "hours": 17909
+ },
+ {
+  "days_ahead": 3,
+  "season": "2024-25",
+  "stations": "unseen",
+  "method": "minus average miss",
+  "avg_error_F": 3.712,
+  "avg_miss_F": -1.171,
+  "range_95": [
+   3.51,
+   3.9
+  ],
+  "hours": 17909
+ },
+ {
+  "days_ahead": 3,
+  "season": "2024-25",
+  "stations": "unseen",
+  "method": "minus average miss by hour",
+  "avg_error_F": 3.678,
+  "avg_miss_F": -1.171,
+  "range_95": [
+   3.49,
+   3.86
+  ],
+  "hours": 17909
+ },
+ {
+  "days_ahead": 4,
+  "season": "2023-24",
+  "stations": "seen",
+  "method": "raw forecast",
+  "avg_error_F": 3.465,
+  "avg_miss_F": 0.969,
+  "range_95": [
+   3.25,
+   3.7
+  ],
+  "hours": 24396
+ },
+ {
+  "days_ahead": 4,
+  "season": "2023-24",
+  "stations": "seen",
+  "method": "minus average miss",
+  "avg_error_F": 3.53,
+  "avg_miss_F": 1.269,
+  "range_95": [
+   3.32,
+   3.77
+  ],
+  "hours": 24396
+ },
+ {
+  "days_ahead": 4,
+  "season": "2023-24",
+  "stations": "seen",
+  "method": "minus average miss by hour",
+  "avg_error_F": 3.559,
+  "avg_miss_F": 1.269,
+  "range_95": [
+   3.34,
+   3.8
+  ],
+  "hours": 24396
+ },
+ {
+  "days_ahead": 4,
+  "season": "2023-24",
+  "stations": "unseen",
+  "method": "raw forecast",
+  "avg_error_F": 3.528,
+  "avg_miss_F": 0.552,
+  "range_95": [
+   3.3,
+   3.77
+  ],
+  "hours": 8730
+ },
+ {
+  "days_ahead": 4,
+  "season": "2023-24",
+  "stations": "unseen",
+  "method": "minus average miss",
+  "avg_error_F": 3.578,
+  "avg_miss_F": 0.851,
+  "range_95": [
+   3.33,
+   3.83
+  ],
+  "hours": 8730
+ },
+ {
+  "days_ahead": 4,
+  "season": "2023-24",
+  "stations": "unseen",
+  "method": "minus average miss by hour",
+  "avg_error_F": 3.631,
+  "avg_miss_F": 0.851,
+  "range_95": [
+   3.38,
+   3.89
+  ],
+  "hours": 8730
+ },
+ {
+  "days_ahead": 4,
+  "season": "2024-25",
+  "stations": "seen",
+  "method": "raw forecast",
+  "avg_error_F": 3.954,
+  "avg_miss_F": -0.3,
+  "range_95": [
+   3.76,
+   4.17
+  ],
+  "hours": 46718
+ },
+ {
+  "days_ahead": 4,
+  "season": "2024-25",
+  "stations": "seen",
+  "method": "minus average miss",
+  "avg_error_F": 4.064,
+  "avg_miss_F": -1.269,
+  "range_95": [
+   3.85,
+   4.31
+  ],
+  "hours": 46718
+ },
+ {
+  "days_ahead": 4,
+  "season": "2024-25",
+  "stations": "seen",
+  "method": "minus average miss by hour",
+  "avg_error_F": 4.095,
+  "avg_miss_F": -1.269,
+  "range_95": [
+   3.88,
+   4.34
+  ],
+  "hours": 46718
+ },
+ {
+  "days_ahead": 4,
+  "season": "2024-25",
+  "stations": "unseen",
+  "method": "raw forecast",
+  "avg_error_F": 3.993,
+  "avg_miss_F": -0.456,
+  "range_95": [
+   3.76,
+   4.22
+  ],
+  "hours": 17909
+ },
+ {
+  "days_ahead": 4,
+  "season": "2024-25",
+  "stations": "unseen",
+  "method": "minus average miss",
+  "avg_error_F": 4.084,
+  "avg_miss_F": -1.425,
+  "range_95": [
+   3.85,
+   4.35
+  ],
+  "hours": 17909
+ },
+ {
+  "days_ahead": 4,
+  "season": "2024-25",
+  "stations": "unseen",
+  "method": "minus average miss by hour",
+  "avg_error_F": 4.059,
+  "avg_miss_F": -1.425,
+  "range_95": [
+   3.83,
+   4.33
+  ],
+  "hours": 17909
+ },
+ {
+  "days_ahead": 5,
+  "season": "2023-24",
+  "stations": "seen",
+  "method": "raw forecast",
+  "avg_error_F": 4.011,
+  "avg_miss_F": 0.887,
+  "range_95": [
+   3.72,
+   4.32
+  ],
+  "hours": 24396
+ },
+ {
+  "days_ahead": 5,
+  "season": "2023-24",
+  "stations": "seen",
+  "method": "minus average miss",
+  "avg_error_F": 3.999,
+  "avg_miss_F": 0.819,
+  "range_95": [
+   3.71,
+   4.31
+  ],
+  "hours": 24396
+ },
+ {
+  "days_ahead": 5,
+  "season": "2023-24",
+  "stations": "seen",
+  "method": "minus average miss by hour",
+  "avg_error_F": 4.065,
+  "avg_miss_F": 0.819,
+  "range_95": [
+   3.78,
+   4.37
+  ],
+  "hours": 24396
+ },
+ {
+  "days_ahead": 5,
+  "season": "2023-24",
+  "stations": "unseen",
+  "method": "raw forecast",
+  "avg_error_F": 4.081,
+  "avg_miss_F": 0.445,
+  "range_95": [
+   3.77,
+   4.43
+  ],
+  "hours": 8730
+ },
+ {
+  "days_ahead": 5,
+  "season": "2023-24",
+  "stations": "unseen",
+  "method": "minus average miss",
+  "avg_error_F": 4.074,
+  "avg_miss_F": 0.376,
+  "range_95": [
+   3.76,
+   4.42
+  ],
+  "hours": 8730
+ },
+ {
+  "days_ahead": 5,
+  "season": "2023-24",
+  "stations": "unseen",
+  "method": "minus average miss by hour",
+  "avg_error_F": 4.2,
+  "avg_miss_F": 0.376,
+  "range_95": [
+   3.89,
+   4.54
+  ],
+  "hours": 8730
+ },
+ {
+  "days_ahead": 5,
+  "season": "2024-25",
+  "stations": "seen",
+  "method": "raw forecast",
+  "avg_error_F": 4.46,
+  "avg_miss_F": 0.068,
+  "range_95": [
+   4.2,
+   4.75
+  ],
+  "hours": 46718
+ },
+ {
+  "days_ahead": 5,
+  "season": "2024-25",
+  "stations": "seen",
+  "method": "minus average miss",
+  "avg_error_F": 4.486,
+  "avg_miss_F": -0.819,
+  "range_95": [
+   4.21,
+   4.79
+  ],
+  "hours": 46718
+ },
+ {
+  "days_ahead": 5,
+  "season": "2024-25",
+  "stations": "seen",
+  "method": "minus average miss by hour",
+  "avg_error_F": 4.503,
+  "avg_miss_F": -0.819,
+  "range_95": [
+   4.23,
+   4.81
+  ],
+  "hours": 46718
+ },
+ {
+  "days_ahead": 5,
+  "season": "2024-25",
+  "stations": "unseen",
+  "method": "raw forecast",
+  "avg_error_F": 4.444,
+  "avg_miss_F": -0.085,
+  "range_95": [
+   4.19,
+   4.76
+  ],
+  "hours": 17909
+ },
+ {
+  "days_ahead": 5,
+  "season": "2024-25",
+  "stations": "unseen",
+  "method": "minus average miss",
+  "avg_error_F": 4.469,
+  "avg_miss_F": -0.972,
+  "range_95": [
+   4.21,
+   4.79
+  ],
+  "hours": 17909
+ },
+ {
+  "days_ahead": 5,
+  "season": "2024-25",
+  "stations": "unseen",
+  "method": "minus average miss by hour",
+  "avg_error_F": 4.449,
+  "avg_miss_F": -0.972,
+  "range_95": [
+   4.18,
+   4.78
+  ],
+  "hours": 17909
+ },
+ {
+  "days_ahead": 6,
+  "season": "2023-24",
+  "stations": "seen",
+  "method": "raw forecast",
+  "avg_error_F": 4.564,
+  "avg_miss_F": 0.946,
+  "range_95": [
+   4.21,
+   4.98
+  ],
+  "hours": 24396
+ },
+ {
+  "days_ahead": 6,
+  "season": "2023-24",
+  "stations": "seen",
+  "method": "minus average miss",
+  "avg_error_F": 4.529,
+  "avg_miss_F": 0.694,
+  "range_95": [
+   4.18,
+   4.93
+  ],
+  "hours": 24396
+ },
+ {
+  "days_ahead": 6,
+  "season": "2023-24",
+  "stations": "seen",
+  "method": "minus average miss by hour",
+  "avg_error_F": 4.598,
+  "avg_miss_F": 0.695,
+  "range_95": [
+   4.25,
+   5.0
+  ],
+  "hours": 24396
+ },
+ {
+  "days_ahead": 6,
+  "season": "2023-24",
+  "stations": "unseen",
+  "method": "raw forecast",
+  "avg_error_F": 4.683,
+  "avg_miss_F": 0.503,
+  "range_95": [
+   4.26,
+   5.18
+  ],
+  "hours": 8730
+ },
+ {
+  "days_ahead": 6,
+  "season": "2023-24",
+  "stations": "unseen",
+  "method": "minus average miss",
+  "avg_error_F": 4.663,
+  "avg_miss_F": 0.251,
+  "range_95": [
+   4.24,
+   5.16
+  ],
+  "hours": 8730
+ },
+ {
+  "days_ahead": 6,
+  "season": "2023-24",
+  "stations": "unseen",
+  "method": "minus average miss by hour",
+  "avg_error_F": 4.776,
+  "avg_miss_F": 0.251,
+  "range_95": [
+   4.36,
+   5.28
+  ],
+  "hours": 8730
+ },
+ {
+  "days_ahead": 6,
+  "season": "2024-25",
+  "stations": "seen",
+  "method": "raw forecast",
+  "avg_error_F": 4.934,
+  "avg_miss_F": 0.252,
+  "range_95": [
+   4.58,
+   5.36
+  ],
+  "hours": 46718
+ },
+ {
+  "days_ahead": 6,
+  "season": "2024-25",
+  "stations": "seen",
+  "method": "minus average miss",
+  "avg_error_F": 4.925,
+  "avg_miss_F": -0.694,
+  "range_95": [
+   4.55,
+   5.36
+  ],
+  "hours": 46718
+ },
+ {
+  "days_ahead": 6,
+  "season": "2024-25",
+  "stations": "seen",
+  "method": "minus average miss by hour",
+  "avg_error_F": 4.941,
+  "avg_miss_F": -0.695,
+  "range_95": [
+   4.57,
+   5.38
+  ],
+  "hours": 46718
+ },
+ {
+  "days_ahead": 6,
+  "season": "2024-25",
+  "stations": "unseen",
+  "method": "raw forecast",
+  "avg_error_F": 4.854,
+  "avg_miss_F": 0.077,
+  "range_95": [
+   4.47,
+   5.25
+  ],
+  "hours": 17909
+ },
+ {
+  "days_ahead": 6,
+  "season": "2024-25",
+  "stations": "unseen",
+  "method": "minus average miss",
+  "avg_error_F": 4.847,
+  "avg_miss_F": -0.869,
+  "range_95": [
+   4.49,
+   5.27
+  ],
+  "hours": 17909
+ },
+ {
+  "days_ahead": 6,
+  "season": "2024-25",
+  "stations": "unseen",
+  "method": "minus average miss by hour",
+  "avg_error_F": 4.827,
+  "avg_miss_F": -0.869,
+  "range_95": [
+   4.46,
+   5.26
+  ],
+  "hours": 17909
+ },
+ {
+  "days_ahead": 7,
+  "season": "2023-24",
+  "stations": "seen",
+  "method": "raw forecast",
+  "avg_error_F": 5.184,
+  "avg_miss_F": 1.26,
+  "range_95": [
+   4.64,
+   5.88
+  ],
+  "hours": 24396
+ },
+ {
+  "days_ahead": 7,
+  "season": "2023-24",
+  "stations": "seen",
+  "method": "minus average miss",
+  "avg_error_F": 5.152,
+  "avg_miss_F": 1.009,
+  "range_95": [
+   4.62,
+   5.85
+  ],
+  "hours": 24396
+ },
+ {
+  "days_ahead": 7,
+  "season": "2023-24",
+  "stations": "seen",
+  "method": "minus average miss by hour",
+  "avg_error_F": 5.21,
+  "avg_miss_F": 1.009,
+  "range_95": [
+   4.67,
+   5.91
+  ],
+  "hours": 24396
+ },
+ {
+  "days_ahead": 7,
+  "season": "2023-24",
+  "stations": "unseen",
+  "method": "raw forecast",
+  "avg_error_F": 5.242,
+  "avg_miss_F": 0.858,
+  "range_95": [
+   4.67,
+   5.89
+  ],
+  "hours": 8730
+ },
+ {
+  "days_ahead": 7,
+  "season": "2023-24",
+  "stations": "unseen",
+  "method": "minus average miss",
+  "avg_error_F": 5.218,
+  "avg_miss_F": 0.607,
+  "range_95": [
+   4.65,
+   5.86
+  ],
+  "hours": 8730
+ },
+ {
+  "days_ahead": 7,
+  "season": "2023-24",
+  "stations": "unseen",
+  "method": "minus average miss by hour",
+  "avg_error_F": 5.327,
+  "avg_miss_F": 0.607,
+  "range_95": [
+   4.77,
+   5.97
+  ],
+  "hours": 8730
+ },
+ {
+  "days_ahead": 7,
+  "season": "2024-25",
+  "stations": "seen",
+  "method": "raw forecast",
+  "avg_error_F": 5.436,
+  "avg_miss_F": 0.251,
+  "range_95": [
+   5.02,
+   5.92
+  ],
+  "hours": 46718
+ },
+ {
+  "days_ahead": 7,
+  "season": "2024-25",
+  "stations": "seen",
+  "method": "minus average miss",
+  "avg_error_F": 5.427,
+  "avg_miss_F": -1.009,
+  "range_95": [
+   5.0,
+   5.95
+  ],
+  "hours": 46718
+ },
+ {
+  "days_ahead": 7,
+  "season": "2024-25",
+  "stations": "seen",
+  "method": "minus average miss by hour",
+  "avg_error_F": 5.445,
+  "avg_miss_F": -1.009,
+  "range_95": [
+   5.02,
+   5.97
+  ],
+  "hours": 46718
+ },
+ {
+  "days_ahead": 7,
+  "season": "2024-25",
+  "stations": "unseen",
+  "method": "raw forecast",
+  "avg_error_F": 5.352,
+  "avg_miss_F": 0.009,
+  "range_95": [
+   4.95,
+   5.8
+  ],
+  "hours": 17909
+ },
+ {
+  "days_ahead": 7,
+  "season": "2024-25",
+  "stations": "unseen",
+  "method": "minus average miss",
+  "avg_error_F": 5.37,
+  "avg_miss_F": -1.251,
+  "range_95": [
+   4.95,
+   5.86
+  ],
+  "hours": 17909
+ },
+ {
+  "days_ahead": 7,
+  "season": "2024-25",
+  "stations": "unseen",
+  "method": "minus average miss by hour",
+  "avg_error_F": 5.353,
+  "avg_miss_F": -1.251,
+  "range_95": [
+   4.93,
+   5.85
+  ],
+  "hours": 17909
+ }
+]
