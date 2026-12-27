@@ -14,9 +14,12 @@ small{display:block;font-size:13px}.soft,small{color:var(--soft)}
 
 /* Top bar */
 header{display:flex;align-items:center;gap:16px;padding:8px 18px 0}
-#units{display:flex;border:1px solid var(--line);border-radius:99px;background:#131838b3;overflow:hidden}
-#units button{min-height:42px;min-width:42px;text-align:center;font-size:15px;font-weight:600;color:var(--soft)}#units [aria-pressed=true]{background:var(--ink);color:var(--night)}#units button:focus-visible{outline-offset:-3px}
-[data-view=how] #units{display:none}
+/* Always in the top right corner. On a computer it is simply fixed there. */
+#rail{position:fixed;z-index:5;top:10px;right:32px;pointer-events:none}
+#units{pointer-events:auto;display:flex;border:1px solid var(--line);border-radius:99px;background:var(--night);overflow:hidden}
+#units span{min-width:42px;line-height:42px;text-align:center;font-size:15px;font-weight:600;color:var(--soft)}#units .on{background:var(--ink);color:var(--night)}#units:focus-visible{border-radius:99px}
+.pick{font-weight:600;color:var(--glow)}
+[data-view=how] #rail{display:none}
 #menu{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none}
 #menu a{flex:none;min-height:44px;line-height:44px;font-size:15px;font-weight:600;text-decoration:none;color:var(--soft)}
 #menu [aria-current]{color:var(--ink);text-decoration:underline;text-decoration-color:var(--glow);text-decoration-thickness:3px;text-underline-offset:7px}#menu a:focus-visible{outline-offset:-3px}
@@ -82,8 +85,9 @@ header{display:flex;align-items:center;gap:16px;padding:8px 18px 0}
 .tile{position:relative}.tile a{text-decoration:none}.tile img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;margin-bottom:8px;background:var(--dusk)}.tile h2{font-size:20px;margin:0;padding-right:48px}.tile .star{position:absolute;right:0;bottom:36px}
 #how-page{padding:20px 18px;max-width:calc(68ch + 36px)}#how-page h1{font-size:34px;letter-spacing:-.025em;line-height:1.05}#how-page h2{font-size:20px;margin:24px 0 6px}#how-page .big{font-size:28px;font-weight:700;letter-spacing:-.02em;margin-bottom:6px}
 /* Two flags on a phone-sized preview need to be smaller to both fit. */
-/* A phone's top bar is full, so the units sit beside the title instead. */
-@media(max-width:799px){#app{position:relative}#units{position:absolute;z-index:4;right:18px;top:106px}[data-view=home] header{z-index:4}#lead h1{padding-right:96px}[data-view=mountain] #lead h1{padding-right:0}[data-view=mountains] #lead h1{margin-bottom:12px}.unit{display:none}.all thead button{font-size:12px}.shot .flag{font-size:13px;padding:3px 10px 3px 3px}.shot .flag b{font-size:18px;height:32px;min-width:44px}
+/* A phone's top bar is full, so the switch starts beside the title, then sticks to
+   the corner as soon as you scroll. */
+@media(max-width:799px){#app{position:relative}#rail{position:absolute;right:18px;top:106px;bottom:0}#units{position:sticky;top:8px}#lead h1{padding-right:96px}[data-view=mountain] #lead h1{padding-right:0}[data-view=mountains] #lead h1{margin-bottom:12px}.unit{display:none}.all thead button{font-size:12px}.shot .flag{font-size:13px;padding:3px 10px 3px 3px}.shot .flag b{font-size:18px;height:32px;min-width:44px}
   [data-view=home] :is(#map-box,#pins){display:none}[data-view=home] .ready #credit{display:block}}
 
 /* List */
@@ -120,7 +124,7 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--soft);min-height:44px;
 footer{padding:28px 18px;color:var(--soft);font-size:13px}
 
 @media(min-width:800px){
-  header{padding:10px 32px 0;gap:28px}#units{margin-left:auto}#menu{gap:24px}#menu a{font-size:16px}#days{padding:0 32px}#lead{padding-left:32px;padding-right:32px}
+  header{padding:10px 32px 0;gap:28px}#menu{gap:24px}#menu a{font-size:16px}#days{padding:0 32px}#lead{padding-left:32px;padding-right:32px}
   .keys,#tools .row:not(:empty),p.note,#list h2.group,footer{padding-left:32px;padding-right:32px}
   .item{padding-right:32px;padding-left:20px;grid-template-columns:36px 1fr 62px 62px}.again{margin-left:32px}
   .now b{font-size:64px}

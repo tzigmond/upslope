@@ -79,8 +79,9 @@ function headline() {
   const d = pick && skiDay(pick, day), loaded = M.some(m => skiDay(m, day));
   if (!d) return [el(loaded ? 'h1' : 'p', { className: trouble ? 'warn' : loaded ? '' : 'soft' }, trouble || (!loaded ? (M.some(m => m.wx) ? 'No forecast for this day yet.' : 'Getting the forecast…')
     : snowDone ? 'No top pick right now, because no snow station is answering.' : 'Checking the snow stations…'))];
-  // Just the name. Being here at all says it is the pick, and the next lines say why.
+  // Just the name, with a small label. The next lines say why.
   return [
+    el('p', { className: 'pick' }, dayName(day, true) + '’s pick'),
     el('button', { onclick: () => go(pick) }, el('h1', {}, pick.name)),
     temps(d), el('p', {}, cap(reason(pick, d)).replace(' and ', ', ').replace(' up top', '') + '.'), el('p', {}, wear(d).short + '.'), ...dangers(d).map(r => el('p', { className: 'warn' }, '⚠ ' + r.short)), fromWhere(pick), farther()];
 }
@@ -279,7 +280,8 @@ function draw() {
   document.title = (open ? open.name + ' | ' : { map: 'Map | ', mountains: 'Mountains | ', how: 'How it works | ' }[view] || '') + 'Brr';
   document.querySelectorAll('#menu a').forEach(a => a.dataset.to === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   document.querySelectorAll('#days button').forEach((b, i) => b.setAttribute('aria-pressed', i === day));
-  document.querySelectorAll('#units button').forEach(b => b.setAttribute('aria-pressed', b.dataset.u === S.unit));
+  document.querySelectorAll('#units span').forEach(s => s.classList.toggle('on', s.dataset.u === S.unit));
+  $('units').ariaLabel = S.unit === 'F' ? 'Temperatures in Fahrenheit. Switch to Celsius' : 'Temperatures in Celsius. Switch to Fahrenheit';
   document.querySelectorAll('#passes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === S.pass));
   $('tools').hidden = view !== 'map'; $('how-page').hidden = view !== 'how'; $('days').hidden = $('lead').hidden = view === 'how';
   if (view === 'how') $('list').replaceChildren(); else ({ home: drawHome, map: drawMap, mountains: drawMountains, mountain: () => drawMountain(open) })[view]();
@@ -311,7 +313,7 @@ addEventListener('hashchange', () => route(true));
 let sizing; addEventListener('resize', () => { clearTimeout(sizing); sizing = setTimeout(() => { if (!M.length) return; draw(); if (typeof camera === 'function') camera(false); getMap(); }, 150); });
 
 for (let d = 0; d < 7; d++) $('days').append(el('button', { textContent: dayName(d), onclick: () => { day = d; draw(); } }));
-document.querySelectorAll('#units button').forEach(b => { b.onclick = () => { S.unit = b.dataset.u; save(); draw(); }; });
+$('units').onclick = () => { S.unit = S.unit === 'F' ? 'C' : 'F'; save(); draw(); };
 // Browsers let you pick up any picture and drag a ghost of it around. Not here.
 addEventListener('dragstart', e => e.preventDefault());
 $('state').onchange = e => { S.state = e.target.value; save(); draw(); };

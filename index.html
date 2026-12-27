@@ -17,9 +17,10 @@
     <nav id="menu" aria-label="Main">
       <a href="#" data-to="home">Home</a><a href="#map" data-to="map">Map</a><a href="#mountains" data-to="mountains">Mountains</a><a href="#how" data-to="how">How it works</a>
     </nav>
-    <div id="units" role="group" aria-label="Temperature units"><button data-u="F" aria-label="Fahrenheit">°F</button><button data-u="C" aria-label="Celsius">°C</button></div>
     <!-- "Sign in" will go here, at the right end. -->
   </header>
+  <!-- One button, so a tap anywhere on it switches. The rail lets it follow the scroll. -->
+  <div id="rail"><button id="units"><span data-u="F">°F</span><span data-u="C">°C</span></button></div>
   <nav id="days" aria-label="Day"></nav>
   <section id="lead" aria-live="polite"><p class="soft">Getting the forecast…</p></section>
   <section id="stage" aria-label="Map"><img id="still" alt="" hidden><div id="map-box"></div><div id="pins"></div><p id="credit"></p></section>
