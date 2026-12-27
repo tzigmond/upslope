@@ -12,7 +12,7 @@ All three should be easy to see on a phone in a few seconds.
 ## Scope
 - **Now:** the 9 Colorado Ikon mountains: Arapahoe Basin, Copper, Eldora, Steamboat, Winter Park, Aspen Mountain, Aspen Highlands, Buttermilk, Snowmass.
 - **Next:** all Ikon mountains, then Epic and the rest of the US.
-- One mountain = one entry in `mountains.json`. Adding one should never need code changes.
+- One mountain = one entry in `mountains.json`. Adding one should never need code changes. Run `tools/snow_stations.py` afterwards to fill in its nearby snow stations.
 - **Later, do not build yet:** too cold / good / too hot buttons, AI written morning report, I-70 traffic, crowds, phone app.
 
 ## Rules
@@ -52,6 +52,19 @@ These five are the start. Add more Colorado SNOTEL stations, mostly at ski area 
 
 The Aspen mountains have no station within 10 miles. Castle Peak (1326:CO:SNTL) is the closest at about 11. Look for something better, such as Aspen airport records.
 
+**Design pass (after step 2, before step 3).** The feel: a dark map, big clear numbers, simple tabs. Do not copy anyone's layout, logo or branding.
+- Use the installed design skills that fit, such as frontend-design and dataviz.
+- **Show 2 different looks as screenshots before building the full thing.**
+- **Home:** a dark map of Colorado with the 9 mountains. Each marker shows the summit "feels like" number, colored by temperature, and changes with the day. The list sits beside the map on a computer and below it on a phone.
+- **Mountain page:** 3D terrain that flies to the mountain, with village and summit labeled with their feels-like temperatures. This is the feature people should remember. Below it: hourly village vs summit chart, wind, snow, what to wear.
+- **Tools:** MapLibre GL JS with OpenFreeMap, styled dark. 3D terrain from free elevation tiles with no key, such as AWS Terrain Tiles or Mapterhorn; test which loads faster on a phone. No account, token or paid service. Keep the map style and terrain addresses in one config file.
+- Phone first: conditions must be readable in a few seconds without touching the map.
+- Load the list first, then the map. If the map fails, the list must still work.
+- Create one map and reuse it, so phones stay fast.
+- Never rely on color alone. Always show the number too.
+- Show the credits required for OpenStreetMap, OpenFreeMap and the terrain source.
+- Add a `LEARN.md` entry on how the map and 3D terrain work, with one interview question and answer.
+
 **3. Train the temperature fixer.** Predict the forecast's miss (measured minus forecast).
 - Features to try: forecast temperature, wind, cloud, humidity, hour, day of year, elevation. All weather features must be forecast ahead of time (see No leakage in step 2).
 - Never use station name or ID as a feature.
@@ -70,6 +83,12 @@ The Aspen mountains have no station within 10 miles. Castle Peak (1326:CO:SNTL) 
 - Always show all 7 days. Days without a proven correction show the normal forecast.
 - Show a "give or take" range for each day, based on real past errors for that day.
 - Label summit corrections as less certain, since the stations sit lower.
+
+## Recent snow
+Do not use Open-Meteo's past snowfall. It showed under 0.5" at Steamboat when the snow report said 4" in 3 days.
+- Estimate it from daily rises in SNOTEL depth (`SNWD`), averaged over up to three stations within 10 miles. Only count rises of 2" or more in a day, because smaller ones are often sensor wobble. The ranking uses the same number.
+- Name the stations and say it is an estimate.
+- Never say "no new snow" unless the stations support it. With no good station, say "no snow reading nearby".
 
 ## Do not fall for this: wind
 Do not train wind on these USDA stations. At Berthoud Summit the forecast averaged 20 mph and the station measured 3. The likely reason is that these stations sit in sheltered clearings, not that the ridge is calm. A model trained on them would tell people a brutal summit is calm. Show the forecast wind, and only correct it if we find stations on exposed ridges.

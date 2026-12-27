@@ -12,6 +12,8 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 - [ ] Check the live site on a real phone
 - [x] Write a short README with credits
 
+- [x] Estimate recent snow from station depth instead of the forecast
+
 ## 2. Get the data
 - [x] Check which forecast inputs are available 1 to 7 days ahead, and drop the rest
 - [ ] Pick more Colorado SNOTEL stations, mostly at ski area elevations
@@ -20,6 +22,17 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 - [ ] Line up the hours (stations are UTC-8 all year)
 - [ ] Remove broken sensor readings
 - [ ] Add a `LEARN.md` entry
+
+## Design pass
+- [ ] Mock up 2 different looks and choose one from screenshots
+- [ ] Test which free terrain source loads faster on a phone
+- [ ] Map style and terrain addresses in one config file
+- [ ] Home: dark Colorado map with feels-like markers, plus the list
+- [ ] Mountain page: 3D terrain with village and summit labels
+- [ ] Below it: hourly chart, wind, snow, what to wear
+- [ ] Check that the list still works when the map fails
+- [ ] Credits for OpenStreetMap, OpenFreeMap and the terrain source
+- [ ] Add a `LEARN.md` entry on the map and 3D terrain
 
 ## 3. Train the temperature fixer
 - [ ] Set aside 2025-26 and a few whole stations before training

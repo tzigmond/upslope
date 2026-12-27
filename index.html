@@ -63,7 +63,8 @@ footer{margin:34px 0;border-top:1px solid var(--line);padding-top:14px}footer a{
    data/all_us_mountains.json holds the rest of the US, ready to copy from. */
 let M = [];
 const toMountain = (r, id) => ({ id, name: r.name, st: r.state, pass: r.passes || [], lat: r.lat, lon: r.lon, base: r.village_ft, top: r.summit_ft,
-  sntl: r.station?.id, sname: r.station?.name, smi: r.station?.miles, wx: null, snow: null });
+  sntl: r.station?.id, sname: r.station?.name, smi: r.station?.miles, wx: null, snow: null,
+  near: r.snow_stations || [], recent: null });
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -90,10 +91,19 @@ function skiDay(m, d) {
   const at = (h, i) => ({ t: h.temperature_2m[i], w: h.wind_speed_10m[i], g: h.wind_gusts_10m[i], f: feels(h.temperature_2m[i], h.wind_speed_10m[i]), c: h.weather_code[i], s: h.snowfall[i] || 0, r: h.rain[i] || 0 });
   const base = HOURS.map(h => at(m.wx[0], start + h)), top = HOURS.map(h => at(m.wx[1], start + h));
   if (base.concat(top).some(x => x.t == null)) return null;
-  let fresh = 0;                             // snow in the 72 hours before 8am
-  for (let i = start + 8 - 72; i < start + 8; i++) fresh += m.wx[1].snowfall[i] || 0;
+  // Snow on the ground by 8am comes from two places: what stations measured on
+  // the days that are over, and what is forecast for the hours since. The
+  // forecast's own record of past snow is not used: it showed under half an inch
+  // at Steamboat when nearby stations and the snow report both said much more.
+  const time = m.wx[1].time, open = start + 8, from = time[open - 72].slice(0, 10);
+  const measured = m.recent ? recentSince(m.recent, from) : typicalRecent(from);
+  let since = PAST * 24;                     // midnight this morning
+  if (m.recent) { const i = time.findIndex(t => t.slice(0, 10) > m.recent.through); if (i >= 0) since = i; }
+  let coming = 0;
+  for (let i = Math.max(since, open - 72); i < open; i++) coming += m.wx[1].snowfall[i] || 0;
+  const fresh = measured + coming;
   const all = f => Math.min(...top.map(f)), max = (a, f) => Math.max(...a.map(f));
-  return { base, top, fresh, falling: top.reduce((a, x) => a + x.s, 0), rain: base.reduce((a, x) => a + x.r, 0),
+  return { base, top, fresh, coming, falling: top.reduce((a, x) => a + x.s, 0), rain: base.reduce((a, x) => a + x.r, 0),
     cold: all(x => x.f), warm: max(base, x => x.f), gust: max(top, x => x.g),
     cloudy: top.filter(x => x.c >= 3).length >= 5 };
 }
@@ -112,11 +122,51 @@ function wear(d) {
   return { list: out, short: out[0] };
 }
 
+/* ---------- Recent snow, estimated from snow depth ----------
+   Stations measure how deep the snow is, not how much fell. Adding up the days
+   when the depth went up gives an estimate. A sensor also wobbles by an inch, so
+   small rises are not counted: on 1,535 dry station-days in winter 2024-25, a rise
+   of 2 inches or more showed up only about 0.4% of the time, and a 1 inch rise
+   about 2.5%. Snow also packs down as it falls, so the estimate can run low.
+   Up to three stations within 10 miles are averaged, because a single one can sit
+   in a much snowier or drier spot than the resort. */
+const REAL_RISE = 2, GLITCH = 30;            // inches in one day
+const addDays = (date, n) => new Date(Date.parse(date + 'T00:00Z') + n * 864e5).toISOString().slice(0, 10);
+
+/* values is a list of end of day depths. Returns null unless the last reading is
+   at most two days old and the four days ending there are all present. */
+function recentAt(values, today) {
+  const depth = Object.fromEntries(values.filter(v => v.value != null).map(v => [v.date.slice(0, 10), v.value]));
+  const through = Object.keys(depth).filter(d => d < today).sort().pop();
+  if (!through || through < addDays(today, -2)) return null;
+  const rises = [];
+  for (let n = 2; n >= 0; n--) {
+    const d = addDays(through, -n), up = depth[d] - depth[addDays(d, -1)];
+    if (!(Math.abs(up) < GLITCH)) return null;  // a missing day or a broken sensor
+    rises.push({ date: d, up });
+  }
+  return { through, rises };
+}
+const counted = (rises, from = '') => rises.reduce((a, r) => a + (r.up >= REAL_RISE && r.date >= from ? r.up : 0), 0);
+const recentSince = (recent, from) => recent.at.reduce((a, s) => a + counted(s.rises, from), 0) / recent.at.length;
+// With no station, assume what the other mountains got, so it is not ranked up or down.
+const typicalRecent = from => { const r = M.filter(m => m.recent); return r.length ? r.reduce((a, m) => a + recentSince(m.recent, from), 0) / r.length : 0; };
+const names = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
+
+function recentText(m) {
+  if (!m.recent) return 'no snow reading nearby';
+  const n = recentSince(m.recent, ''), who = names(m.recent.at.map(s => s.name));
+  // "No new snow" needs every station to agree, not even a 1 inch rise.
+  if (m.recent.at.every(s => s.rises.every(r => r.up < 1))) return `no new snow in 3 days (${who})`;
+  return (n >= 1 ? `about ${Math.round(n)}" new in 3 days` : 'under 2" new in 3 days') + ` (estimate from ${who})`;
+}
+
 /* One plain sentence on why you would or would not go. */
 function why(m, d) {
   const bits = [];
-  // Under an inch is said plainly, so "no new snow" is only used when it is true.
-  bits.push(d.fresh >= 1 ? `${Math.round(d.fresh)}" new in 3 days` : d.fresh >= .1 ? 'under 1" new in 3 days' : 'no new snow in 3 days');
+  // Measured snow is only news for today and tomorrow. Later days get forecasts.
+  if (day <= 1) bits.push(recentText(m));
+  if (d.coming >= .5) bits.push(`${d.coming.toFixed(1)}" more forecast before 8am`);
   if (d.falling >= .5) bits.push(`${d.falling.toFixed(1)}" falling during the day`);
   // A station more than 10 miles off is not nearby. A close one can still be
   // silent for a while, and that is a different thing to tell people.
@@ -168,13 +218,20 @@ async function weather(group) {
   }
 }
 async function snowpack(group) {
-  const ids = [...new Set(group.filter(m => m.sntl).map(m => m.sntl))];
+  const ids = [...new Set(group.flatMap(m => [m.sntl, ...m.near.map(s => s.id)]).filter(Boolean))];
   if (!ids.length) return;
   const iso = back => { const d = new Date(Date.now() - back * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   try {
     const r = await fetch('https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=' + ids.join(',')
       + '&elements=WTEQ,SNWD&duration=DAILY&centralTendencyType=MEDIAN&beginDate=' + iso(7) + '&endDate=' + iso(0));
-    for (const s of await r.json()) {
+    if (!r.ok) throw new Error(r.status);
+    const found = await r.json(), depths = {};
+    for (const s of found) depths[s.stationTriplet] = s.data.find(x => x.stationElement.elementCode === 'SNWD')?.values || [];
+    for (const m of group) {
+      const at = m.near.map(s => ({ ...s, ...recentAt(depths[s.id] || [], iso(0)) })).filter(s => s.rises);
+      if (at.length) m.recent = { at, through: at.map(s => s.through).sort().pop() };
+    }
+    for (const s of found) {
       const last = code => (s.data.find(x => x.stationElement.elementCode === code)?.values || []).filter(v => v.value != null).pop();
       const water = last('WTEQ'), depth = last('SNWD');
       // Early in fall the normal is near zero and a percentage means nothing.
@@ -219,7 +276,11 @@ function detail(m, d) {
   if (d.gust >= 45) box.append(el('p', { className: 'warn' }, `Gusts to ${Math.round(d.gust)} mph. Upper lifts could stop.`));
   if (d.cold <= -18) box.append(el('p', { className: 'warn' }, `It could feel like ${deg(d.cold)}. Bare skin can freeze within 30 minutes, so cover up and take breaks inside.`));
   box.append(el('small', {}, 'How it feels, with wind'), chart(d), el('h3', {}, 'Wear this'), el('ul', {}, ...w.list.map(t => el('li', {}, t))));
-  const s = m.snow;
+  const s = m.snow, inches = r => { const n = counted(r); return n ? `${n}"` : r.some(x => x.up >= 1) ? 'under 2"' : 'none'; };
+  const short = d => new Date(d + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  box.append(el('p', {}, el('b', {}, 'New snow: '), m.recent
+    ? `estimated from how much the snow got deeper over 3 days at ${names(m.recent.at.map(x => `${x.name} (${inches(x.rises)}, ${x.miles} miles away, through ${short(x.through)})`))}. The resort may have measured a different amount.`
+    : 'no snow reading nearby.'));
   box.append(el('p', {}, el('b', {}, 'Snowpack: '), s ? `${s.pct}% of normal for this date${s.depth != null ? `, ${s.depth}" deep` : ''} at the ${m.sname} station, ${m.smi} miles away (${s.date}).` : m.sntl ? 'the nearest station has no reading to compare right now.' : 'no government snow station close enough.'));
   return box;
 }

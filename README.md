@@ -15,11 +15,11 @@ python -m http.server 8000
 ```
 Then open http://localhost:8000. There is nothing to install.
 
-To add a mountain, add an entry to `mountains.json`. `data/all_us_mountains.json` has the rest of the US ready to copy from.
+To add a mountain, add an entry to `mountains.json`, then run `python tools/snow_stations.py` to find its nearby snow stations. `data/all_us_mountains.json` has the rest of the US ready to copy from.
 
 ## Credits
 - Weather: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)
-- Snowpack and station temperatures: USDA NRCS SNOTEL
+- Snowpack, recent snow and station temperatures: USDA NRCS SNOTEL
 - Mountains: [OpenSkiMap](https://openskimap.org/), © OpenStreetMap contributors
 
 Forecasts can be wrong, and exposed ridges are often windier than shown. Brr is not connected to Ikon or any resort.
