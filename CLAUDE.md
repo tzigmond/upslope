@@ -12,7 +12,7 @@ All three should be easy to see on a phone in a few seconds.
 ## Scope
 - **Now:** the 9 Colorado Ikon mountains: Arapahoe Basin, Copper, Eldora, Steamboat, Winter Park, Aspen Mountain, Aspen Highlands, Buttermilk, Snowmass.
 - **Next:** all Ikon mountains, then Epic and the rest of the US.
-- One mountain = one entry in `mountains.json`. Adding one should never need code changes. Afterwards run `tools/snow_stations.py` for its nearby snow stations, `tools/map_points.py` for its 3D labels, and `tools/stills.mjs` for its pictures.
+- One mountain = one entry in `mountains.json`. Adding one should never need code changes. Afterwards run `tools/snow_stations.py` for its nearby snow stations, `tools/drive_times.py` for its drive times, `tools/map_points.py` for its 3D labels, and `tools/stills.mjs` for its pictures.
 - **Later, do not build yet:** too cold / good / too hot buttons, AI written morning report, I-70 traffic, crowds, phone app.
 
 ## Rules
@@ -57,6 +57,7 @@ The Aspen mountains have no station within 10 miles. Castle Peak (1326:CO:SNTL) 
 - Use the installed design skills that fit, such as frontend-design and dataviz.
 - **Chosen look: "First light"**, the hour before sunrise. Indigo valleys, snowy peaks in pink light, Bricolage Grotesque type, and the best pick stated as one headline. Keep new work in this style.
 - **Home page:** says what Brr does, then the best pick and why, over our own 3D view (a still picture on phones). Then favorites, a sortable table, a 3D preview and how it works. Tomorrow's conditions must show on a phone without scrolling.
+- **The drive counts in the ranking**, from Denver unless the person changes it, because most people go up for the day. Times come from `tools/drive_times.py` and are saved in `mountains.json`. Never ask for someone's location unless they choose it, and never send or save it.
 - **Never pick a mountain without snow data** as the best one. Label it "ranked without snow data".
 - **Map page:** a dark map of Colorado with the 9 mountains. Each marker shows the summit "feels like" number, colored by temperature, and changes with the day. The list sits beside the map on a computer and below it on a phone.
 - **Mountain page:** 3D terrain that flies to the mountain, with village and summit labeled with their feels-like temperatures. This is the feature people should remember. Below it: hourly village vs summit chart, wind, snow, what to wear.

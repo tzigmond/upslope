@@ -47,14 +47,43 @@ function item(m) {
 // the weather service's free limits.
 const watcher = new IntersectionObserver(seen => { for (const e of seen) if (e.isIntersecting) want(M[+e.target.dataset.id]); }, { rootMargin: '300px' });
 
+/* "1 h 40 min from Denver". Denver is only a starting guess. A person's real location
+   is asked for only if they choose it, is used right here to find the nearest city,
+   and is never sent or saved. */
+const lasts = t => t < 60 ? t + ' min' : Math.floor(t / 60) + ' h' + (t % 60 ? ' ' + t % 60 + ' min' : '');
+function fromWhere(m) {
+  const s = el('select', { className: 'from', ariaLabel: 'Where you are driving from' }, ...Object.keys(CITIES).map(c => new Option(c, c)), new Option('Near me', 'near'), new Option('Anywhere', 'any'));
+  s.value = S.from; if (!s.value) s.value = 'any';
+  const use = city => { S.from = city; save(); draw(); };
+  s.onchange = () => {
+    if (s.value !== 'near') return use(s.value);
+    const no = () => { s.value = S.from; };        // refused or failed: leave it as it was
+    if (!navigator.geolocation) return no();
+    navigator.geolocation.getCurrentPosition(({ coords: c }) => {
+      const far = ([la, lo]) => Math.hypot((la - c.latitude) * 69, (lo - c.longitude) * 53);
+      const near = Object.keys(CITIES).sort((a, b) => far(CITIES[a]) - far(CITIES[b]))[0];
+      use(far(CITIES[near]) < 100 ? near : 'any');  // too far away to be driving up for the day
+    }, no, { timeout: 10000, maximumAge: 36e5 });
+  };
+  const t = m.drive[S.from];
+  return el('p', { className: 'drive' }, t ? lasts(t) + ' drive from ' : 'Driving from ', s);
+}
+// When the drive changed the answer, say what it cost.
+function farther() {
+  const m = bestAnywhere(M)[0]; if (!m || m === pick || !m.drive[S.from]) return '';
+  return el('p', { className: 'drive' }, 'Better conditions, longer drive: ', el('a', { href: linkOf(m) }, m.name), `, ${lasts(m.drive[S.from])}.`);
+}
+
 /* The answer at the top of Home and Map. */
 function headline(withReason) {
   const d = pick && skiDay(pick, day), loaded = M.some(m => skiDay(m, day));
   if (!d) return [el(loaded ? 'h1' : 'p', { className: trouble ? 'warn' : loaded ? '' : 'soft' }, trouble || (!loaded ? (M.some(m => m.wx) ? 'No forecast for this day yet.' : 'Getting the forecast…')
     : snowDone ? 'No top pick right now, because no snow station is answering.' : 'Checking the snow stations…'))];
+  // If somewhere farther has better conditions, do not claim this one is simply the best.
+  const verdict = pick !== bestAnywhere(M)[0] && pick.drive[S.from] <= 180 ? 'looks like the best day trip' : 'looks best';
   return [
-    el('button', { onclick: () => go(pick) }, el('h1', {}, `${pick.name} looks best ${when()}${withReason ? ': ' + reason(pick, d) : ''}.`)),
-    temps(d), el('p', {}, wear(d).short + '.'), ...dangers(d).map(r => el('p', { className: 'warn' }, '⚠ ' + r.short))];
+    el('button', { onclick: () => go(pick) }, el('h1', {}, `${pick.name} ${verdict} ${when()}${withReason ? ': ' + reason(pick, d) : ''}.`)),
+    temps(d), el('p', {}, wear(d).short + '.'), ...dangers(d).map(r => el('p', { className: 'warn' }, '⚠ ' + r.short)), fromWhere(pick), farther()];
 }
 const temps = d => el('div', { className: 'now' }, el('div', {}, el('b', {}, deg(d.top[1].f)), 'summit feels like, 9am'), el('div', {}, el('b', {}, deg(d.base[1].f)), 'village feels like, 9am'));
 const retry = () => el('button', { className: 'again', textContent: 'Try again', onclick: () => { trouble = ''; draw(); } });
@@ -65,6 +94,7 @@ const load = a => { if (!trouble) a.forEach(want); };
 let sorted = { by: 'best', up: false };
 const COLUMNS = [
   { key: 'name', name: 'Mountain', of: m => m.name, up: true },
+  { key: 'drive', name: 'Drive', of: m => m.drive[S.from] ?? null, show: m => m.drive[S.from] ? lasts(m.drive[S.from]) : null, up: true, wide: true },
   { key: 'summit', name: 'Summit', of: (m, d) => d.top[1].f, show: (m, d) => deg(d.top[1].f) },
   { key: 'village', name: 'Village', of: (m, d) => d.base[1].f, show: (m, d) => deg(d.base[1].f) },
   { key: 'snow', name: 'Snow', of: (m, d) => knowsSnow(m) ? d.fresh : null, show: snowShort },
@@ -76,15 +106,17 @@ function table() {
   // A mountain with no reading goes last whichever way the column is sorted.
   const rows = !col ? best(M) : [...M].sort((a, b) => { const x = value(a), y = value(b); if (x == null || y == null) return (x == null) - (y == null); return (x < y ? -1 : x > y ? 1 : 0) * (sorted.up ? 1 : -1); });
   const head = el('tr', {}, ...COLUMNS.map(c => {
-    const on = c.key === sorted.by, th = el('th', { scope: 'col' }, el('button', { onclick: () => { sorted = { by: c.key, up: on ? !sorted.up : !!c.up }; draw(); } }, c.name, el('span', { className: 'arrow' }, on ? (sorted.up ? '▲' : '▼') : '')));
+    const on = c.key === sorted.by, th = el('th', { scope: 'col', className: c.wide ? 'wide' : '' }, el('button', { onclick: () => { sorted = { by: c.key, up: on ? !sorted.up : !!c.up }; draw(); } }, c.name, el('span', { className: 'arrow' }, on ? (sorted.up ? '▲' : '▼') : '')));
     if (on) th.setAttribute('aria-sort', sorted.up ? 'ascending' : 'descending');
     return th;
   }));
   const body = rows.map(m => {
     const d = skiDay(m, day), name = el('th', { scope: 'row' }, el('a', { href: linkOf(m) }, m.name));
+    // A phone has no room for a Drive column, so it goes under the name there.
+    if (m.drive[S.from]) name.append(el('small', { className: 'narrow' }, lasts(m.drive[S.from]) + ' drive'));
     if (d && snowDone && !m.recent) name.append(el('small', {}, 'ranked without snow data'));
     return el('tr', {}, name, ...COLUMNS.slice(1).map(c => {
-      const v = d ? c.show(m, d) : null, td = el('td', {}, v ?? '–');
+      const v = d ? c.show(m, d) : null, td = el('td', { className: c.wide ? 'wide' : '' }, v ?? '–');
       if (d && c.key === 'summit') { const chip = el('b', {}, v); chip.style.background = heat(d.top[1].f); td.replaceChildren(chip); }
       if (v == null) td.setAttribute('aria-label', d ? 'no reading' : 'loading');
       return td;
@@ -92,7 +124,7 @@ function table() {
   });
   return el('section', { className: 'block' }, el('div', { className: 'title' }, el('h2', {}, `All ${M.length} mountains ${when()}`), sorted.by === 'best' ? el('small', {}, 'Best first') : el('button', { className: 'link', onclick: () => { sorted = { by: 'best' }; draw(); } }, 'Sort by best')),
     el('table', { className: 'all' }, el('thead', {}, head), el('tbody', {}, ...body)),
-    el('p', { className: 'soft fine' }, `Summit and village: feels like at 9am. Snow: ${day >= 3 ? 'forecast for' : 'estimated new snow in'} the 3 days before 8am. Wind: strongest gust up top, in mph. Pack: snowpack compared with normal. A dash means no station nearby.`));
+    el('p', { className: 'soft fine' }, `Summit and village: feels like at 9am. Snow: ${day >= 3 ? 'forecast for' : 'estimated new snow in'} the 3 days before 8am. Wind: strongest gust up top, in mph. Pack: snowpack compared with normal. Drive: dry roads and no traffic, so allow more on ski mornings. A dash means no station nearby.`));
 }
 
 function preview() {
@@ -262,6 +294,7 @@ function draw() {
   scrollTo(0, y); $('panel').scrollTop = py;
   if (row) $('list').querySelector(`[data-id="${row}"] .${cls}`)?.focus({ preventScroll: true });
   else if (inHead) [...document.querySelectorAll('.all thead button')].find(b => b.textContent.startsWith(inHead))?.focus({ preventScroll: true });
+  else if (cls === 'from') $('lead').querySelector('.from')?.focus({ preventScroll: true });
   else if (cls === 'star') $('lead').querySelector('.star')?.focus({ preventScroll: true });
 }
 

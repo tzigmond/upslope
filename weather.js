@@ -15,11 +15,12 @@ const toMountain = (r, id) => ({ id, name: r.name, st: r.state, pass: r.passes |
   sntl: r.station?.id, sname: r.station?.name, smi: r.station?.miles, wx: null, snow: null,
   near: r.snow_stations || [], recent: null,
   // Where the 3D labels go, as [latitude, longitude]. See tools/map_points.py.
-  village: r.village || null, summit: r.summit || null });
+  village: r.village || null, summit: r.summit || null,
+  drive: r.drive || {} });                  // minutes from each city. See tools/drive_times.py.
 
 /* ---------- Choices, remembered in this browser only ---------- */
 const KEY = 'brr';
-let S = { pass: 'all', state: 'US', body: 0, fav: [] };
+let S = { pass: 'all', state: 'US', body: 0, fav: [], from: 'Denver' };
 // Storage can be blocked, so both directions are wrapped and failure is harmless.
 try { S = { ...S, ...JSON.parse(localStorage[KEY] || '{}') }; } catch {}
 const save = () => { try { localStorage[KEY] = JSON.stringify(S); } catch {} };
@@ -152,7 +153,15 @@ const score = (m, d) => 3 * Math.min(12, d.fresh + d.falling) + .3 * Math.min(13
 
 /* The headline pick must have a real snow reading behind it. A mountain without
    one is still listed, marked "ranked without snow data", but never recommended. */
-const best = a => a.map(m => [m, skiDay(m, day)]).sort((a, b) => (b[1] ? score(...b) : -1e9) - (a[1] ? score(...a) : -1e9)).map(p => p[0]);
+const rank = (a, points) => a.map(m => { const d = skiDay(m, day); return [m, d ? points(m, d) : -1e9]; }).sort((a, b) => b[1] - a[1]).map(p => p[0]);
+/* The drive counts too, because most people go up and back in a day. Up to 2 hours
+   it hardly matters (an hour costs about 1" of new snow). Past that each extra hour
+   costs about 4", so from Denver, Steamboat needs roughly 6" more than Copper to win.
+   These weights are our judgment, not something measured. */
+const DAY_TRIP = 120;
+const tooFar = m => { const t = m.drive[S.from]; return t ? .05 * Math.min(t, DAY_TRIP) + .2 * Math.max(0, t - DAY_TRIP) : 0; };
+const best = a => rank(a, (m, d) => score(m, d) - tooFar(m));
+const bestAnywhere = a => rank(a, score).filter(m => m.recent && skiDay(m, day));   // conditions only
 const eligible = a => best(a).filter(m => m.recent && skiDay(m, day));
 
 /* ---------- Getting data ---------- */
@@ -182,7 +191,8 @@ async function weather(group) {
     + '&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,snowfall,rain,weather_code'
     + '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=7&past_days=' + PAST;
   try {
-    const r = await fetch(url);
+    // Without a limit, a stalled service would leave "Getting the forecast" up forever.
+    const r = await fetch(url, { signal: AbortSignal.timeout(12000) });
     if (!r.ok) throw new Error(r.status);
     const data = await r.json();
     group.forEach((m, i) => m.wx = [data[i * 2].hourly, data[i * 2 + 1].hourly]);
