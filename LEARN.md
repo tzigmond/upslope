@@ -93,3 +93,26 @@ After choosing the last one, we scored the 11 never-seen stations: 2.82 F agains
 
 **Interview question.** *Your model is great on a random test split but poor in real use. What might be wrong?*
 Leakage between rows that look separate but are not. Two hours of the same day, or two stations under the same storm, are nearly copies. A random split puts one copy in training and the other in the test, so the model is rewarded for memory. Split the way the model will be used: train on the past and test on the future, and hold out whole places if it must work in new ones.
+
+## 6. The real test, used once
+
+**What we did.** We locked the recipe and wrote down the pass mark, then opened winter 2025-26 for the first time. The model had learned from the two earlier winters at 29 stations.
+
+| Tomorrow, 8am to 4pm, average error | Plain forecast | Model | Better by (95% range) |
+|---|---|---|---|
+| **11 stations it never saw** | 2.79 F | **2.51 F** | 0.28 F (0.21 to 0.36) |
+| 29 stations it learned from | 2.58 F | 2.11 F | 0.47 F (0.40 to 0.54) |
+
+The pass mark was that the whole range for the never-seen stations had to be above zero. It is, so tomorrow's correction passes. The first row is the honest one for our site, because no village or summit has a station.
+
+**Why it matters.** The gain is real but small, about 10%. The model does more to prevent bad misses: over all 40 stations, hours that were off by more than 5 F fell from 13.3% to 8.9%. When the forecast was below 10 F, its error fell from 3.2 F to 2.1 F.
+
+**What could go wrong.**
+- **It still runs warm.** At the never-seen stations it was 0.5 to 1.3 F too warm in every month. The plain forecast was closer to neutral. Too warm is the unsafe direction, so frostbite warnings must use whichever forecast is colder.
+- **It is not better everywhere.** It was worse at 4 of the 40 stations, though only slightly at the two never-seen ones.
+- **The stations sit lower than most summits,** so summit corrections are less certain than these numbers.
+- **We cannot use this winter as a test again.** Fixing the warm lean now and scoring 2025-26 again would be cheating. The next fair test is 2026-27, scored live.
+- January to March 2026 at 5 stations was used early on for a rough baseline, so the winter was not perfectly untouched.
+
+**Interview question.** *Why can you only use a test set once?*
+Each time you look at the score and change something, you are fitting to the test a little. After enough tries, something will look good by luck. Decide the model and the pass mark first, look once, and report what you get. If you need to keep trying ideas, do it on separate validation data.

@@ -19,7 +19,7 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 - [x] Pick more Colorado SNOTEL stations, mostly at ski area elevations
 - [ ] Look for something closer to the Aspen mountains
 - [x] Download both training winters for the 40 stations (99 have arrived, but we use 40)
-- [ ] Download the 2025-26 forecasts for the 40 stations, needed for the test (2026-27 is never downloaded)
+- [x] Download the 2025-26 forecasts for the 40 stations, needed for the test (2026-27 is never downloaded)
 - [x] Line up the hours (stations are UTC-8 all year)
 - [x] Remove broken sensor readings (first 40 stations)
 - [ ] Add a `LEARN.md` entry
@@ -56,8 +56,8 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 - [x] Try linear regression (worse than the plain forecast in 2024-25)
 - [x] Try gradient boosted trees (better in both winters, also at never-seen stations)
 - [x] Test whether adding fall and spring data helps, tuning only on data before 2025-26 (no clear difference for the trees)
-- [ ] Run the 2025-26 test once, and report unseen stations separately
-- [ ] Decide: does tomorrow's correction ship?
+- [x] Run the 2025-26 test once, and report unseen stations separately (never-seen: 2.79 F down to 2.51 F)
+- [ ] Decide: does tomorrow's correction ship? (it passed the mark; going over it together first)
 - [ ] Repeat for days 2 to 7, judging each day on its own
 - [ ] Retrain on everything through 2025-26, then lock the model
 - [ ] Add a `LEARN.md` entry for each step

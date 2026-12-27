@@ -1,0 +1,23 @@
+{
+ "recipe": "trees + terrain, fall and spring",
+ "first_day": "2025-11-01",
+ "last_day": "2026-04-30",
+ "days": 181,
+ "never-seen stations": {
+  "raw": 2.793459456442882,
+  "error": 2.511860470051694,
+  "better_by": 0.2815989863911876,
+  "low": 0.20941625528720548,
+  "high": 0.35799244628646987,
+  "stations": 11
+ },
+ "seen stations": {
+  "raw": 2.5836325148179506,
+  "error": 2.113437394416952,
+  "better_by": 0.47019512040099853,
+  "low": 0.39607992082349547,
+  "high": 0.5436666702146233,
+  "stations": 29
+ },
+ "ships": true
+}

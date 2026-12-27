@@ -30,6 +30,21 @@
     "stations": 40,
     "station-days": 7181
   },
+  "test": {
+    "missing to begin with": 0,
+    "flagged by USDA": 1,
+    "impossible value": 0,
+    "one-hour spike": 0,
+    "stuck for 12+ hours": 0,
+    "30+ F off from other stations": 0,
+    "readings": 173759,
+    "hours with no forecast": 0,
+    "calendar days": 181,
+    "first day": "2025-11-01",
+    "last day": "2026-04-30",
+    "stations": 40,
+    "station-days": 7240
+  },
   "stations kept": 40,
   "best hour shift, number of stations": {
     "0": 38,
