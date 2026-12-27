@@ -50,7 +50,8 @@ const watcher = new IntersectionObserver(seen => { for (const e of seen) if (e.i
 /* "1 h 40 min from Denver". Denver is only a starting guess. A person's real location
    is asked for only if they choose it, is used right here to find the nearest city,
    and is never sent or saved. */
-const lasts = t => t < 60 ? t + ' min' : Math.floor(t / 60) + ' h' + (t % 60 ? ' ' + t % 60 + ' min' : '');
+// Rounded to the half hour, because traffic matters more than ten minutes does.
+const lasts = t => { if (t < 45) return t + ' min'; const h = Math.round(t / 30) / 2; return h + (h === 1 ? ' hr' : ' hrs'); };
 function fromWhere(m) {
   const s = el('select', { className: 'from', ariaLabel: 'Where you are driving from' }, ...Object.keys(CITIES).map(c => new Option(c, c)), new Option('Near me', 'near'), new Option('Anywhere', 'any'));
   s.value = S.from; if (!s.value) s.value = 'any';
@@ -87,44 +88,73 @@ function headline() {
 }
 const temps = d => el('div', { className: 'now' }, el('div', {}, el('b', {}, degU(d.top[1].f)), 'summit feels like, 9am'), el('div', {}, el('b', {}, degU(d.base[1].f)), 'village feels like, 9am'));
 const retry = () => el('button', { className: 'again', textContent: 'Try again', onclick: () => { trouble = ''; draw(); } });
-const favorites = () => best(M.filter(m => S.fav.includes(keyOf(m))));
 const load = a => { if (!trouble) a.forEach(want); };
 
 /* ---------- Home ---------- */
 let sorted = { by: 'name', up: true };       // A to Z until someone taps a column
 const COLUMNS = [
   { key: 'name', name: 'Mountain', of: m => m.name, up: true },
-  { key: 'drive', name: 'Drive', of: m => m.drive[S.from] ?? null, show: m => m.drive[S.from] ? lasts(m.drive[S.from]) : null, up: true, wide: true },
-  { key: 'summit', name: 'Summit', of: (m, d) => d.top[1].f, show: (m, d) => deg(d.top[1].f) },
-  { key: 'village', name: 'Village', of: (m, d) => d.base[1].f, show: (m, d) => deg(d.base[1].f) },
-  { key: 'snow', name: 'Snow', of: (m, d) => knowsSnow(m) ? d.fresh : null, show: snowShort },
-  { key: 'wind', name: 'Wind', of: (m, d) => d.gust, show: (m, d) => (d.gust >= LIFT_WIND ? '⚠ ' : '') + Math.round(d.gust), up: true },
-  { key: 'pack', name: 'Pack', of: m => m.snow ? m.snow.pct : null, show: m => m.snow ? m.snow.pct + '%' : null },
+  { key: 'pass', name: 'Pass', of: m => m.pass.join() || null, cell: m => m.pass.length ? passes(m) : null, up: true },
+  { key: 'drive', name: 'Drive', of: m => m.drive[S.from] ?? null, cell: m => m.drive[S.from] ? lasts(m.drive[S.from]) : null, up: true },
+  { key: 'summit', name: 'Summit', unit: true, of: (m, d) => d && d.top[1].f, cell: (m, d) => { if (!d) return null; const chip = el('b', {}, deg(d.top[1].f)); chip.style.background = heat(d.top[1].f); return chip; } },
+  { key: 'village', name: 'Village', unit: true, of: (m, d) => d && d.base[1].f, cell: (m, d) => d && deg(d.base[1].f) },
+  { key: 'last', name: 'Last 3 days', of: m => totalSnow(measuredDays(m)), cell: m => bars(measuredDays(m), 2) },
+  { key: 'next', name: 'Next 7 days', of: m => totalSnow(forecastDays(m)), cell: m => bars(forecastDays(m), 1) },
+  { key: 'wind', name: 'Wind', of: (m, d) => d && d.gust, cell: (m, d) => d && (d.gust >= LIFT_WIND ? '⚠ ' : '') + Math.round(d.gust), up: true },
+  { key: 'pack', name: 'Pack', of: m => m.snow ? m.snow.pct : null, cell: m => m.snow ? m.snow.pct + '%' : null },
 ];
+// Our own plain labels. The real pass logos are trademarks, and using them could look
+// like Ikon or Epic had approved this site.
+const passes = m => el('span', { className: 'passes' }, ...m.pass.map(p => el('span', { className: 'pass' }, PASSES[p] || p)));
+
+/* One small bar per day, then the total. Every bar in the table shares one scale, so a
+   taller bar always means more snow, whichever mountain it belongs to. */
+const TALL = 26;                             // pixels
+let mostSnow = 6;                            // inches at full height, more in a big storm
+// least is the smallest amount worth claiming: 2" for the stations, 1" for a forecast.
+function bars(days, least) {
+  if (!days) return null;
+  const inches = x => x.snow >= .95 ? Math.round(x.snow) + '"' : x.snow >= .1 || x.maybe ? `under ${least}"` : 'none';
+  const total = totalSnow(days), box = el('span', { className: 'bars' }, ...days.map(x => {
+    const some = x.snow >= .1, i = el('i', { className: some ? 'some' : '', title: `${new Date(x.date + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}: ${inches(x)}` });
+    i.style.height = (some ? Math.max(4, Math.round(TALL * x.snow / mostSnow)) : 2) + 'px'; return i;
+  }));
+  box.ariaHidden = 'true';                   // the total beside it says what matters
+  return el('span', { className: 'snow' }, box, el('span', { className: 'sum' }, total >= .95 ? Math.round(total) + '"' : total >= .1 || days.some(x => x.maybe) ? `<${least}"` : '0"'));
+}
 function table() {
-  const col = COLUMNS.find(c => c.key === sorted.by), value = m => { const d = skiDay(m, day); return d || ['name', 'drive'].includes(col.key) ? col.of(m, d) : null; };
-  // A mountain with no reading goes last whichever way the column is sorted.
-  const rows = [...M].sort((a, b) => { const x = value(a), y = value(b); if (x == null || y == null) return (x == null) - (y == null); return (x < y ? -1 : x > y ? 1 : 0) * (sorted.up ? 1 : -1); });
-  const head = el('tr', {}, ...COLUMNS.map(c => {
-    const on = c.key === sorted.by, th = el('th', { scope: 'col', className: c.wide ? 'wide' : '' }, el('button', { onclick: () => { sorted = { by: c.key, up: on ? !sorted.up : !!c.up }; draw(); } }, c.name, ['summit', 'village'].includes(c.key) ? el('span', { className: 'unit' }, ' °' + S.unit) : '', el('span', { className: 'arrow' }, on ? (sorted.up ? '▲' : '▼') : '')));
+  const col = COLUMNS.find(c => c.key === sorted.by), value = m => col.of(m, skiDay(m, day)), fav = m => S.fav.includes(keyOf(m));
+  mostSnow = Math.max(6, ...M.flatMap(m => [...measuredDays(m) || [], ...forecastDays(m) || []].map(x => x.snow)));
+  // Favorites always come first. A mountain with no reading goes last in its half,
+  // whichever way the column is sorted. Ties go A to Z.
+  const rows = [...M].sort((a, b) => {
+    if (fav(a) !== fav(b)) return fav(b) - fav(a);
+    const x = value(a), y = value(b), tie = a.name < b.name ? -1 : 1;
+    if (x == null || y == null) return (x == null) - (y == null) || tie;
+    return x === y ? tie : (x < y ? -1 : 1) * (sorted.up ? 1 : -1);
+  });
+  // A phone shows each mountain on two lines, which stops some browsers seeing a
+  // table. The roles say it still is one, for people using a screen reader.
+  const role = (node, r) => { node.setAttribute('role', r); return node; };
+  const head = role(el('tr', {}, role(el('td', { className: 'c-star' }), 'cell'), ...COLUMNS.map(c => {
+    const on = c.key === sorted.by, th = role(el('th', { scope: 'col', className: 'c-' + c.key }, el('button', { onclick: () => { sorted = { by: c.key, up: on ? !sorted.up : !!c.up }; draw(); } }, c.name, c.unit ? el('span', { className: 'unit' }, ' °' + S.unit) : '', el('span', { className: 'arrow' }, on ? (sorted.up ? '▲' : '▼') : ''))), 'columnheader');
     if (on) th.setAttribute('aria-sort', sorted.up ? 'ascending' : 'descending');
     return th;
-  }));
+  })), 'row');
   const body = rows.map(m => {
-    const d = skiDay(m, day), name = el('th', { scope: 'row' }, el('a', { href: linkOf(m) }, m.name));
-    // A phone has no room for a Drive column, so it goes under the name there.
-    if (m.drive[S.from]) name.append(el('small', { className: 'narrow' }, lasts(m.drive[S.from]) + ' drive'));
-    if (d && snowDone && !m.recent) name.append(el('small', {}, 'no snow data'));
-    return el('tr', {}, name, ...COLUMNS.slice(1).map(c => {
-      const v = d ? c.show(m, d) : null, td = el('td', { className: c.wide ? 'wide' : '' }, v ?? '–');
-      if (d && c.key === 'summit') { const chip = el('b', {}, v); chip.style.background = heat(d.top[1].f); td.replaceChildren(chip); }
-      if (v == null) td.setAttribute('aria-label', d ? 'no reading' : 'loading');
-      return td;
-    }));
+    const d = skiDay(m, day), row = role(el('tr', { className: fav(m) ? 'fav' : '' }, role(el('td', { className: 'c-star' }, star(m)), 'cell'),
+      role(el('th', { scope: 'row', className: 'c-name' }, el('a', { href: linkOf(m) }, m.name)), 'rowheader'),
+      ...COLUMNS.slice(1).map(c => {
+        const v = c.cell(m, d), missing = c.key === 'last' && snowDone ? 'no data' : '–', td = role(el('td', { className: 'c-' + c.key }, v || missing), 'cell');
+        if (!v) { td.classList.add('none'); td.ariaLabel = d ? 'no reading' : 'loading'; }
+        return td;
+      })), 'row');
+    row.dataset.id = m.id;
+    return row;
   });
   return el('section', { className: 'block' }, el('h2', {}, `All ${M.length} mountains ${when()}`),
-    el('table', { className: 'all' }, el('thead', {}, head), el('tbody', {}, ...body)),
-    el('p', { className: 'soft fine' }, `Summit and village: feels like at 9am, in °${S.unit}. Snow: ${day >= 3 ? 'forecast for' : 'estimated new snow in'} the 3 days before 8am. Wind: strongest gust up top, in mph. Pack: snowpack compared with normal. Drive: dry roads and no traffic, so allow more on ski mornings. A dash means no station nearby.`));
+    role(el('table', { className: 'all' }, role(el('thead', {}, head), 'rowgroup'), role(el('tbody', {}, ...body), 'rowgroup')), 'table'),
+    el('p', { className: 'soft fine' }, `Summit and village: feels like at 9am, in °${S.unit}. Last 3 days: new snow, estimated from nearby stations through the last full day. Next 7 days: forecast at the summit, starting today. Wind: strongest gust up top, in mph. Pack: snowpack compared with normal. Drive: dry roads and no traffic, so allow more on ski mornings.`));
 }
 
 function preview() {
@@ -142,10 +172,8 @@ function preview() {
 
 function drawHome() {
   $('lead').replaceChildren(...headline());
-  const favs = favorites(), out = trouble ? [retry()] : [];
-  if (favs.length) out.push(el('section', { className: 'block' }, el('h2', {}, 'Your favorites'), keys(), ...favs.map(item)));
+  const out = trouble ? [retry()] : [];
   out.push(table(), preview());
-  if (SURVEY_URL) out.push(el('section', { className: 'block' }, el('h2', {}, 'Help make Brr better'), el('p', {}, 'Tell us what you check before a ski day. It takes a few minutes.'), el('a', { className: 'again', href: SURVEY_URL, target: '_blank', rel: 'noopener' }, 'Take the survey')));
   $('list').replaceChildren(...out);
   load(M);
 }
@@ -274,7 +302,7 @@ function charts(d) {
 /* ---------- Putting it together ---------- */
 function draw() {
   // Redrawing replaces the buttons, so keyboard focus and scroll are put back.
-  const at = document.activeElement, row = at?.closest?.('.item')?.dataset.id, cls = at?.className, inHead = at?.closest?.('.all thead') && at.textContent.replace(/[▲▼]/g, ''), y = scrollY, py = $('panel').scrollTop;
+  const at = document.activeElement, row = at?.closest?.('.item, .all tbody tr')?.dataset.id, cls = at?.className, inHead = at?.closest?.('.all thead') && at.textContent.replace(/[▲▼]/g, ''), y = scrollY, py = $('panel').scrollTop;
   pick = eligible(M)[0] || null;
   document.body.dataset.view = view;
   document.title = (open ? open.name + ' | ' : { map: 'Map | ', mountains: 'Mountains | ', how: 'How it works | ' }[view] || '') + 'Brr';

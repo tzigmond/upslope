@@ -116,6 +116,24 @@ function recentText(m) {
   return (n >= 1 ? `about ${Math.round(n)}" new in 3 days` : 'under 2" new in 3 days') + ` (estimate from ${who})`;
 }
 
+/* Snow day by day, for the little bars. Measured: the last 3 full days, averaged over
+   the stations, with the same 2" rule as everywhere else. A smaller rise is marked
+   "maybe" instead of being called zero. Forecast: today and the next 6 days up top. */
+function measuredDays(m) {
+  if (!m.recent) return null;
+  return [2, 1, 0].map(n => {
+    const date = addDays(m.recent.through, -n), ups = m.recent.at.map(s => s.rises.find(r => r.date === date)?.up ?? 0);
+    return { date, snow: ups.reduce((a, u) => a + (u >= REAL_RISE ? u : 0), 0) / ups.length, maybe: ups.some(u => u >= 1) };
+  });
+}
+function forecastDays(m) {
+  if (!m.wx) return null;
+  const { time, snowfall } = m.wx[1], days = [];
+  for (let i = PAST * 24; i + 24 <= time.length; i += 24) days.push({ date: time[i].slice(0, 10), snow: snowfall.slice(i, i + 24).reduce((a, s) => a + (s || 0), 0) });
+  return days;
+}
+const totalSnow = days => days ? days.reduce((a, x) => a + x.snow, 0) : null;
+
 /* Snow in one line: what fell, then what is on the way. */
 function snowText(m, d) {
   const bits = [];
@@ -127,11 +145,7 @@ function snowText(m, d) {
 }
 const windText = d => d.gust >= 45 ? `${Math.round(d.gust)} mph gusts, lifts may hold` : d.gust >= 30 ? `gusty up top, ${Math.round(d.gust)} mph` : d.gust >= 20 ? `breezy up top, ${Math.round(d.gust)} mph gusts` : 'light wind';
 
-/* Snow in a few words, for the headline and the table. d.fresh covers the 3 days
-   before 8am, the same number the ranking uses. For a mountain with no station it
-   includes a guess, so nothing is shown until those 3 days are all forecast. */
-const knowsSnow = m => !!m.recent || day >= 3;
-const snowShort = (m, d) => !knowsSnow(m) ? null : d.fresh >= 1 ? Math.round(d.fresh) + '"' : d.coming >= .1 || (day <= 1 && m.recent?.at.some(s => s.rises.some(r => r.up >= 1))) ? '<2"' : '0"';
+/* Snow and wind in a few words, for the headline. */
 function reason(m, d) {
   const snow = d.fresh >= 1 ? `about ${Math.round(d.fresh)}" of new snow` : 'little new snow';
   return (d.falling >= .5 ? `${snow}, ${d.falling.toFixed(1)}" more during the day` : snow) + (d.gust >= 30 ? ', but ' : ' and ') + windText(d);

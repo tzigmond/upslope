@@ -9,7 +9,7 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 - [x] Check it at phone and desktop width
 - [x] Put the code on GitHub
 - [x] Turn on GitHub Pages
-- [ ] Check the live site on a real phone
+- [x] Check the live site on a real phone
 - [x] Write a short README with credits
 
 - [x] Estimate recent snow from station depth instead of the forecast
@@ -34,7 +34,7 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 - [x] Check that the list still works when the map fails
 - [x] Credits for OpenStreetMap, OpenFreeMap and the terrain source
 - [x] Add a `LEARN.md` entry on the map and 3D terrain
-- [ ] Try the 3D map on a real phone
+- [x] Try the 3D map on a real phone
 
 ## Home page
 - [x] Menu: Home, Map, Mountains, How it works, with room for "Sign in"
@@ -46,7 +46,7 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 - [x] Name only as the headline, A to Z table, °F / °C switch, no dragging pictures
 - [x] "Tomorrow's pick" label, and a °F / °C switch that stays in the corner
 - [ ] Fine tune: everything people need at a quick look
-- [ ] Add the survey link (`SURVEY_URL` in `map-config.js`)
+- [x] Table: stars with favorites on top, pass, last 3 days and next 7 days of snow as bars
 
 ## 3. Train the temperature fixer
 - [x] Set aside 2025-26 and three whole groups of stations before training

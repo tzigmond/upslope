@@ -70,14 +70,17 @@ header{display:flex;align-items:center;gap:16px;padding:8px 18px 0}
 [data-view=home] #stage::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(#131838e0,#131838cc 66%,#13183800 94%);pointer-events:none}
 [data-view=home] #map-box{pointer-events:none}[data-view=home] .maplibregl-ctrl-attrib a{pointer-events:auto}
 .drive{font-size:15px}.drive a{font-weight:600}.from{min-height:44px;padding:0 6px;font-size:16px;font-weight:600;background:#131838b3;border-radius:8px}
-.wide{display:none}
 .block{padding:26px 18px 6px}.block>h2{font-size:22px;font-weight:700;letter-spacing:-.01em;margin:0 0 8px}.block>p{max-width:68ch;margin-bottom:10px}
 .block .keys,.block .item{margin:0 -18px}.block .again{display:inline-flex;align-items:center;margin:4px 0;text-decoration:none}
 .link{display:inline-block;min-height:44px;line-height:44px;font-weight:600;color:var(--glow);text-decoration:underline;text-underline-offset:4px}
 .fine{font-size:13px}.block>.fine{margin-top:10px}.pad{padding:10px 18px}
-.all{font-size:16px}.all thead button{min-height:44px;font-size:13px;color:var(--soft);font-weight:600;white-space:nowrap}.all thead th+th{padding-left:6px}.all [aria-sort] button{color:var(--ink)}.arrow{font-size:9px;margin-left:2px}
-.all td{padding-left:6px;white-space:nowrap}.all tbody th{font-weight:700;line-height:1.2}.all tbody th a{display:block;padding:8px 0;text-decoration:none}.all tbody a:hover{text-decoration:underline}.all th small{font-weight:400;font-size:12px;margin-top:-6px;padding-bottom:4px}
-.all td b{display:inline-block;color:#10142f;border-radius:99px;padding:2px 9px;font-weight:700}
+.all{font-size:16px}.all thead button{min-height:44px;font-size:13px;color:var(--soft);font-weight:600;white-space:nowrap}.all [aria-sort] button{color:var(--ink)}.arrow{font-size:9px;margin-left:2px}
+.all td{white-space:nowrap}.all .c-star{text-align:left}.all .star{width:40px;font-size:20px}.all tbody th{font-weight:700;line-height:1.2}.all tbody th a{display:block;padding:10px 0;text-decoration:none}.all tbody a:hover{text-decoration:underline}
+.all td b{display:inline-block;color:#10142f;border-radius:99px;padding:2px 9px;font-weight:700}.all .none{color:var(--soft);font-weight:400;font-size:14px}
+.all thead td{border:0}
+.pass{display:inline-block;border:1px solid #5a64a8;border-radius:99px;padding:1px 9px;font-size:13px;font-weight:600;line-height:1.5}.pass+.pass{margin-left:4px}
+.snow{display:inline-flex;align-items:flex-end;gap:8px;height:27px;vertical-align:middle}.sum{min-width:26px;text-align:right;line-height:1}
+.bars{display:inline-flex;align-items:flex-end;gap:2px}.bars i{width:9px;background:#3d4785;border-radius:3px 3px 0 0}.bars .some{background:#9adcf5}
 .peek{display:block;text-decoration:none}.peek .link{display:inline;line-height:inherit}.shot{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:var(--dusk);margin-bottom:10px}
 .shot img{width:100%;height:100%;object-fit:cover;display:block}.shot .flag{transform:translate(-50%,-115%)}.shot.bare{display:none}
 .shot .credit{position:absolute;right:0;bottom:0;padding:2px 6px;font-size:10px;color:var(--ink);background:#131838d9}
@@ -87,7 +90,14 @@ header{display:flex;align-items:center;gap:16px;padding:8px 18px 0}
 /* Two flags on a phone-sized preview need to be smaller to both fit. */
 /* A phone's top bar is full, so the switch starts beside the title, then sticks to
    the corner as soon as you scroll. */
-@media(max-width:799px){#app{position:relative}#rail{position:absolute;right:18px;top:106px;bottom:0}#units{position:sticky;top:8px}#lead h1{padding-right:96px}[data-view=mountain] #lead h1{padding-right:0}[data-view=mountains] #lead h1{margin-bottom:12px}.unit{display:none}.all thead button{font-size:12px}.shot .flag{font-size:13px;padding:3px 10px 3px 3px}.shot .flag b{font-size:18px;height:32px;min-width:44px}
+@media(max-width:799px){#app{position:relative}#rail{position:absolute;right:18px;top:106px;bottom:0}#units{position:sticky;top:8px}#lead h1{padding-right:96px}[data-view=mountain] #lead h1{padding-right:0}[data-view=mountains] #lead h1{margin-bottom:12px}.unit{display:none}.all thead button{font-size:12px}
+  /* Two lines per mountain: the numbers, then the snow. The header follows the same
+     grid, so every heading sits over its column. */
+  .all,.all thead,.all tbody{display:block}.all tr{display:grid;grid-template-columns:36px minmax(0,1fr) 54px 46px 46px 42px;grid-template-areas:"star name summit village wind pack" "star pass drive drive drive drive" "star last next next next next";align-items:center;border-top:1px solid var(--line);padding:4px 0 8px;margin:0 -8px;padding-right:8px}
+  .all thead tr{border:0;padding-bottom:0}.all :is(th,td){border:0;padding:0}.all td{text-align:right}.all thead .c-pass,.all thead .c-drive{display:none}
+  .c-star{grid-area:star;align-self:start}.c-name{grid-area:name}.c-pass{grid-area:pass}.c-drive{grid-area:drive}.c-summit{grid-area:summit}.c-village{grid-area:village}.c-wind{grid-area:wind}.c-pack{grid-area:pack}.c-last{grid-area:last}.c-next{grid-area:next}
+  .all .c-pass,.all .c-last{text-align:left}.all tbody .c-drive{font-size:14px;font-weight:400;color:var(--soft)}.all tbody .c-drive:not(.none)::after{content:" drive"}
+  .all tbody :is(.c-last,.c-next){font-size:15px;line-height:27px}.all tbody :is(.c-last,.c-next)::before{font-size:12px;font-weight:400;color:var(--soft);margin-right:6px;vertical-align:-3px}.all tbody .c-last::before{content:"Last 3"}.all tbody .c-next::before{content:"Next 7"}.all tbody .c-last.none{line-height:21px}.all tbody th a{padding:6px 0}.all .star{height:36px}.pass{font-size:12px;padding:0 8px}.sum{min-width:22px}.snow{gap:6px}.shot .flag{font-size:13px;padding:3px 10px 3px 3px}.shot .flag b{font-size:18px;height:32px;min-width:44px}
   [data-view=home] :is(#map-box,#pins){display:none}[data-view=home] .ready #credit{display:block}}
 
 /* List */
@@ -148,10 +158,11 @@ footer{padding:28px 18px;color:var(--soft);font-size:13px}
   :is([data-view=mountain],[data-view=home],[data-view=mountains]) #panel{width:100%;max-width:1240px;margin:auto;padding:0 32px}
   [data-view=mountains] #lead,[data-view=how] #panel{width:100%;max-width:1240px;margin:auto}[data-view=mountains] #lead{padding-top:26px}[data-view=mountains] #lead h1{font-size:48px}
   .block{padding:34px 0 6px}.block>h2{font-size:28px}.block .keys,.block .item{margin:0}.gallery,.pad{padding-left:0;padding-right:0}
-  .wide{display:table-cell}.narrow{display:none!important}
-  .all{font-size:18px}.all thead button{font-size:15px}.all td{padding:9px 0 9px 20px}
+  .all{font-size:17px}.all thead button{font-size:14px}.all td{padding:7px 0 7px 14px}.all thead th+th{padding-left:14px}.all .c-star{padding-left:0;width:44px}.all :is(.c-pass){text-align:left}.bars i{width:13px}
   #how-page{padding:26px 32px}#how-page h1{font-size:48px}
   .cols{display:grid;grid-template-columns:3fr 2fr;gap:0 44px}.cols .sec{padding-left:0;padding-right:0}.danger{margin-left:0;margin-right:0}
   :is([data-view=mountain],[data-view=home],[data-view=mountains]) footer{padding-left:0;padding-right:0}
 }
+/* Narrow computers and tablets lose the least urgent columns first. */
+@media(min-width:800px) and (max-width:1080px){.c-pack{display:none}.all{font-size:15px}.all td{padding-left:8px}.all thead button{font-size:13px}.bars i{width:8px}}
 @media(prefers-reduced-motion:reduce){#map-box{transition:none}}
