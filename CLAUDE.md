@@ -12,7 +12,7 @@ All three should be easy to see on a phone in a few seconds.
 ## Scope
 - **Now:** the 9 Colorado Ikon mountains: Arapahoe Basin, Copper, Eldora, Steamboat, Winter Park, Aspen Mountain, Aspen Highlands, Buttermilk, Snowmass.
 - **Next:** all Ikon mountains, then Epic and the rest of the US.
-- One mountain = one entry in `mountains.json`. Adding one should never need code changes. Afterwards run `tools/snow_stations.py` for its nearby snow stations and `tools/map_points.py` for its 3D labels.
+- One mountain = one entry in `mountains.json`. Adding one should never need code changes. Afterwards run `tools/snow_stations.py` for its nearby snow stations, `tools/map_points.py` for its 3D labels, and `tools/stills.mjs` for its pictures.
 - **Later, do not build yet:** too cold / good / too hot buttons, AI written morning report, I-70 traffic, crowds, phone app.
 
 ## Rules
@@ -35,7 +35,7 @@ Speed first: make sensible choices and keep moving. I want to learn as we go, mo
 - Forecast: `previous-runs-api.open-meteo.com/v1/forecast`, variable `temperature_2m_previous_day1`, starts January 2024. Set `elevation` (meters) to the station's height.
 - Get all the history available, from January 2024 on.
 - **No leakage:** every weather input must be a value that was forecast ahead of time, never what actually happened. Tomorrow's model uses forecasts made one day earlier (`_previous_day1`), day 3 uses three days earlier (`_previous_day3`), and so on. This covers wind, cloud and humidity too, not just temperature.
-- Start cleaning and testing with about 40 stations. Add the rest before the final training, and do not look at any 2025-26 result until every station is in.
+- Train and test on the 40 stations in `download_first` (`ml/split.json`). Do not look at any 2025-26 result until all 40 have their 2025-26 forecasts.
 - Check that each input is really available that way, and drop any that are not. Also check that `temperature_2m_previous_day2` to `_previous_day7` are available.
 - Measured: USDA AWDB API, `wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data`, element `TOBS`, duration `HOURLY`.
 - Station times are UTC-8 all year. Request the forecast in `Etc/GMT+8` or the hours will not line up.
@@ -56,7 +56,9 @@ The Aspen mountains have no station within 10 miles. Castle Peak (1326:CO:SNTL) 
 **Design pass (after step 2, before step 3).** The feel: a dark map, big clear numbers, simple tabs. Do not copy anyone's layout, logo or branding.
 - Use the installed design skills that fit, such as frontend-design and dataviz.
 - **Chosen look: "First light"**, the hour before sunrise. Indigo valleys, snowy peaks in pink light, Bricolage Grotesque type, and the best pick stated as one headline. Keep new work in this style.
-- **Home:** a dark map of Colorado with the 9 mountains. Each marker shows the summit "feels like" number, colored by temperature, and changes with the day. The list sits beside the map on a computer and below it on a phone.
+- **Home page:** says what Brr does, then the best pick and why, over our own 3D view (a still picture on phones). Then favorites, a sortable table, a 3D preview and how it works. Tomorrow's conditions must show on a phone without scrolling.
+- **Never pick a mountain without snow data** as the best one. Label it "ranked without snow data".
+- **Map page:** a dark map of Colorado with the 9 mountains. Each marker shows the summit "feels like" number, colored by temperature, and changes with the day. The list sits beside the map on a computer and below it on a phone.
 - **Mountain page:** 3D terrain that flies to the mountain, with village and summit labeled with their feels-like temperatures. This is the feature people should remember. Below it: hourly village vs summit chart, wind, snow, what to wear.
 - **Tools:** MapLibre GL JS with OpenFreeMap, styled dark. 3D terrain from free elevation tiles with no key, such as AWS Terrain Tiles or Mapterhorn; test which loads faster on a phone. No account, token or paid service. Keep the map style and terrain addresses in one config file.
 - Phone first: conditions must be readable in a few seconds without touching the map.

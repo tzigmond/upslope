@@ -18,8 +18,8 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 - [x] Check which forecast inputs are available 1 to 7 days ahead, and drop the rest
 - [x] Pick more Colorado SNOTEL stations, mostly at ski area elevations
 - [ ] Look for something closer to the Aspen mountains
-- [ ] Download 40 priority stations, then the rest, then the test season (2026-27 is never downloaded)
-- [ ] Clean again with every station in before the final training
+- [x] Download both training winters for the 40 stations (99 have arrived, but we use 40)
+- [ ] Download the 2025-26 forecasts for the 40 stations, needed for the test (2026-27 is never downloaded)
 - [x] Line up the hours (stations are UTC-8 all year)
 - [x] Remove broken sensor readings (first 40 stations)
 - [ ] Add a `LEARN.md` entry
@@ -36,13 +36,22 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 - [x] Add a `LEARN.md` entry on the map and 3D terrain
 - [ ] Try the 3D map on a real phone
 
+## Home page
+- [x] Menu: Home, Map, Mountains, How it works, with room for "Sign in"
+- [x] Headline with the reason, favorites, sortable table, 3D preview, how it works
+- [x] Still pictures of the 3D view for phones, made by `tools/stills.mjs`
+- [x] Say "ranked without snow data", and never make such a mountain the top pick
+- [ ] Approve the screenshots, then publish
+- [ ] Add the survey link (`SURVEY_URL` in `map-config.js`)
+
 ## 3. Train the temperature fixer
 - [x] Set aside 2025-26 and three whole groups of stations before training
 - [x] Score the raw forecast (first 40 stations)
 - [x] Try subtracting the average miss (it did not help)
-- [ ] Try linear regression
-- [ ] Try gradient boosted trees
-- [ ] Test whether adding fall and spring data helps, tuning only on data before 2025-26
+- [x] Work out terrain features from height data
+- [x] Try linear regression (worse than the plain forecast in 2024-25)
+- [x] Try gradient boosted trees (better in both winters, also at never-seen stations)
+- [x] Test whether adding fall and spring data helps, tuning only on data before 2025-26 (no clear difference for the trees)
 - [ ] Run the 2025-26 test once, and report unseen stations separately
 - [ ] Decide: does tomorrow's correction ship?
 - [ ] Repeat for days 2 to 7, judging each day on its own
@@ -56,6 +65,17 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 - [ ] Label summit corrections as less certain
 - [ ] Base frostbite warnings on the colder forecast
 - [ ] Accuracy page, scoring 2026-27 live with the locked model
+
+## Accounts (after the 2025-26 test, plan only for now)
+Optional. The whole site must work without one.
+- [ ] Supabase free plan with Google sign-in only, so we never see or store a password
+- [ ] Favorites stay saved on the phone. Signing in also copies them to the account and merges the two lists, so nothing is lost.
+- [ ] Store as little as possible: favorites and "I run cold / hot". Supabase also keeps the email address from Google.
+- [ ] Row level security on every table: people can read and change only their own rows. Test it with two accounts before launch.
+- [ ] Only the public Supabase key goes in the site. It is meant to be public, and is only safe because of row level security. The secret key never goes in the repo.
+- [ ] A "Delete my account" button that removes the rows and the login. It needs a small Supabase function, because a browser must not hold the key that can delete users.
+- [ ] A short privacy page: what is stored, why, where, and how to delete it
+- [ ] If Supabase is down or paused, the site carries on with what is saved on the phone. Check the free plan's current limits first, including whether it pauses quiet projects.
 
 ## Later
 Do not build these yet. The packing list comes first, after the design pass.

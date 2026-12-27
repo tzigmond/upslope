@@ -1,0 +1,92 @@
+{
+ "arapahoe-basin-co": {
+  "summit": [
+   50,
+   44.9
+  ],
+  "village": [
+   50,
+   83.3
+  ]
+ },
+ "copper-mountain-co": {
+  "summit": [
+   49.9,
+   41
+  ],
+  "village": [
+   50.1,
+   85.4
+  ]
+ },
+ "eldora-co": {
+  "summit": [
+   50,
+   47.2
+  ],
+  "village": [
+   50,
+   72.4
+  ]
+ },
+ "steamboat-co": {
+  "summit": [
+   50,
+   40.1
+  ],
+  "village": [
+   50,
+   85.4
+  ]
+ },
+ "winter-park-co": {
+  "summit": [
+   50,
+   43.4
+  ],
+  "village": [
+   50,
+   88
+  ]
+ },
+ "aspen-mountain-co": {
+  "summit": [
+   50,
+   41.8
+  ],
+  "village": [
+   50,
+   91
+  ]
+ },
+ "aspen-highlands-co": {
+  "summit": [
+   50,
+   40.2
+  ],
+  "village": [
+   50,
+   88.1
+  ]
+ },
+ "buttermilk-co": {
+  "summit": [
+   50,
+   42.4
+  ],
+  "village": [
+   50.1,
+   86.3
+  ]
+ },
+ "snowmass-co": {
+  "summit": [
+   50,
+   40.1
+  ],
+  "village": [
+   50.1,
+   84.4
+  ]
+ }
+}

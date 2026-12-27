@@ -1,7 +1,7 @@
 """Step B, part 2: remove broken readings and pair the rest with forecasts.
 
     python ml/clean.py                training seasons only, with whatever has arrived
-    python ml/clean.py --with-test    also the 2025-26 test, once every station is in
+    python ml/clean.py --with-test    also the 2025-26 test, once all 40 stations are in
 
 A reading is never removed for disagreeing with the FORECAST. Those misses are
 exactly what the model has to learn, and dropping them would fake a good score.
@@ -58,7 +58,8 @@ def clean(d, keep):
 def arrived(seasons):
     """Stations whose forecasts are complete for every season asked for."""
     have = [{f.name.split(".")[0] for f in (RAW / "forecast" / s).glob("*.csv.gz")} for s in seasons]
-    return set.intersection(*have)
+    # We train and test on the 40 chosen stations, even if more have been downloaded.
+    return set.intersection(*have) & set(json.loads((ROOT / "split.json").read_text())["download_first"])
 
 
 def load_forecast(season):
@@ -89,7 +90,7 @@ def check_hours(p):
 if __name__ == "__main__":
     seasons, have = list(TRAIN_SEASONS), arrived(TRAIN_SEASONS)
     if "--with-test" in sys.argv:
-        everyone = set(json.loads((ROOT / "split.json").read_text())["group"])
+        everyone = set(json.loads((ROOT / "split.json").read_text())["download_first"])
         missing = everyone - arrived(SEASONS)
         # The test may be opened once. Refuse while any station is still missing.
         assert not missing, f"{len(missing)} stations are not downloaded yet"

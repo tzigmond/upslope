@@ -5,7 +5,11 @@
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const PASSES = { ikon: 'Ikon', epic: 'Epic' };
-let open = null;                             // the mountain being looked at, or null for home
+let view = 'home';                           // home, map, mountains, how, or mountain
+let open = null;                             // the mountain being looked at, on its own page
+let pick = null;                             // the headline mountain, or null if none can be recommended
+const PAGES = ['map', 'mountains', 'how'];
+const phoneSize = () => innerWidth < 800;
 
 // Colors for a "feels like" number, from violet for brutal to orange for mild.
 // The number is always shown as well, so nobody has to rely on the color.
@@ -16,9 +20,10 @@ const when = () => day < 2 ? dayName(day).toLowerCase() : 'on ' + dayName(day, t
 const hour = h => (h % 12 || 12) + (h < 12 ? 'am' : 'pm');
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const linkOf = m => '#' + (m.name + ' ' + m.st).toLowerCase().replace(/[^a-z0-9]+/g, '-');
-const go = m => { location.hash = m ? linkOf(m) : ''; };
+const go = m => { location.hash = m ? linkOf(m) : 'mountains'; };
+const picture = (m, tall) => `img/${linkOf(m).slice(1)}${tall ? '-tall' : ''}.webp`;
 
-/* ---------- Home ---------- */
+/* ---------- Pieces used on several pages ---------- */
 function star(m) {
   const fav = S.fav.includes(keyOf(m));
   const b = el('button', { className: 'star', textContent: fav ? '★' : '☆', onclick: () => { S.fav = fav ? S.fav.filter(k => k !== keyOf(m)) : [...S.fav, keyOf(m)]; save(); draw(); } });
@@ -32,18 +37,105 @@ function item(m) {
   if (!d) { row.append(el('span', { className: 'wait' }, m.wx ? 'No forecast' : trouble ? '' : 'Loading…')); return row; }
   const risk = dangers(d), snow = snowText(m, d);
   if (d.gust >= 20 && d.gust < LIFT_WIND) snow.push(windText(d));
+  if (snowDone && !m.recent) snow.push('ranked without snow data');
   info.append(el('p', {}, wear(d).short), ...risk.map(r => el('small', { className: 'warn' }, '⚠ ' + r.short)), el('small', {}, snow.map(s => cap(s) + '.').join(' ')));
   const top = el('b', { className: 'top', ariaLabel: 'Summit ' + deg(d.top[1].f) }, deg(d.top[1].f)); top.style.background = heat(d.top[1].f);
   row.append(top, el('b', { ariaLabel: 'Village ' + deg(d.base[1].f) }, deg(d.base[1].f)));
   return row;
 }
-const best = a => a.map(m => [m, skiDay(m, day)]).sort((a, b) => (b[1] ? score(...b) : -1e9) - (a[1] ? score(...a) : -1e9)).map(p => p[0]);
-
 // Long lists only load the mountains you scroll to, which keeps us well under
 // the weather service's free limits.
 const watcher = new IntersectionObserver(seen => { for (const e of seen) if (e.isIntersecting) want(M[+e.target.dataset.id]); }, { rootMargin: '300px' });
 
+/* The answer at the top of Home and Map. */
+function headline(withReason) {
+  const d = pick && skiDay(pick, day), loaded = M.some(m => skiDay(m, day));
+  if (!d) return [el(loaded ? 'h1' : 'p', { className: trouble ? 'warn' : loaded ? '' : 'soft' }, trouble || (!loaded ? (M.some(m => m.wx) ? 'No forecast for this day yet.' : 'Getting the forecast…')
+    : snowDone ? 'No top pick right now, because no snow station is answering.' : 'Checking the snow stations…'))];
+  return [
+    el('button', { onclick: () => go(pick) }, el('h1', {}, `${pick.name} looks best ${when()}${withReason ? ': ' + reason(pick, d) : ''}.`)),
+    temps(d), el('p', {}, wear(d).short + '.'), ...dangers(d).map(r => el('p', { className: 'warn' }, '⚠ ' + r.short))];
+}
+const temps = d => el('div', { className: 'now' }, el('div', {}, el('b', {}, deg(d.top[1].f)), 'summit feels like, 9am'), el('div', {}, el('b', {}, deg(d.base[1].f)), 'village feels like, 9am'));
+const retry = () => el('button', { className: 'again', textContent: 'Try again', onclick: () => { trouble = ''; draw(); } });
+const favorites = () => best(M.filter(m => S.fav.includes(keyOf(m))));
+const load = a => { if (!trouble) a.forEach(want); };
+
+/* ---------- Home ---------- */
+let sorted = { by: 'best', up: false };
+const COLUMNS = [
+  { key: 'name', name: 'Mountain', of: m => m.name, up: true },
+  { key: 'summit', name: 'Summit', of: (m, d) => d.top[1].f, show: (m, d) => deg(d.top[1].f) },
+  { key: 'village', name: 'Village', of: (m, d) => d.base[1].f, show: (m, d) => deg(d.base[1].f) },
+  { key: 'snow', name: 'Snow', of: (m, d) => knowsSnow(m) ? d.fresh : null, show: snowShort },
+  { key: 'wind', name: 'Wind', of: (m, d) => d.gust, show: (m, d) => (d.gust >= LIFT_WIND ? '⚠ ' : '') + Math.round(d.gust), up: true },
+  { key: 'pack', name: 'Pack', of: m => m.snow ? m.snow.pct : null, show: m => m.snow ? m.snow.pct + '%' : null },
+];
+function table() {
+  const col = COLUMNS.find(c => c.key === sorted.by), value = m => { const d = skiDay(m, day); return d ? col.of(m, d) : null; };
+  // A mountain with no reading goes last whichever way the column is sorted.
+  const rows = !col ? best(M) : [...M].sort((a, b) => { const x = value(a), y = value(b); if (x == null || y == null) return (x == null) - (y == null); return (x < y ? -1 : x > y ? 1 : 0) * (sorted.up ? 1 : -1); });
+  const head = el('tr', {}, ...COLUMNS.map(c => {
+    const on = c.key === sorted.by, th = el('th', { scope: 'col' }, el('button', { onclick: () => { sorted = { by: c.key, up: on ? !sorted.up : !!c.up }; draw(); } }, c.name, el('span', { className: 'arrow' }, on ? (sorted.up ? '▲' : '▼') : '')));
+    if (on) th.setAttribute('aria-sort', sorted.up ? 'ascending' : 'descending');
+    return th;
+  }));
+  const body = rows.map(m => {
+    const d = skiDay(m, day), name = el('th', { scope: 'row' }, el('a', { href: linkOf(m) }, m.name));
+    if (d && snowDone && !m.recent) name.append(el('small', {}, 'ranked without snow data'));
+    return el('tr', {}, name, ...COLUMNS.slice(1).map(c => {
+      const v = d ? c.show(m, d) : null, td = el('td', {}, v ?? '–');
+      if (d && c.key === 'summit') { const chip = el('b', {}, v); chip.style.background = heat(d.top[1].f); td.replaceChildren(chip); }
+      if (v == null) td.setAttribute('aria-label', d ? 'no reading' : 'loading');
+      return td;
+    }));
+  });
+  return el('section', { className: 'block' }, el('div', { className: 'title' }, el('h2', {}, `All ${M.length} mountains ${when()}`), sorted.by === 'best' ? el('small', {}, 'Best first') : el('button', { className: 'link', onclick: () => { sorted = { by: 'best' }; draw(); } }, 'Sort by best')),
+    el('table', { className: 'all' }, el('thead', {}, head), el('tbody', {}, ...body)),
+    el('p', { className: 'soft fine' }, `Summit and village: feels like at 9am. Snow: ${day >= 3 ? 'forecast for' : 'estimated new snow in'} the 3 days before 8am. Wind: strongest gust up top, in mph. Pack: snowpack compared with normal. A dash means no station nearby.`));
+}
+
+function preview() {
+  // The headline mountain is already at the top, so show the next one we can stand behind.
+  const m = eligible(M).filter(x => x !== pick)[0]; if (!m) return '';
+  const d = skiDay(m, day), spots = SPOTS[linkOf(m).slice(1)];
+  const shot = el('div', { className: 'shot' }, el('img', { src: picture(m), alt: `3D view of ${m.name}`, loading: 'lazy', onerror: () => shot.classList.add('bare') }));
+  for (const [name, f, at] of [['Summit', d.top[1].f, spots?.summit], ['Village', d.base[1].f, spots?.village]]) if (at) {
+    const tag = el('b', {}, deg(f)), flag = el('div', { className: 'flag' }, tag, el('span', {}, name)); tag.style.background = heat(f); flag.style.left = at[0] + '%'; flag.style.top = at[1] + '%'; shot.append(flag);
+  }
+  shot.append(el('small', { className: 'credit' }, MAP_CONFIG.credit));
+  return el('section', { className: 'block' }, el('h2', {}, `See ${m.name} in 3D`), el('a', { className: 'peek', href: linkOf(m) }, shot,
+    el('p', {}, `${m.name}: ${reason(m, d)}. `, el('span', { className: 'link' }, 'Open the full page'))));
+}
+
 function drawHome() {
+  $('lead').replaceChildren(el('p', { className: 'what' }, 'How cold it will feel on the mountain, and what to wear.'), ...headline(true));
+  const favs = favorites(), out = trouble ? [retry()] : [];
+  if (favs.length) out.push(el('section', { className: 'block' }, el('h2', {}, 'Your favorites'), keys(), ...favs.map(item)));
+  out.push(table(), preview(), el('section', { className: 'block' }, el('h2', {}, 'How it works'),
+    el('p', {}, 'Brr takes the forecast for the exact height of the village and the summit, and adds snow measured by nearby government stations.'),
+    el('p', {}, el('b', {}, 'The forecast misses by about 3 degrees.'), ' That is the average for tomorrow at 40 Colorado mountain stations over two winters, 8am to 4pm. We are training a model to do better, and it will only go live if it proves it on a winter it has never seen.'),
+    el('a', { className: 'link', href: '#how' }, 'More about how it works')));
+  if (SURVEY_URL) out.push(el('section', { className: 'block' }, el('h2', {}, 'Help make Brr better'), el('p', {}, 'Tell us what you check before a ski day. It takes a few minutes.'), el('a', { className: 'again', href: SURVEY_URL, target: '_blank', rel: 'noopener' }, 'Take the survey')));
+  $('list').replaceChildren(...out);
+  load(M);
+}
+
+/* ---------- All the mountains ---------- */
+function drawMountains() {
+  $('lead').replaceChildren(el('h1', { tabIndex: -1 }, 'Mountains'), el('p', {}, `How each one will feel at 9am ${when()}, from A to Z.`));
+  $('list').replaceChildren(...trouble ? [el('p', { className: 'note warn' }, trouble), retry()] : [], el('div', { className: 'gallery' }, ...[...M].sort((a, b) => a.name.localeCompare(b.name)).map(m => {
+    const d = skiDay(m, day), img = el('img', { src: picture(m), alt: '', loading: 'lazy', onerror: () => img.remove() });
+    return el('article', { className: 'tile' }, el('a', { href: linkOf(m) }, img, el('h2', {}, m.name)), star(m),
+      el('p', {}, d ? `Summit ${deg(d.top[1].f)}, village ${deg(d.base[1].f)}` : 'Loading…'),
+      el('small', {}, `${m.base.toLocaleString()} to ${m.top.toLocaleString()} ft, a ${(m.top - m.base).toLocaleString()} ft rise`));
+  })), el('p', { className: 'soft fine pad' }, 'Pictures: ' + MAP_CONFIG.credit));
+  load(M);
+}
+
+/* ---------- Map ---------- */
+const keys = () => el('div', { className: 'keys' }, el('span', {}, 'Feels like at 9am'), el('span', {}, 'Summit'), el('span', {}, 'Village'));
+function drawMap() {
   const words = $('find').value.trim().toLowerCase(), named = m => !words || m.name.toLowerCase().includes(words);
   const passOk = m => S.pass === 'all' || (S.pass === 'both' ? m.pass.length : m.pass.includes(S.pass));
   const favs = best(M.filter(m => S.fav.includes(keyOf(m)) && named(m)));
@@ -52,15 +144,8 @@ function drawHome() {
   const small = rest.length <= 45;
   if (small) rest = best(rest);
 
-  const pick = best([...favs, ...rest])[0], d = pick && skiDay(pick, day);
-  $('lead').replaceChildren(...!d ? [el('p', { className: trouble ? 'warn' : 'soft' }, trouble || (pick && pick.wx ? 'No forecast for this day yet.' : 'Getting the forecast…'))] : [
-    el('button', { onclick: () => go(pick) }, el('h1', {}, `${pick.name} looks best ${when()}.`)),
-    el('div', { className: 'now' }, el('div', {}, el('b', {}, deg(d.top[1].f)), 'summit feels like, 9am'), el('div', {}, el('b', {}, deg(d.base[1].f)), 'village feels like, 9am')),
-    el('p', {}, wear(d).short + '.'), ...dangers(d).map(r => el('p', { className: 'warn' }, '⚠ ' + r.short))]);
-
-  const out = [];
-  if (trouble) out.push(el('button', { className: 'again', textContent: 'Try again', onclick: () => { trouble = ''; draw(); } }));
-  const keys = () => el('div', { className: 'keys' }, el('span', {}, 'Feels like at 9am'), el('span', {}, 'Summit'), el('span', {}, 'Village'));
+  $('lead').replaceChildren(...headline(false));
+  const out = trouble ? [retry()] : [];
   if (favs.length) out.push(el('h2', { className: 'group' }, 'Your favorites'), keys(), ...favs.map(item));
   if (rest.length) { if (favs.length) out.push(el('h2', { className: 'group' }, 'More mountains')); out.push(keys(), ...rest.map(item)); }
   if (!favs.length && !rest.length) out.push(el('p', { className: 'note' }, 'No mountains match. Try another state or pass.'));
@@ -159,34 +244,45 @@ function charts(d) {
 /* ---------- Putting it together ---------- */
 function draw() {
   // Redrawing replaces the buttons, so keyboard focus and scroll are put back.
-  const at = document.activeElement, row = at?.closest?.('.item')?.dataset.id, cls = at?.className, y = scrollY, py = $('panel').scrollTop;
-  document.body.dataset.view = open ? 'mountain' : 'home';
-  document.title = open ? open.name + ' | Brr' : 'Brr';
-  $('tools').hidden = !!open;
+  const at = document.activeElement, row = at?.closest?.('.item')?.dataset.id, cls = at?.className, inHead = at?.closest?.('.all thead') && at.textContent.replace(/[▲▼]/g, ''), y = scrollY, py = $('panel').scrollTop;
+  pick = eligible(M)[0] || null;
+  document.body.dataset.view = view;
+  document.title = (open ? open.name + ' | ' : { map: 'Map | ', mountains: 'Mountains | ', how: 'How it works | ' }[view] || '') + 'Brr';
+  document.querySelectorAll('#menu a').forEach(a => a.dataset.to === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   document.querySelectorAll('#days button').forEach((b, i) => b.setAttribute('aria-pressed', i === day));
   document.querySelectorAll('#passes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === S.pass));
-  open ? drawMountain(open) : drawHome();
+  $('tools').hidden = view !== 'map'; $('how-page').hidden = view !== 'how'; $('days').hidden = $('lead').hidden = view === 'how';
+  if (view === 'how') $('list').replaceChildren(); else ({ home: drawHome, map: drawMap, mountains: drawMountains, mountain: () => drawMountain(open) })[view]();
+  // A still picture of the same 3D view sits under the live map. It shows while the
+  // map loads, if the map fails, and always on a phone's home page.
+  const m = open || (view === 'home' ? pick : null), src = m ? picture(m, phoneSize()) : '';
+  $('still').hidden = !m || lost.has(src); if (m && $('still').getAttribute('src') !== src) $('still').src = src;
+  $('credit').textContent = m ? MAP_CONFIG.credit : '';
   if (typeof drawPins === 'function') drawPins();
   scrollTo(0, y); $('panel').scrollTop = py;
   if (row) $('list').querySelector(`[data-id="${row}"] .${cls}`)?.focus({ preventScroll: true });
+  else if (inHead) [...document.querySelectorAll('.all thead button')].find(b => b.textContent.startsWith(inHead))?.focus({ preventScroll: true });
   else if (cls === 'star') $('lead').querySelector('.star')?.focus({ preventScroll: true });
 }
 
-// The address bar holds the open mountain, so the back button works and a
-// mountain can be shared as a link.
+// The address bar holds the page, so the back button works and any page can be
+// shared as a link.
 function route(move) {
-  const was = open;
-  open = M.find(m => linkOf(m) === location.hash) || null;
+  const was = location.hash, name = was.slice(1), before = open ? keyOf(open) : view;
+  open = M.find(m => linkOf(m) === was) || null;
+  view = open ? 'mountain' : PAGES.includes(name) ? name : 'home';
   draw();
-  if (was !== open) { scrollTo(0, 0); $('panel').scrollTop = 0; if (move && open) $('lead').querySelector('h1')?.focus({ preventScroll: true }); }
+  if (move && before !== (open ? keyOf(open) : view)) { scrollTo(0, 0); $('panel').scrollTop = 0; document.querySelector(view === 'how' ? '#how-page h1' : '#lead h1[tabindex]')?.focus({ preventScroll: true }); }
   if (typeof camera === 'function') camera(move);
+  getMap();
 }
 addEventListener('hashchange', () => route(true));
-let sizing; addEventListener('resize', () => { clearTimeout(sizing); sizing = setTimeout(() => { if (!M.length) return; draw(); if (typeof camera === 'function') camera(false); }, 150); });
+let sizing; addEventListener('resize', () => { clearTimeout(sizing); sizing = setTimeout(() => { if (!M.length) return; draw(); if (typeof camera === 'function') camera(false); getMap(); }, 150); });
 
 for (let d = 0; d < 7; d++) $('days').append(el('button', { textContent: dayName(d), onclick: () => { day = d; draw(); } }));
 $('state').onchange = e => { S.state = e.target.value; save(); draw(); };
 let typing; $('find').oninput = () => { clearTimeout(typing); typing = setTimeout(draw, 250); };
+$('still').onerror = () => { lost.add($('still').getAttribute('src')); $('still').hidden = true; };
 
 /* The search, pass and state filters only appear once the list is long enough to
    need them. A hidden filter is reset, so a choice saved on an earlier visit can
@@ -207,10 +303,24 @@ function filters() {
 function noMap(e) {
   console.warn('Map unavailable:', e);
   document.body.classList.add('nomap'); $('stage').classList.add('failed');
-  $('map').replaceChildren('The map didn’t load. Everything else still works.');
+  $('map-box').replaceChildren('The map didn’t load. Everything else still works.');
   draw();
 }
 
+/* Gets the map the first time a page needs it, and only once. A phone's home page
+   never does, so it saves about a megabyte there. The forecast goes first, so a
+   slow connection is not spent on scenery before the numbers. */
+let asking = false;
+async function getMap() {
+  if (asking || !(view === 'map' || view === 'mountain' || (view === 'home' && !phoneSize()))) return;
+  asking = true;
+  const started = Date.now();
+  while (!M.some(m => m.wx) && !trouble && Date.now() - started < 5000) await new Promise(r => setTimeout(r, 50));
+  document.body.append(el('script', { src: 'map.js', onerror: () => noMap('map.js did not load'), onload: () => { drawPins(); startMap().catch(noMap); } }));
+}
+
+const lost = new Set();                      // still pictures that failed to load
+let SPOTS = {};                              // where the summit and village sit in each still picture
 (async () => {
   try {
     const r = await fetch('mountains.json');
@@ -220,11 +330,6 @@ function noMap(e) {
     $('lead').replaceChildren(el('p', { className: 'warn' }, 'The mountain list didn’t load. Check your connection, then reload.'));
     return;
   }
+  fetch('img/spots.json').then(r => r.json()).then(s => { SPOTS = s; draw(); }).catch(() => {});
   filters(); route(false);
-  // Only now the map. Waiting for the forecast first keeps a slow phone from
-  // spending its connection on scenery before the numbers.
-  const started = Date.now();
-  while (!M.some(m => m.wx) && !trouble && Date.now() - started < 5000) await new Promise(r => setTimeout(r, 50));
-  const s = el('script', { src: 'map.js', onerror: () => noMap('map.js did not load'), onload: () => { drawPins(); startMap().catch(noMap); } });
-  document.body.append(s);
 })();

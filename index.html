@@ -13,13 +13,17 @@
 <body data-view="home">
 <div id="app">
   <header>
-    <a class="brand" href="#">Brr</a>
-    <nav id="days" aria-label="Day"></nav>
+    <a class="brand" href="#" aria-label="Brr, home">Brr</a>
+    <nav id="menu" aria-label="Main">
+      <a href="#" data-to="home">Home</a><a href="#map" data-to="map">Map</a><a href="#mountains" data-to="mountains">Mountains</a><a href="#how" data-to="how">How it works</a>
+    </nav>
+    <!-- "Sign in" will go here, at the right end. -->
   </header>
+  <nav id="days" aria-label="Day"></nav>
   <section id="lead" aria-live="polite"><p class="soft">Getting the forecast…</p></section>
-  <section id="stage" aria-label="Map"><div id="map"></div><div id="pins"></div></section>
+  <section id="stage" aria-label="Map"><img id="still" alt="" hidden><div id="map-box"></div><div id="pins"></div><p id="credit"></p></section>
   <main id="panel">
-    <div id="tools">
+    <div id="tools" hidden>
       <div id="passes" class="row" hidden></div>
       <div class="row">
         <input id="find" type="search" placeholder="Find a mountain" aria-label="Find a mountain" hidden>
@@ -27,6 +31,24 @@
       </div>
     </div>
     <div id="list"></div>
+    <!-- Plain text that never depends on the forecast, so it is written here and shown on its own page. -->
+    <!-- The ids must not match the page names in the address (#map, #how), or the browser would scroll to them. -->
+    <article id="how-page" hidden>
+      <h1 tabindex="-1">How it works</h1>
+      <h2>The forecast</h2>
+      <p>Brr asks a free weather service, Open-Meteo, for the forecast at two exact heights on each mountain: the village and the summit. Cold and wind are combined into one "feels like" number with the National Weather Service wind chill formula.</p>
+      <h2>The snow</h2>
+      <p>Government weather stations measure how deep the snow is. We add up the days it got at least 2 inches deeper, and average up to three stations within 10 miles. That is an estimate, and the resort may report something different.</p>
+      <h2>The ranking</h2>
+      <p>New snow counts the most, then how the season's snowpack compares with normal, then warmth and light wind. A mountain with no snow reading is marked "ranked without snow data" and is never the top pick.</p>
+      <h2>How wrong is the forecast?</h2>
+      <p class="big">About 3° off, on average</p>
+      <p>We checked old forecasts against 40 mountain stations in Colorado. Across 278 days in two winters, the forecast for tomorrow missed the real temperature by about 3°F between 8am and 4pm. Seven days ahead, it missed by more than 5°F.</p>
+      <h2>What we are building</h2>
+      <p>We are training a model to predict when the forecast will miss, and by how much. It is not on the site yet. It will only go live if it beats the normal forecast on a winter it has never seen. If it does not, we will say so here.</p>
+      <h2>What to be careful about</h2>
+      <p>Exposed ridges are often windier than shown. Forecasts can be wrong, so check with the resort before you go. Brr is not a tool for avalanche decisions.</p>
+    </article>
     <footer>Weather from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Snow from USDA NRCS SNOTEL stations. Mountains from <a href="https://openskimap.org/">OpenSkiMap</a>. Map from <a href="https://openfreemap.org/">OpenFreeMap</a>, © OpenMapTiles, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Terrain from <a href="https://mapterhorn.com/attribution">Mapterhorn</a>. Forecasts can be wrong, and exposed ridges are often windier than shown. Not connected to Ikon, Epic or any resort.</footer>
   </main>
 </div>

@@ -1,0 +1,322 @@
+[
+ {
+  "recipe": "straight line",
+  "where": "same places",
+  "season": "2023-24",
+  "raw": 3.269,
+  "error": 2.854,
+  "better_by": 0.414,
+  "low": 0.34,
+  "high": 0.49
+ },
+ {
+  "recipe": "straight line",
+  "where": "same places",
+  "season": "2024-25",
+  "raw": 2.934,
+  "error": 3.444,
+  "better_by": -0.51,
+  "low": -0.7,
+  "high": -0.317
+ },
+ {
+  "recipe": "straight line",
+  "where": "new places",
+  "season": "2023-24",
+  "raw": 3.269,
+  "error": 2.927,
+  "better_by": 0.341,
+  "low": 0.272,
+  "high": 0.412
+ },
+ {
+  "recipe": "straight line",
+  "where": "new places",
+  "season": "2024-25",
+  "raw": 2.934,
+  "error": 3.477,
+  "better_by": -0.543,
+  "low": -0.727,
+  "high": -0.359
+ },
+ {
+  "recipe": "straight line + terrain",
+  "where": "same places",
+  "season": "2023-24",
+  "raw": 3.269,
+  "error": 2.824,
+  "better_by": 0.444,
+  "low": 0.374,
+  "high": 0.525
+ },
+ {
+  "recipe": "straight line + terrain",
+  "where": "same places",
+  "season": "2024-25",
+  "raw": 2.934,
+  "error": 3.408,
+  "better_by": -0.473,
+  "low": -0.665,
+  "high": -0.277
+ },
+ {
+  "recipe": "straight line + terrain",
+  "where": "new places",
+  "season": "2023-24",
+  "raw": 3.269,
+  "error": 2.906,
+  "better_by": 0.363,
+  "low": 0.295,
+  "high": 0.436
+ },
+ {
+  "recipe": "straight line + terrain",
+  "where": "new places",
+  "season": "2024-25",
+  "raw": 2.934,
+  "error": 3.568,
+  "better_by": -0.634,
+  "low": -0.836,
+  "high": -0.434
+ },
+ {
+  "recipe": "trees",
+  "where": "same places",
+  "season": "2023-24",
+  "raw": 3.269,
+  "error": 2.536,
+  "better_by": 0.733,
+  "low": 0.638,
+  "high": 0.829
+ },
+ {
+  "recipe": "trees",
+  "where": "same places",
+  "season": "2024-25",
+  "raw": 2.934,
+  "error": 2.59,
+  "better_by": 0.344,
+  "low": 0.24,
+  "high": 0.447
+ },
+ {
+  "recipe": "trees",
+  "where": "new places",
+  "season": "2023-24",
+  "raw": 3.269,
+  "error": 2.9,
+  "better_by": 0.368,
+  "low": 0.292,
+  "high": 0.448
+ },
+ {
+  "recipe": "trees",
+  "where": "new places",
+  "season": "2024-25",
+  "raw": 2.934,
+  "error": 2.797,
+  "better_by": 0.138,
+  "low": 0.054,
+  "high": 0.222
+ },
+ {
+  "recipe": "trees + terrain",
+  "where": "same places",
+  "season": "2023-24",
+  "raw": 3.269,
+  "error": 2.483,
+  "better_by": 0.785,
+  "low": 0.69,
+  "high": 0.892
+ },
+ {
+  "recipe": "trees + terrain",
+  "where": "same places",
+  "season": "2024-25",
+  "raw": 2.934,
+  "error": 2.519,
+  "better_by": 0.415,
+  "low": 0.303,
+  "high": 0.521
+ },
+ {
+  "recipe": "trees + terrain",
+  "where": "new places",
+  "season": "2023-24",
+  "raw": 3.269,
+  "error": 2.796,
+  "better_by": 0.473,
+  "low": 0.394,
+  "high": 0.552
+ },
+ {
+  "recipe": "trees + terrain",
+  "where": "new places",
+  "season": "2024-25",
+  "raw": 2.934,
+  "error": 2.769,
+  "better_by": 0.165,
+  "low": 0.074,
+  "high": 0.257
+ },
+ {
+  "recipe": "trees + terrain, squared loss",
+  "where": "same places",
+  "season": "2023-24",
+  "raw": 3.269,
+  "error": 2.508,
+  "better_by": 0.76,
+  "low": 0.656,
+  "high": 0.874
+ },
+ {
+  "recipe": "trees + terrain, squared loss",
+  "where": "same places",
+  "season": "2024-25",
+  "raw": 2.934,
+  "error": 2.506,
+  "better_by": 0.429,
+  "low": 0.313,
+  "high": 0.541
+ },
+ {
+  "recipe": "trees + terrain, squared loss",
+  "where": "new places",
+  "season": "2023-24",
+  "raw": 3.269,
+  "error": 2.822,
+  "better_by": 0.446,
+  "low": 0.368,
+  "high": 0.526
+ },
+ {
+  "recipe": "trees + terrain, squared loss",
+  "where": "new places",
+  "season": "2024-25",
+  "raw": 2.934,
+  "error": 2.818,
+  "better_by": 0.117,
+  "low": 0.024,
+  "high": 0.216
+ },
+ {
+  "recipe": "smaller trees + terrain",
+  "where": "same places",
+  "season": "2023-24",
+  "raw": 3.269,
+  "error": 2.636,
+  "better_by": 0.632,
+  "low": 0.565,
+  "high": 0.701
+ },
+ {
+  "recipe": "smaller trees + terrain",
+  "where": "same places",
+  "season": "2024-25",
+  "raw": 2.934,
+  "error": 2.649,
+  "better_by": 0.286,
+  "low": 0.183,
+  "high": 0.39
+ },
+ {
+  "recipe": "smaller trees + terrain",
+  "where": "new places",
+  "season": "2023-24",
+  "raw": 3.269,
+  "error": 2.898,
+  "better_by": 0.37,
+  "low": 0.309,
+  "high": 0.435
+ },
+ {
+  "recipe": "smaller trees + terrain",
+  "where": "new places",
+  "season": "2024-25",
+  "raw": 2.934,
+  "error": 2.802,
+  "better_by": 0.132,
+  "low": 0.046,
+  "high": 0.22
+ },
+ {
+  "recipe": "straight line + terrain, fall and spring",
+  "where": "same places",
+  "season": "2023-24",
+  "raw": 3.269,
+  "error": 2.854,
+  "better_by": 0.415,
+  "low": 0.339,
+  "high": 0.497
+ },
+ {
+  "recipe": "straight line + terrain, fall and spring",
+  "where": "same places",
+  "season": "2024-25",
+  "raw": 2.934,
+  "error": 2.845,
+  "better_by": 0.09,
+  "low": -0.001,
+  "high": 0.187
+ },
+ {
+  "recipe": "straight line + terrain, fall and spring",
+  "where": "new places",
+  "season": "2023-24",
+  "raw": 3.269,
+  "error": 2.921,
+  "better_by": 0.348,
+  "low": 0.276,
+  "high": 0.424
+ },
+ {
+  "recipe": "straight line + terrain, fall and spring",
+  "where": "new places",
+  "season": "2024-25",
+  "raw": 2.934,
+  "error": 3.014,
+  "better_by": -0.08,
+  "low": -0.172,
+  "high": 0.019
+ },
+ {
+  "recipe": "trees + terrain, fall and spring",
+  "where": "same places",
+  "season": "2023-24",
+  "raw": 3.269,
+  "error": 2.523,
+  "better_by": 0.746,
+  "low": 0.656,
+  "high": 0.836
+ },
+ {
+  "recipe": "trees + terrain, fall and spring",
+  "where": "same places",
+  "season": "2024-25",
+  "raw": 2.934,
+  "error": 2.477,
+  "better_by": 0.457,
+  "low": 0.35,
+  "high": 0.561
+ },
+ {
+  "recipe": "trees + terrain, fall and spring",
+  "where": "new places",
+  "season": "2023-24",
+  "raw": 3.269,
+  "error": 2.818,
+  "better_by": 0.451,
+  "low": 0.38,
+  "high": 0.521
+ },
+ {
+  "recipe": "trees + terrain, fall and spring",
+  "where": "new places",
+  "season": "2024-25",
+  "raw": 2.934,
+  "error": 2.751,
+  "better_by": 0.183,
+  "low": 0.097,
+  "high": 0.271
+ }
+]

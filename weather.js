@@ -104,7 +104,7 @@ const typicalRecent = from => { const r = M.filter(m => m.recent); return r.leng
 const names = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
 
 function recentText(m) {
-  if (!m.recent) return 'no snow reading nearby';
+  if (!m.recent) return m.near.length ? 'no snow reading right now' : 'no snow reading nearby';
   const n = recentSince(m.recent, ''), who = names(m.recent.at.map(s => s.name));
   // "No new snow" needs every station to agree, not even a 1 inch rise.
   if (m.recent.at.every(s => s.rises.every(r => r.up < 1))) return `no new snow in 3 days (${who})`;
@@ -121,6 +121,16 @@ function snowText(m, d) {
   return bits;
 }
 const windText = d => d.gust >= 45 ? `${Math.round(d.gust)} mph gusts, lifts may hold` : d.gust >= 30 ? `gusty up top, ${Math.round(d.gust)} mph` : d.gust >= 20 ? `breezy up top, ${Math.round(d.gust)} mph gusts` : 'light wind';
+
+/* Snow in a few words, for the headline and the table. d.fresh covers the 3 days
+   before 8am, the same number the ranking uses. For a mountain with no station it
+   includes a guess, so nothing is shown until those 3 days are all forecast. */
+const knowsSnow = m => !!m.recent || day >= 3;
+const snowShort = (m, d) => !knowsSnow(m) ? null : d.fresh >= 1 ? Math.round(d.fresh) + '"' : d.coming >= .1 || (day <= 1 && m.recent?.at.some(s => s.rises.some(r => r.up >= 1))) ? '<2"' : '0"';
+function reason(m, d) {
+  const snow = d.fresh >= 1 ? `about ${Math.round(d.fresh)}" of new snow` : 'little new snow';
+  return (d.falling >= .5 ? `${snow}, ${d.falling.toFixed(1)}" more during the day` : snow) + (d.gust >= 30 ? ', but ' : ' and ') + windText(d);
+}
 
 /* Things that can hurt someone. These use the forecast as it is and never soften it.
    At a wind chill of 18 below, bare skin can freeze in about 30 minutes. */
@@ -140,9 +150,14 @@ const typicalPack = () => { const p = M.filter(m => m.snow).map(m => m.snow.pct)
 const score = (m, d) => 3 * Math.min(12, d.fresh + d.falling) + .3 * Math.min(130, m.snow ? m.snow.pct : typicalPack())
   + .5 * Math.max(-20, Math.min(30, d.cold)) - .8 * Math.max(0, d.gust - 30);
 
+/* The headline pick must have a real snow reading behind it. A mountain without
+   one is still listed, marked "ranked without snow data", but never recommended. */
+const best = a => a.map(m => [m, skiDay(m, day)]).sort((a, b) => (b[1] ? score(...b) : -1e9) - (a[1] ? score(...a) : -1e9)).map(p => p[0]);
+const eligible = a => best(a).filter(m => m.recent && skiDay(m, day));
+
 /* ---------- Getting data ---------- */
 const asked = new Set();
-let waiting = [], timer = 0, trouble = '';
+let waiting = [], timer = 0, trouble = '', snowDone = false;
 // Requests are gathered for a moment and sent together, 20 mountains at a time.
 function want(m) {
   if (asked.has(m.id)) return;
@@ -156,7 +171,7 @@ async function send() {
     // slow, show the weather anyway and redraw when they answer.
     const snow = snowpack(group);
     await Promise.all([weather(group), Promise.race([snow, new Promise(r => setTimeout(r, 2500))])]);
-    draw(); snow.then(draw);
+    draw(); snow.then(() => { snowDone = true; draw(); });
   }
 }
 async function weather(group) {

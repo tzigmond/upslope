@@ -1,7 +1,7 @@
 """Step B, part 1: download measurements and forecasts.
 
     python ml/download.py measured    station temperatures from USDA
-    python ml/download.py forecast    old forecasts from Open-Meteo (slow)
+    python ml/download.py forecast    old forecasts from Open-Meteo (slow), 40 stations
 
 Every finished piece is saved, so stopping and restarting loses nothing.
 """
@@ -112,10 +112,7 @@ def forecast():
     split = json.loads((ROOT / "split.json").read_text())
     st = st[st["station"].isin(split["group"])]
     first = st[st["station"].isin(split["download_first"])]
-    rest = st[~st["station"].isin(split["download_first"])]
-    # Order: training data for the first 40 stations, then for the rest, and the
-    # test season last of all, since nobody may look at it before then anyway.
-    stages = [("first 40", first, TRAIN_SEASONS), ("rest", rest, TRAIN_SEASONS), ("test season", st, ["test"])]
+    stages = [("first 40", first, TRAIN_SEASONS), ("test season", first, ["test"])]
     for name, group, seasons in stages:
         jobs = [(s, r) for r in group.itertuples() for s in seasons]
         for s in seasons:

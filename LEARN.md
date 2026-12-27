@@ -66,3 +66,30 @@ These are the stations the model may learn from. On the never-seen ones the plai
 
 **Interview question.** *Why build a baseline before a machine learning model?*
 It tells you whether the model earns its place. A baseline is cheap, hard to get wrong, and shows how much room there is to improve. It can also expose problems in the data before a complex model hides them. If a fancy model cannot clearly beat the simple one on data it has not seen, ship the simple one.
+
+## 5. Training the first models
+
+**What we did.** We taught models to predict the forecast's miss (measured minus forecast) for tomorrow, 8am to 4pm. The inputs are the forecast itself, the time, the height, and new terrain numbers worked out from height data: is this spot in a dip or on a bump, how far below the ridge is it, how steep is it, and which way does it face?
+
+We trained on one winter and scored the other. We scored "new places" by leaving out whole neighborhoods of stations, because no ski village or summit on our site has a station of its own.
+
+| Average error on new places, 29 stations | Early 2024 | Winter 2024-25 |
+|---|---|---|
+| Plain forecast | 3.27 F | 2.93 F |
+| Straight line, with terrain | 2.91 F | 3.57 F, worse |
+| Trees, no terrain | 2.90 F | 2.80 F |
+| Trees, with terrain | 2.80 F | 2.77 F |
+| **Trees, with terrain, plus fall and spring data** | **2.82 F** | **2.75 F** |
+
+After choosing the last one, we scored the 11 never-seen stations: 2.82 F against 3.45 F in early 2024, and 2.87 F against 3.23 F in 2024-25.
+
+**Why.** Boosted trees are hundreds of tiny flowcharts, each fixing a bit of what the earlier ones got wrong. They can learn "if it is clear, calm and in a dip, then...", which a straight line cannot. The straight line also failed for a simpler reason: early 2024 has no November or December, so it guessed wildly about months it had never seen. Adding fall and spring days mostly cured that. For the trees, those extra days made no clear difference.
+
+**What could go wrong.**
+- **It runs too warm in the second winter.** In 2024-25 its predictions were 1.0 F too warm on average, and 1.4 F too warm in November. It learned from early 2024 that the forecast runs cold, and that was no longer true. Too warm is the unsafe direction, so frostbite warnings must keep using the colder forecast.
+- **It makes some places worse:** 6 of the 40, by up to 0.5 F.
+- **It tried 8 recipes.** The best of 8 always looks a little better than it is. The 2025-26 winter is the fair test.
+- **The gain is modest:** about 0.2 to 0.6 F. It helped on 80% of days.
+
+**Interview question.** *Your model is great on a random test split but poor in real use. What might be wrong?*
+Leakage between rows that look separate but are not. Two hours of the same day, or two stations under the same storm, are nearly copies. A random split puts one copy in training and the other in the test, so the model is rewarded for memory. Split the way the model will be used: train on the past and test on the future, and hold out whole places if it must work in new ones.

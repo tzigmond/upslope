@@ -13,9 +13,12 @@ small{display:block;font-size:13px}.soft,small{color:var(--soft)}
 .warn{color:#ffb3a0;font-weight:600}
 
 /* Top bar */
-header{display:flex;align-items:center;gap:20px;padding:12px 18px 0}
+header{display:flex;align-items:center;gap:16px;padding:8px 18px 0}
+#menu{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none}
+#menu a{flex:none;min-height:44px;line-height:44px;font-size:15px;font-weight:600;text-decoration:none;color:var(--soft)}
+#menu [aria-current]{color:var(--ink);text-decoration:underline;text-decoration-color:var(--glow);text-decoration-thickness:3px;text-underline-offset:7px}#menu a:focus-visible{outline-offset:-3px}
 .brand{font-size:26px;font-weight:800;letter-spacing:-.03em;text-decoration:none}
-#days{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none}
+#days{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none;padding:0 18px}
 #days button{flex:none;min-height:44px;color:var(--soft);font-weight:600;white-space:nowrap;border-bottom:3px solid transparent}
 #days [aria-pressed=true]{color:var(--ink);border-color:var(--glow)}
 #days button:focus-visible{outline-offset:-3px}
@@ -31,20 +34,53 @@ header{display:flex;align-items:center;gap:20px;padding:12px 18px 0}
 
 /* Map */
 #stage{position:relative;overflow:hidden;height:330px;background:var(--dusk)}
-#map,#pins{position:absolute;inset:0}
-#map{opacity:0;transition:opacity .6s}.ready #map{opacity:1}
+#map-box,#pins{position:absolute;inset:0}
+#map-box{opacity:0;transition:opacity .6s}.ready #map-box{opacity:1}
 #pins{z-index:2;pointer-events:none;overflow:hidden;visibility:hidden}.ready #pins{visibility:visible}
 #pins svg{position:absolute;width:100%;height:100%}#pins line{stroke:var(--ink);stroke-opacity:.75;stroke-width:1.5}#pins circle{fill:var(--ink)}
 .pin,.flag{position:absolute;left:0;top:0;display:flex;align-items:center;gap:7px;background:#131838e8;border-radius:99px;padding:3px 11px 3px 3px;font-size:13px;font-weight:600;white-space:nowrap}
 .pin{pointer-events:auto}
 .pin b,.flag b{color:#10142f;border-radius:99px;font-weight:800;font-size:16px;min-width:38px;height:30px;padding:0 7px;display:grid;place-items:center}
 .flag{padding:5px 16px 5px 5px;font-size:16px;line-height:1.2}.flag b{font-size:28px;height:50px;min-width:68px}.flag small{font-weight:400;line-height:1.1}
-#stage.failed{height:auto}#stage.failed #map{position:static;opacity:1;padding:18px;color:var(--soft)}#stage.failed #pins{display:none}
+/* A still picture of the same view waits under the live map, and stays if it fails. */
+#still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%}
+#credit{position:absolute;z-index:2;right:0;bottom:0;padding:2px 6px;font-size:11px;background:#131838d9}#credit:empty,.ready #credit{display:none}
+#stage.failed #map-box{inset:auto auto 0 0;opacity:1;z-index:2;padding:12px 18px 30px}#stage.failed #pins{display:none}
+#stage.failed:not(:has(#still:not([hidden]))){height:auto!important}#stage.failed:not(:has(#still:not([hidden]))) #map-box{position:static;padding:18px}
+[data-view=mountains] #stage,[data-view=how] #stage,[data-view=home] #stage.failed #map-box{display:none}
 /* The map library's own styles load later, so these need !important to win. */
 .maplibregl-ctrl-attrib{background:#131838d9!important;color:var(--ink)!important;font-size:11px}.maplibregl-ctrl-attrib a{color:var(--ink)!important}
 [data-view=mountain] #stage{height:430px}
-[data-view=mountain] #stage.failed{height:auto}
-[data-view=mountain] #stage:not(.failed)::after{content:"";position:absolute;z-index:1;inset:auto 0 0;height:60px;background:linear-gradient(transparent,var(--night));pointer-events:none}
+:is([data-view=mountain],[data-view=home]) #stage::after{content:"";position:absolute;z-index:1;inset:auto 0 0;height:60px;background:linear-gradient(transparent,var(--night));pointer-events:none}
+
+/* Home: the words rest on the picture. Everything shares one grid, so the picture
+   is always exactly as tall as the words plus a view of the mountain. */
+[data-view=home] #app{display:grid;grid-template:auto auto minmax(530px,auto) auto/minmax(0,1fr)}
+[data-view=home] :is(header,#days,#lead){z-index:3}
+[data-view=home] #stage{grid-area:1/1/4/2;height:auto}
+[data-view=home] #lead{grid-area:3/1;justify-self:start;padding-top:8px}[data-view=home] #days{grid-area:2/1}[data-view=home] header{grid-area:1/1}
+[data-view=home] :is(#days button,#menu a,.now){color:var(--ink)}
+[data-view=home] #lead h1{font-size:29px;line-height:1.1}
+[data-view=home] #stage::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(#131838e0,#131838c7 48%,#13183800 74%);pointer-events:none}
+[data-view=home] #map-box{pointer-events:none}[data-view=home] .maplibregl-ctrl-attrib a{pointer-events:auto}
+.what{margin-bottom:8px}
+.block{padding:26px 18px 6px}.block>h2,.title h2{font-size:22px;font-weight:700;letter-spacing:-.01em;margin:0 0 8px}.block>p{max-width:68ch;margin-bottom:10px}
+.block .keys,.block .item{margin:0 -18px}.block .again{display:inline-flex;align-items:center;margin:4px 0;text-decoration:none}
+.title{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.link{display:inline-block;min-height:44px;line-height:44px;font-weight:600;color:var(--glow);text-decoration:underline;text-underline-offset:4px}
+.fine{font-size:13px}.block>.fine{margin-top:10px}.pad{padding:10px 18px}
+.all{font-size:16px}.all thead button{min-height:44px;font-size:13px;color:var(--soft);font-weight:600;white-space:nowrap}.all thead th+th{padding-left:6px}.all [aria-sort] button{color:var(--ink)}.arrow{font-size:9px;margin-left:2px}
+.all td{padding-left:6px;white-space:nowrap}.all tbody th{font-weight:700;line-height:1.2}.all tbody th a{display:block;padding:8px 0;text-decoration:none}.all tbody a:hover{text-decoration:underline}.all th small{font-weight:400;font-size:12px;margin-top:-6px;padding-bottom:4px}
+.all td b{display:inline-block;color:#10142f;border-radius:99px;padding:2px 9px;font-weight:700}
+.peek{display:block;text-decoration:none}.peek .link{display:inline;line-height:inherit}.shot{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:var(--dusk);margin-bottom:10px}
+.shot img{width:100%;height:100%;object-fit:cover;display:block}.shot .flag{transform:translate(-50%,-115%)}.shot.bare{display:none}
+.shot .credit{position:absolute;right:0;bottom:0;padding:2px 6px;font-size:10px;color:var(--ink);background:#131838d9}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:26px 22px;padding:6px 18px}
+.tile{position:relative}.tile a{text-decoration:none}.tile img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;margin-bottom:8px;background:var(--dusk)}.tile h2{font-size:20px;margin:0;padding-right:48px}.tile .star{position:absolute;right:0;bottom:36px}
+#how-page{padding:20px 18px;max-width:calc(68ch + 36px)}#how-page h1{font-size:34px;letter-spacing:-.025em;line-height:1.05}#how-page h2{font-size:20px;margin:24px 0 6px}#how-page .big{font-size:28px;font-weight:700;letter-spacing:-.02em;margin-bottom:6px}
+/* Two flags on a phone-sized preview need to be smaller to both fit. */
+@media(max-width:799px){.all thead button{font-size:12px}.shot .flag{font-size:13px;padding:3px 10px 3px 3px}.shot .flag b{font-size:18px;height:32px;min-width:44px}
+  [data-view=home] :is(#map-box,#pins){display:none}[data-view=home] .ready #credit{display:block}}
 
 /* List */
 .row{display:flex;flex-wrap:wrap;gap:8px}#tools .row:not(:empty){padding:0 18px}
@@ -80,26 +116,34 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--soft);min-height:44px;
 footer{padding:28px 18px;color:var(--soft);font-size:13px}
 
 @media(min-width:800px){
-  header{padding:14px 32px 0;gap:22px}#lead{padding-left:32px;padding-right:32px}
-  /* Home: list on the left, map filling the rest. */
-  [data-view=home] #app{display:grid;grid-template:auto auto 1fr/480px 1fr;height:100vh}
-  [data-view=home] header{grid-area:1/1}[data-view=home] #lead{grid-area:2/1}
-  [data-view=home] #panel{grid-area:3/1;overflow-y:auto}
-  [data-view=home] #stage{grid-area:1/2/4/3;height:auto}
-  [data-view=home] #stage.failed{padding:32px}
-  [data-view=home] #days{gap:14px}
-  [data-view=home] #lead h1{font-size:44px}.now b{font-size:64px}
+  header{padding:10px 32px 0;gap:28px}#menu{gap:24px}#menu a{font-size:16px}#days{padding:0 32px}#lead{padding-left:32px;padding-right:32px}
   .keys,#tools .row:not(:empty),p.note,#list h2.group,footer{padding-left:32px;padding-right:32px}
   .item{padding-right:32px;padding-left:20px;grid-template-columns:36px 1fr 62px 62px}.again{margin-left:32px}
-  /* Mountain: the 3D view fills the top, with the title resting on it. */
-  [data-view=mountain] #stage{height:min(600px,72vh)}
-  [data-view=mountain]:not(.nomap) header{position:absolute;z-index:3;width:100%}
-  [data-view=mountain]:not(.nomap) #days button,[data-view=mountain] .back{color:var(--ink)}
-  [data-view=mountain]:not(.nomap) #lead{position:absolute;z-index:3;top:70px;max-width:460px}
+  .now b{font-size:64px}
+  /* Map: list on the left, map filling the rest. */
+  [data-view=map] #app{display:grid;grid-template:auto auto auto 1fr/480px 1fr;height:100vh}
+  [data-view=map] header{grid-area:1/1/2/3;padding-bottom:8px}[data-view=map] #days{grid-area:2/1;gap:14px}[data-view=map] #lead{grid-area:3/1}
+  [data-view=map] #panel{grid-area:4/1;overflow-y:auto}
+  [data-view=map] #stage{grid-area:2/2/5/3;height:auto!important}
+  [data-view=map] #lead h1{font-size:40px}
+  /* Home and mountain pages: the 3D view fills the top, with the words resting on it. */
+  [data-view=mountain] #app{display:grid;grid-template:auto auto minmax(max(400px,50vh),auto) auto/minmax(0,1fr)}
+  [data-view=mountain] :is(header,#days,#lead){z-index:3;justify-self:start}
+  [data-view=mountain] header{grid-area:1/1}[data-view=mountain] #days{grid-area:2/1}[data-view=mountain] #lead{grid-area:3/1;max-width:460px}
+  [data-view=mountain] #stage{grid-area:1/1/4/2;height:auto!important}
+  [data-view=mountain] :is(#days button,#menu a,.back){color:var(--ink)}
   [data-view=mountain] #lead h1{font-size:60px}
-  [data-view=mountain] #stage:not(.failed)::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#131838d9,#13183880 32%,transparent 52%),linear-gradient(#131838b3,transparent 90px);pointer-events:none}
-  [data-view=mountain] #panel{max-width:1240px;margin:auto;padding:0 32px}
+  :is([data-view=mountain],[data-view=home]) #stage::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#131838e6,#131838a6 32%,transparent 56%),linear-gradient(#131838b3,transparent 110px);pointer-events:none}
+  [data-view=home] #app{grid-template-rows:auto auto minmax(480px,auto) auto}
+  [data-view=home] #lead{max-width:600px;padding-top:18px}[data-view=home] #lead h1{font-size:46px;line-height:1.04}
+  [data-view=home] #still{object-position:50% 60%}
+  .what{font-size:18px;margin-bottom:12px}
+  :is([data-view=mountain],[data-view=home],[data-view=mountains]) #panel{width:100%;max-width:1240px;margin:auto;padding:0 32px}
+  [data-view=mountains] #lead,[data-view=how] #panel{width:100%;max-width:1240px;margin:auto}[data-view=mountains] #lead{padding-top:26px}[data-view=mountains] #lead h1{font-size:48px}
+  .block{padding:34px 0 6px}.block>h2,.title h2{font-size:28px}.block .keys,.block .item{margin:0}.gallery,.pad{padding-left:0;padding-right:0}
+  .all{font-size:18px}.all thead button{font-size:15px}.all td{padding:9px 0 9px 20px}
+  #how-page{padding:26px 32px}#how-page h1{font-size:48px}
   .cols{display:grid;grid-template-columns:3fr 2fr;gap:0 44px}.cols .sec{padding-left:0;padding-right:0}.danger{margin-left:0;margin-right:0}
-  [data-view=mountain] footer{padding-left:0;padding-right:0}
+  :is([data-view=mountain],[data-view=home],[data-view=mountains]) footer{padding-left:0;padding-right:0}
 }
-@media(prefers-reduced-motion:reduce){#map{transition:none}}
+@media(prefers-reduced-motion:reduce){#map-box{transition:none}}

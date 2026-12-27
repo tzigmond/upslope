@@ -7,6 +7,16 @@ const phone = () => innerWidth < 800;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SHORT = { 'Arapahoe Basin': 'A-Basin', 'Copper Mountain': 'Copper', 'Aspen Mountain': 'Aspen Mtn', 'Aspen Highlands': 'Highlands' };
 let map = null;
+// The mountain the 3D view is about: the open one, or the headline pick on Home.
+const subject = () => open || (view === 'home' ? pick : null);
+
+/* Ground color by height in meters. On the state map, snow color starts near the
+   tree line, 3,500 m. Lower mountains such as Steamboat would then look bare, so
+   their own 3D view slides the colors down until the summit is snowy. */
+const tint = top => {
+  const down = Math.max(0, 3700 - top);
+  return ['interpolate', ['linear'], ['elevation'], ...[[1500, '#151a3e'], [2300, '#1f2658'], [2800, '#2f3878'], [3200, '#525a9e'], [3500, '#a89cc6'], [3800, '#f0c9c6'], [4200, '#fff0ea']].flatMap(([h, c]) => [h - down, c])];
+};
 
 /* The look: indigo valleys and snowy peaks, lit from the east just before sunrise. */
 function mapStyle() {
@@ -17,8 +27,7 @@ function mapStyle() {
     sources: { osm: { type: 'vector', url: MAP_CONFIG.streets }, dem: MAP_CONFIG.terrain, shade: MAP_CONFIG.terrain },
     layers: [
       { id: 'ground', type: 'background', paint: { 'background-color': '#131838' } },
-      // Color by height in meters. Trees stop near 3,500 m here, so snow starts there.
-      { id: 'tint', type: 'color-relief', source: 'shade', paint: { 'color-relief-color': ['interpolate', ['linear'], ['elevation'], 1500, '#151a3e', 2300, '#1f2658', 2800, '#2f3878', 3200, '#525a9e', 3500, '#a89cc6', 3800, '#f0c9c6', 4200, '#fff0ea'] } },
+      { id: 'tint', type: 'color-relief', source: 'shade', paint: { 'color-relief-color': tint(3700) } },
       { id: 'shading', type: 'hillshade', source: 'shade', paint: { 'hillshade-illumination-direction': 105, 'hillshade-illumination-anchor': 'map', 'hillshade-exaggeration': .55, 'hillshade-shadow-color': '#0c1030', 'hillshade-highlight-color': '#ffc4b0', 'hillshade-accent-color': '#1a1f4a' } },
       { id: 'water', type: 'fill', source: 'osm', 'source-layer': 'water', paint: { 'fill-color': '#0f1330' } },
       line('roads', 'transportation', ['in', ['get', 'class'], ['literal', ['motorway', 'trunk']]], { 'line-color': '#aeb4e6', 'line-opacity': .45, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, .6, 13, 3] }),
@@ -35,7 +44,7 @@ async function startMap() {
   await seen();
   document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: MAP_CONFIG.libraryCss }));
   const lib = await import(MAP_CONFIG.library);
-  const made = new lib.Map({ container: 'map', style: mapStyle(), attributionControl: false, maxPitch: 75, canvasContextAttributes: { antialias: true }, center: [-106.2, 39.6], zoom: 7,
+  const made = new lib.Map({ container: 'map-box', style: mapStyle(), attributionControl: false, maxPitch: 75, canvasContextAttributes: { antialias: true }, center: [-106.2, 39.6], zoom: 7,
     // One finger scrolls the page, two move the map. Otherwise the map would trap
     // anyone trying to scroll past it.
     cooperativeGestures: true });
@@ -54,22 +63,25 @@ async function startMap() {
 
 const toKm = (a, b) => { const x = (b[1] - a[1]) * 111.32 * Math.cos(a[0] * Math.PI / 180), y = (b[0] - a[0]) * 110.57; return { x, y, far: Math.hypot(x, y) }; };
 
+let flownTo = null;
 /* Points the camera at all the mountains, or flies to the open one. */
 function camera(move) {
-  if (!map) return;
+  if (!map || !$('map-box').offsetHeight) return;         // not on screen, such as on a phone's home page
+  const m = subject(); flownTo = m;
   map.resize();
+  map.setPaintProperty('tint', 'color-relief-color', tint(m ? m.top * .3048 : 3700));
   map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });   // the last page's padding would add up
-  if (open) {
+  if (m) {
     map.setTerrain({ source: 'dem', exaggeration: MAP_CONFIG.exaggeration });
-    let view = { center: [open.lon, open.lat], zoom: 12, bearing: 0 };
-    if (open.village && open.summit) {
+    let look = { center: [m.lon, m.lat], zoom: 12, bearing: 0 };
+    if (m.village && m.summit) {
       // Stand behind the village and look up at the summit. The farther apart
       // they are, the farther back the camera goes.
-      const { x, y, far } = toKm(open.village, open.summit);
-      view = { center: [(open.village[1] + open.summit[1]) / 2, (open.village[0] + open.summit[0]) / 2], bearing: Math.atan2(x, y) * 180 / Math.PI,
+      const { x, y, far } = toKm(m.village, m.summit);
+      look = { center: [(m.village[1] + m.summit[1]) / 2, (m.village[0] + m.summit[0]) / 2], bearing: Math.atan2(x, y) * 180 / Math.PI,
         zoom: Math.max(11.4, Math.min(13.4, 12.85 - Math.log2(far / 3.8))) - (phone() ? .55 : 0) };
     }
-    const to = { ...view, pitch: 66, padding: phone() ? { top: 60, bottom: 0, left: 0, right: 0 } : { top: 120, bottom: 0, left: Math.min(320, innerWidth * .22), right: 0 } };
+    const to = { ...look, pitch: 66, padding: phone() ? { top: 60, bottom: 0, left: 0, right: 0 } : { top: 120, bottom: 0, left: view === 'home' ? innerWidth * .42 : Math.min(320, innerWidth * .22), right: 0 } };
     move && !calm() ? map.flyTo({ ...to, duration: 3200 }) : map.jumpTo(to);
   } else {
     map.setTerrain(null);                    // flat again, which is lighter work for a phone
@@ -83,13 +95,13 @@ function camera(move) {
    Home: one pin per mountain with the summit number. Mountain page: two flags,
    standing on the village and the summit. */
 function drawPins() {
-  const box = $('pins'), ready = m => skiDay(m, day);
+  const box = $('pins'), m = subject(), ready = m => skiDay(m, day);
   box.replaceChildren(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
   box.at = [];
   const tag = f => { const b = el('b', {}, deg(f)); b.style.background = heat(f); return b; };
-  if (open) {
-    const d = ready(open);
-    if (d && open.village && open.summit) for (const [name, spot, f, ft] of [['Summit', open.summit, d.top[1].f, open.top], ['Village', open.village, d.base[1].f, open.base]]) {
+  if (m) {
+    const d = ready(m);
+    if (d && m.village && m.summit) for (const [name, spot, f, ft] of [['Summit', m.summit, d.top[1].f, m.top], ['Village', m.village, d.base[1].f, m.base]]) {
       box.append(el('div', { className: 'flag' }, tag(f), el('span', {}, name, el('small', {}, ft.toLocaleString() + ' ft'))));
       box.at.push([spot[1], spot[0]]);
     }
@@ -100,6 +112,8 @@ function drawPins() {
     box.append(b); box.at.push([m.lon, m.lat]);
   }
   pins();
+  // On Home a new day can bring a new pick, and the camera follows it.
+  if (map && view === 'home' && m !== flownTo) camera(true);
 }
 
 /* Runs on every frame while the map moves, so the labels stay on their spots. */
@@ -108,7 +122,7 @@ function pins() {
   if (!map || !box.at) return;
   const W = box.clientWidth, H = box.clientHeight, tags = [...box.children].slice(1);
   const P = tags.map((e, i) => { const p = map.project(box.at[i]); return { e, spot: [box.at[i][1], box.at[i][0]], ax: p.x, ay: p.y, x: p.x, y: p.y - 78, w: e.offsetWidth + 6, h: e.offsetHeight + 5 }; });
-  if (open) {
+  if (subject()) {
     // Seen from far away the two flags can cover each other. Lift the summit's.
     if (P.length === 2 && Math.abs(P[0].x - P[1].x) < P[0].w && P[1].y - P[0].y < P[0].h) P[0].y = P[1].y - P[0].h - 4;
   } else {
@@ -138,5 +152,5 @@ function pins() {
     }
   }
   for (const p of P) p.e.style.transform = `translate(${p.x - (p.w - 6) / 2}px,${p.y - (p.h - 5) / 2}px)`;
-  box.firstChild.innerHTML = P.map(p => `<line x1="${p.held ? p.x + p.w / 2 - 3 : p.x}" y1="${p.y}" x2="${p.ax}" y2="${p.ay}"/><circle cx="${p.ax}" cy="${p.ay}" r="${open ? 5 : 3.5}"/>`).join('');
+  box.firstChild.innerHTML = P.map(p => `<line x1="${p.held ? p.x + p.w / 2 - 3 : p.x}" y1="${p.y}" x2="${p.ax}" y2="${p.ay}"/><circle cx="${p.ax}" cy="${p.ay}" r="${subject() ? 5 : 3.5}"/>`).join('');
 }

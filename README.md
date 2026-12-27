@@ -15,7 +15,7 @@ python -m http.server 8000
 ```
 Then open http://localhost:8000. There is nothing to install.
 
-To add a mountain, add an entry to `mountains.json`, then run `python tools/snow_stations.py` to find its nearby snow stations and `python tools/map_points.py` to place its village and summit on the 3D map. `data/all_us_mountains.json` has the rest of the US ready to copy from.
+To add a mountain, add an entry to `mountains.json`, then run `python tools/snow_stations.py` to find its nearby snow stations `python tools/map_points.py` to place its village and summit on the 3D map, and `node tools/stills.mjs` to take its pictures. `data/all_us_mountains.json` has the rest of the US ready to copy from.
 
 ## Credits
 - Weather: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)

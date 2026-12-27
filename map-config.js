@@ -1,3 +1,6 @@
+// The survey link. While this is empty, the site shows no survey section.
+const SURVEY_URL = '';
+
 /* Every outside address the map uses, in one place. To change provider, change it
    here. None of these need an account or a key. */
 const MAP_CONFIG = {
@@ -13,6 +16,8 @@ const MAP_CONFIG = {
   // The other free choice, slower in our tests:
   terrainBackup: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 14, encoding: 'terrarium',
     attribution: '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain Tiles</a>' },
+  // Shown under still pictures of the map, where the map's own credits are missing.
+  credit: '© Mapterhorn, OpenFreeMap, © OpenMapTiles, © OpenStreetMap',
   exaggeration: 1.25,                       // mountains drawn 25% taller, so they read on a phone
   towns: ['Denver', 'Boulder', 'Vail', 'Grand Junction', 'Fort Collins', 'Glenwood Springs'],
 };
