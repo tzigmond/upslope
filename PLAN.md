@@ -8,12 +8,12 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 - [x] Keep favorites
 - [x] Check it at phone and desktop width
 - [x] Put the code on GitHub
-- [ ] Turn on GitHub Pages
+- [x] Turn on GitHub Pages
 - [ ] Check the live site on a real phone
-- [ ] Write a short README with credits
+- [x] Write a short README with credits
 
 ## 2. Get the data
-- [ ] Check which forecast inputs are available 1 to 7 days ahead, and drop the rest
+- [x] Check which forecast inputs are available 1 to 7 days ahead, and drop the rest
 - [ ] Pick more Colorado SNOTEL stations, mostly at ski area elevations
 - [ ] Look for something closer to the Aspen mountains
 - [ ] Download forecasts and measurements from January 2024 on, keeping 2026-27 out
@@ -27,6 +27,7 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 - [ ] Try subtracting the average miss
 - [ ] Try linear regression
 - [ ] Try gradient boosted trees
+- [ ] Test whether adding fall and spring data helps, tuning only on data before 2025-26
 - [ ] Run the 2025-26 test once, and report unseen stations separately
 - [ ] Decide: does tomorrow's correction ship?
 - [ ] Repeat for days 2 to 7, judging each day on its own

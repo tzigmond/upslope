@@ -26,7 +26,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var
 .tag{font-size:13px;font-weight:600;color:var(--soft);margin-left:6px}
 /* Two stacked readings: summit on top and village below, like the mountain. */
 .temps{display:grid;gap:4px;width:112px}.temps b{display:flex;justify-content:space-between;padding:4px 10px;border-radius:6px;font-size:17px;color:#fff}
-.temps span{font-size:13px;font-weight:600}
+.temps span{font-size:13px;font-weight:600}.temps small{font-size:12px;line-height:1.3;text-align:center;white-space:nowrap}
 .detail{grid-column:1/-1;background:var(--panel);border-radius:12px;padding:16px;margin-top:8px}
 .detail svg{width:100%;height:250px;display:block}
 .detail ul{margin:6px 0 0;padding-left:20px}.warn{color:var(--red);font-weight:600}
@@ -115,9 +115,12 @@ function wear(d) {
 /* One plain sentence on why you would or would not go. */
 function why(m, d) {
   const bits = [];
-  if (d.fresh >= 1) bits.push(`${Math.round(d.fresh)}" new in 3 days`);
+  // Under an inch is said plainly, so "no new snow" is only used when it is true.
+  bits.push(d.fresh >= 1 ? `${Math.round(d.fresh)}" new in 3 days` : d.fresh >= .1 ? 'under 1" new in 3 days' : 'no new snow in 3 days');
   if (d.falling >= .5) bits.push(`${d.falling.toFixed(1)}" falling during the day`);
-  if (m.snow) bits.push(`snowpack ${m.snow.pct}% of normal`);
+  // A station more than 10 miles off is not nearby. A close one can still be
+  // silent for a while, and that is a different thing to tell people.
+  bits.push(m.snow ? `snowpack ${m.snow.pct}% of normal` : m.sntl && m.smi <= 10 ? 'no snowpack reading right now' : 'no snowpack station nearby');
   bits.push(d.gust >= 45 ? `${Math.round(d.gust)} mph gusts, lifts may hold` : d.gust >= 30 ? `gusty up top (${Math.round(d.gust)} mph)` : d.gust >= 20 ? `breezy up top (${Math.round(d.gust)} mph gusts)` : 'light wind');
   return bits.join(' · ');
 }
@@ -234,8 +237,8 @@ function card(m) {
   c.dataset.id = m.id;
   if (d) {
     const t = (name, f) => { const b = el('b', {}, el('span', {}, name), deg(f)); b.style.background = heat(f); return b; };
-    const temps = el('div', { className: 'temps' }, t('Top', d.top[1].f), t('Village', d.base[1].f));
-    temps.title = 'How it feels at 9am'; c.append(temps);
+    const temps = el('div', { className: 'temps' }, el('small', {}, 'Feels like at 9am'), t('Top', d.top[1].f), t('Village', d.base[1].f));
+    c.append(temps);
   }
   if (d && openId === m.id) c.append(detail(m, d));
   return c;

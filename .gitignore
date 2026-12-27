@@ -2,3 +2,6 @@ __pycache__/
 .venv/
 .env
 .claude/settings.local.json
+
+# Raw downloads are large and can be fetched again with ml/download.py
+ml/raw/

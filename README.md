@@ -1,0 +1,25 @@
+# Brr
+
+What tomorrow will really feel like on the mountain, and what to wear for it.
+
+**Live site: https://tzigmond.github.io/brr/**
+
+Brr shows how cold it will feel at the village and at the summit, hour by hour, for the 9 Colorado Ikon mountains. It also ranks them by conditions and suggests what to wear.
+
+## Where it stands
+The site shows the normal weather forecast today. Next is a machine learning model that corrects the temperature forecast using measurements from real mountain stations. It will only go live if it beats the normal forecast on a season it never trained on. Progress is in [PLAN.md](PLAN.md).
+
+## Run it yourself
+```
+python -m http.server 8000
+```
+Then open http://localhost:8000. There is nothing to install.
+
+To add a mountain, add an entry to `mountains.json`. `data/all_us_mountains.json` has the rest of the US ready to copy from.
+
+## Credits
+- Weather: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)
+- Snowpack and station temperatures: USDA NRCS SNOTEL
+- Mountains: [OpenSkiMap](https://openskimap.org/), © OpenStreetMap contributors
+
+Forecasts can be wrong, and exposed ridges are often windier than shown. Brr is not connected to Ikon or any resort.
