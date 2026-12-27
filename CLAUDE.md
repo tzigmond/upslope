@@ -3,7 +3,7 @@
 A free website that tells skiers and snowboarders what tomorrow will really feel like on the mountain. It uses machine learning to correct the weather forecast with measurements from real mountain stations.
 
 ## What matters, in order
-1. **Conditions**: temperature, wind and snow, village vs summit, hour by hour
+1. **Conditions**: temperature, wind and snow at the village, mid-mountain and summit, hour by hour
 2. **What to wear**, in one plain line
 3. **Which mountain** looks best
 
@@ -105,4 +105,4 @@ Do not train wind on these USDA stations. At Berthoud Summit the forecast averag
 - Never guess lift or run status. Show the source name and the time, mark it old after 3 hours, and drop it after a day.
 
 ## Safety
-Warn clearly about frostbite-level wind chill and strong gusts. When unsure, do not make it sound warmer or calmer than the forecast. Base frostbite warnings on whichever forecast feels colder, original or corrected.
+Warn clearly about frostbite-level wind chill and strong gusts. When unsure, do not make it sound warmer or calmer than the forecast. Base frostbite warnings and what to wear on the coldest hour at the village, middle or summit, using whichever forecast feels colder, original or corrected.

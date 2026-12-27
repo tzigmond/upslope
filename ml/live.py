@@ -72,9 +72,10 @@ def predict(places, model, lock):
 
 def give_or_take(lock):
     """4 out of 5 misses were smaller than this. Tomorrow's numbers come from the airport
-    check (villages.py), because valley towns are much harder to forecast than ridges."""
+    check (villages.py), because valley towns are much harder to forecast than ridges.
+    Mid-mountain uses our never-seen stations, which sit at about that height."""
     v = json.loads((ROOT / "villages_report.json").read_text())
-    return lock["give_or_take_f"] | {"1": {"village": v["valley"]["off_by_80pct"], "summit": v["ridge"]["off_by_80pct"]}}
+    return lock["give_or_take_f"] | {"1": {"village": v["valley"]["off_by_80pct"], "mid": lock["give_or_take_f"]["1"], "summit": v["ridge"]["off_by_80pct"]}}
 
 
 def score(lock):
@@ -122,15 +123,22 @@ def score(lock):
 
 
 def places():
-    """Works out the ground shape at each village and summit, from heights only."""
+    """Works out the ground shape at each village, middle and summit, from heights only."""
     from terrain import TERRAIN, describe
+    def middle(m):
+        """The spot between village and summit whose height is closest to halfway up."""
+        want = (m["village_ft"] + m["summit_ft"]) / 2
+        (a, b), (c, d) = m["village"], m["summit"]
+        spots = [(a + (c - a) * k / 20, b + (d - b) * k / 20) for k in range(3, 18)]
+        return min(spots, key=lambda s: abs(describe(*s)["ground_m"] * 3.28084 - want)), want
     rows = []
     for m in json.loads((ROOT.parent / "mountains.json").read_text(encoding="utf-8")):
-        for end in ("village", "summit"):
-            d = describe(*m[end])
+        mid, mid_ft = middle(m)
+        for end, spot, feet in (("village", m["village"], m["village_ft"]), ("mid", mid, mid_ft), ("summit", m["summit"], m["summit_ft"])):
+            d = describe(*spot)
             # The site asks for weather at one point per mountain, so this does too.
-            rows.append({"place": f"{m['name']}|{m['state']}|{end}", "lat": m["lat"], "lon": m["lon"], "feet": m[end + "_ft"], **{k: round(d[k], 3) for k in TERRAIN}})
-            print(rows[-1]["place"], "listed", m[end + "_ft"], "ft, map says", round(d["ground_m"] * 3.28084))
+            rows.append({"place": f"{m['name']}|{m['state']}|{end}", "lat": m["lat"], "lon": m["lon"], "feet": feet, **{k: round(d[k], 3) for k in TERRAIN}})
+            print(rows[-1]["place"], "listed", feet, "ft, map says", round(d["ground_m"] * 3.28084))
     pd.DataFrame(rows).to_csv(ROOT / "live_places.csv", index=False)
 
 

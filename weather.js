@@ -1,7 +1,7 @@
 /* ---------------------------------------------------------------------------
    BRR: weather, snow, ranking and what to wear. Nothing here touches the page.
    Every visitor's browser asks two free public services for data directly:
-     Open-Meteo: hourly forecast at the exact height of the village and summit
+     Open-Meteo: hourly forecast at the exact height of the village, middle and summit
      USDA SNOTEL: snow depth, and how much water is in the snowpack
    A scheduled GitHub Action adds the rest: our correction for tomorrow, and lifts,
    runs and reported snow from resorts that allow it. There is still no server.
@@ -47,8 +47,9 @@ function skiDay(m, d) {
   const add = correctionFor(m, d, m.wx[1].time[start]?.slice(0, 10));
   // f is what we show. f0 is the normal forecast, before our model's correction.
   const at = (h, i, fix) => { const t0 = h.temperature_2m[i], t = t0 == null ? null : t0 + fix, w = h.wind_speed_10m[i]; return { t, w, g: h.wind_gusts_10m[i], f: feels(t, w), f0: feels(t0, w), c: h.weather_code[i], s: h.snowfall[i] || 0, r: h.rain[i] || 0 }; };
-  const base = HOURS.map((h, k) => at(m.wx[0], start + h, add ? add.village[k] : 0)), top = HOURS.map((h, k) => at(m.wx[1], start + h, add ? add.summit[k] : 0));
-  if (base.concat(top).some(x => x.t == null)) return null;
+  const base = HOURS.map((h, k) => at(m.wx[0], start + h, add ? add.village[k] : 0)), top = HOURS.map((h, k) => at(m.wx[1], start + h, add ? add.summit[k] : 0)),
+    mid = HOURS.map((h, k) => at(m.wx[2], start + h, add ? add.mid[k] : 0));
+  if (base.concat(top, mid).some(x => x.t == null)) return null;
   // Snow on the ground by 8am comes from two places: what stations measured on
   // the days that are over, and what is forecast for the hours since. The
   // forecast's own record of past snow is not used: it showed under half an inch
@@ -61,17 +62,18 @@ function skiDay(m, d) {
   for (let i = Math.max(since, open - 72); i < open; i++) coming += m.wx[1].snowfall[i] || 0;
   const fresh = measured + coming;
   const all = f => Math.min(...top.map(f)), max = (a, f) => Math.max(...a.map(f));
-  return { base, top, fixed: !!add, give: giveOrTake(d, !!add), fresh, coming, falling: top.reduce((a, x) => a + x.s, 0), rain: base.reduce((a, x) => a + x.r, 0),
+  return { base, mid, top, fixed: !!add, give: giveOrTake(d, !!add), fresh, coming, falling: top.reduce((a, x) => a + x.s, 0), rain: base.reduce((a, x) => a + x.r, 0),
     cold: all(x => x.f),
-    // Warnings use whichever forecast feels colder, so the model can never talk one away.
-    worst: all(x => Math.min(x.f, x.f0)), warm: max(base, x => x.f), gust: max(top, x => x.g),
+    // Clothes and warnings use the coldest hour anywhere on the mountain, because cold air can
+    // pool in the village. They also use whichever forecast is colder, ours or the normal one.
+    worst: Math.min(...base.concat(mid, top).map(x => Math.min(x.f, x.f0))), warm: max(base, x => x.f), gust: max(top, x => x.g),
     cloudy: top.filter(x => x.c >= 3).length >= 5 };
 }
 
 /* Turns the coldest and warmest moments of the day into clothes. Someone who
    runs cold is dressed as if it were 8 degrees colder, and the reverse. */
 function wear(d) {
-  const c = d.cold + +S.body, w = d.warm + +S.body, out = [];
+  const c = d.worst + +S.body, w = d.warm + +S.body, out = [];
   const tier = c >= 35 ? 0 : c >= 20 ? 1 : c >= 5 ? 2 : c >= -15 ? 3 : 4;
   out.push(['Light base layer, shell jacket', 'Base layer, light fleece, shell', 'Mid-weight base layer, fleece or thin puffy, shell', 'Warm base layer, puffy, shell over it', 'Warmest base layer, fleece and puffy, shell over it'][tier]);
   out.push(['Shell pants', 'Shell pants, light long underwear', 'Ski pants, long underwear', 'Ski pants, warm long underwear', 'Insulated pants, warm long underwear'][tier]);
@@ -181,7 +183,7 @@ function reason(m, d) {
 const FROSTBITE = -18, LIFT_WIND = 45;
 function dangers(d) {
   const out = [];
-  if (d.worst <= FROSTBITE) out.push({ short: `Feels as cold as ${degU(d.worst)}, frostbite risk`, long: `It could feel like ${degU(d.worst)} at the summit. Bare skin can freeze within 30 minutes, so cover up and take breaks inside.` });
+  if (d.worst <= FROSTBITE) out.push({ short: `Feels as cold as ${degU(d.worst)}, frostbite risk`, long: `It could feel like ${degU(d.worst)} on the mountain. Bare skin can freeze within 30 minutes, so cover up and take breaks inside.` });
   if (d.gust >= LIFT_WIND) out.push({ short: `${Math.round(d.gust)} mph gusts, lifts may hold`, long: `Gusts to ${Math.round(d.gust)} mph. Upper lifts could stop.` });
   return out;
 }
@@ -223,13 +225,13 @@ const OLD_STATUS = 3;                        // hours until lifts and runs are m
    correction. Every other day, and a file more than 15 hours old, means no change. */
 function correctionFor(m, d, date) {
   if (d !== 1 || !CORRECTION || CORRECTION.day !== date || hoursOld(CORRECTION.made) > 15) return null;
-  const village = CORRECTION.add[keyOf(m) + '|village'], summit = CORRECTION.add[keyOf(m) + '|summit'];
-  return village && summit ? { village, summit } : null;
+  const village = CORRECTION.add[keyOf(m) + '|village'], mid = CORRECTION.add[keyOf(m) + '|mid'], summit = CORRECTION.add[keyOf(m) + '|summit'];
+  return village && mid && summit ? { village, mid, summit } : null;
 }
 /* How far off this day usually is: 4 out of 5 past misses were smaller. */
 function giveOrTake(d, fixed) {
   const g = CORRECTION?.give_or_take_f?.[d]; if (!g || (d === 1 && !fixed)) return null;
-  return g.village ? g : { village: g, summit: g };
+  return g.village ? g : { village: g, mid: g, summit: g };
 }
 /* Total snow over the 7 days from four other weather models. Optional extra. */
 async function models(group) {
@@ -260,11 +262,12 @@ async function send() {
     draw(); Promise.all([snow, live()]).then(() => { snowDone = true; draw(); }); models(group).then(draw);
   }
 }
+const midOf = m => (m.base + m.top) / 2;
 async function weather(group) {
-  // Each mountain is asked for twice: once at village height, once at the summit.
-  const twice = f => group.flatMap(m => [f(m, 0), f(m, 1)]).join(',');
-  const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + twice(m => m.lat) + '&longitude=' + twice(m => m.lon)
-    + '&elevation=' + twice((m, i) => Math.round((i ? m.top : m.base) / 3.28084))
+  // Each mountain is asked for three times: at the village, the summit and halfway up.
+  const each = f => group.flatMap(m => [f(m, 0), f(m, 1), f(m, 2)]).join(',');
+  const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + each(m => m.lat) + '&longitude=' + each(m => m.lon)
+    + '&elevation=' + each((m, i) => Math.round([m.base, m.top, midOf(m)][i] / 3.28084))
     + '&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,snowfall,rain,weather_code'
     + '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=7&past_days=' + PAST;
   try {
@@ -272,7 +275,7 @@ async function weather(group) {
     const r = await fetch(url, { signal: AbortSignal.timeout(12000) });
     if (!r.ok) throw new Error(r.status);
     const data = await r.json();
-    group.forEach((m, i) => m.wx = [data[i * 2].hourly, data[i * 2 + 1].hourly]);
+    group.forEach((m, i) => m.wx = [0, 1, 2].map(k => data[i * 3 + k].hourly));
     trouble = '';
   } catch (e) {
     group.forEach(m => asked.delete(m.id));  // allow another try later

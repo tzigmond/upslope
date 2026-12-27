@@ -33,6 +33,7 @@ jobs:
         id: status
         run: python tools/status.py
       - name: Tomorrow's correction and the live score
+        id: model
         # A run started by hand always does this too, so it can be tested.
         if: steps.status.outputs.model == 'yes' || github.event_name == 'workflow_dispatch'
         # If this fails, the lift and run update is still saved below.
@@ -44,3 +45,7 @@ jobs:
         run: |
           cd live && git add -A
           git diff --cached --quiet || (git commit -qm "Update $(date -u +%FT%H:%MZ)" && git push origin data)
+      # Lift data is saved either way, but a broken model must not look like a success.
+      - name: Report a model failure
+        if: steps.model.outcome == 'failure'
+        run: exit 1

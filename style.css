@@ -1,6 +1,6 @@
 /* First light: the hour before sunrise. Indigo valleys, and a pink glow used only
    for the chosen day and for focus. Temperature colors live in app.js (HEAT). */
-:root{color-scheme:dark;--night:#131838;--dusk:#1d2450;--line:#333c74;--ink:#f3f1fb;--soft:#b3b9e0;--glow:#f9b9a6;--village:#cf7a2e;--summit:#6f8cf0}
+:root{color-scheme:dark;--night:#131838;--dusk:#1d2450;--line:#333c74;--ink:#f3f1fb;--soft:#b3b9e0;--glow:#f9b9a6;--village:#cf7a2e;--summit:#6f8cf0;--mid:#2f9e83}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--night);color:var(--ink);font:400 16px/1.45 "Bricolage Grotesque",system-ui,sans-serif}
@@ -32,8 +32,8 @@ header{display:flex;align-items:center;gap:16px;padding:8px 18px 0}
 /* The answer, in one headline */
 #lead{padding:14px 18px 16px}
 #lead h1{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.025em;text-wrap:balance}
-.now{display:flex;gap:26px;margin:12px 0 8px;font-size:14px;color:var(--soft)}
-.now b{display:block;font-size:52px;line-height:.95;font-weight:700;letter-spacing:-.04em;color:var(--ink)}
+.now{display:flex;gap:22px;margin:12px 0 2px;font-size:14px;color:var(--soft)}.temps small{margin-bottom:8px}
+.now b{display:block;font-size:min(46px,11.5vw);line-height:.95;font-weight:700;letter-spacing:-.04em;color:var(--ink)}
 .back{color:var(--soft);font-weight:600;min-height:44px}
 .star{width:44px;height:44px;font-size:24px;line-height:1;text-align:center;color:var(--soft)}.star[aria-pressed=true]{color:var(--glow)}
 .name h1{display:inline}.name .star{display:inline-block;vertical-align:.15em}
@@ -133,7 +133,7 @@ p.note{padding:14px 18px 4px}
 .plot text{font-size:13px;fill:var(--soft)}.plot .name{fill:var(--ink);font-weight:600;font-size:14px}
 .grid{stroke:var(--line)}.zero{stroke:#7079b8}.cross{stroke:var(--soft)}.cross[hidden]{display:none}
 polyline{fill:none;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
-polyline.base{stroke:var(--village)}polyline.top{stroke:var(--summit)}circle.base{fill:var(--village)}circle.top{fill:var(--summit)}.bar{fill:var(--summit)}
+polyline.base{stroke:var(--village)}polyline.top{stroke:var(--summit)}polyline.mid{stroke:var(--mid);stroke-dasharray:7 5}circle.mid{fill:var(--mid)}circle.base{fill:var(--village)}circle.top{fill:var(--summit)}.bar{fill:var(--summit)}
 .tip{position:absolute;top:0;width:124px;background:var(--night);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:14px;pointer-events:none}
 table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
 th{text-align:left;font-weight:400}td,thead th+th{text-align:right}td{font-weight:600}th,td{padding:7px 0;border-top:1px solid var(--line)}thead th{border:0;color:var(--soft)}
@@ -144,7 +144,7 @@ footer{padding:28px 18px;color:var(--soft);font-size:13px}
   header{padding:10px 32px 0;gap:28px}#menu{gap:24px}#menu a{font-size:16px}#dayrow{padding:0 32px}#lead{padding-left:32px;padding-right:32px}
   .keys,#tools .row:not(:empty),p.note,#list h2.group,footer{padding-left:32px;padding-right:32px}
   .item{padding-right:32px;padding-left:20px;grid-template-columns:36px 1fr 62px 62px}.again{margin-left:32px}
-  .now b{font-size:64px}
+  .now{gap:30px}.now b{font-size:60px}
   /* Map: list on the left, map filling the rest. */
   [data-view=map] #app{display:grid;grid-template:auto auto auto 1fr/480px 1fr;height:100vh}
   [data-view=map] header{grid-area:1/1/2/3;padding-bottom:8px}[data-view=map] #dayrow{grid-area:2/1}[data-view=map] #days{gap:13px}[data-view=map] #lead{grid-area:3/1}
