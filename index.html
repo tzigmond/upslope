@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brr</title>
+<meta name="description" content="What tomorrow will feel like from the village to the summit at Colorado ski mountains, and what to wear for it.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10172a);--ink:light-dark(#14203a,#eef2fb);--soft:light-dark(#54617d,#a9b5d0);--line:light-dark(#d9dfeb,#2b3657);--panel:light-dark(#f1f4fa,#19233e);--red:light-dark(#cf2236,#ff6172)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+main,header{max-width:860px;margin:auto;padding:0 16px}
+header{padding-top:22px}h1{font-size:34px;font-weight:800;line-height:1.05;margin:0}
+h2{font-size:18px;margin:26px 0 8px}h3{margin:0;font-size:19px;line-height:1.2}p{margin:6px 0}
+small,.soft{color:var(--soft);font-size:14px}
+button,select,input{font:600 15px Figtree,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 13px}
+input,select{font-size:16px}button{cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.row input{flex:1 1 170px}
+.days{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.days button{flex:none}
+.card{border-top:1px solid var(--line);display:grid;grid-template-columns:44px 1fr auto;gap:4px 10px;padding:14px 0;align-items:start}
+.star{border:0;background:none;font-size:24px;padding:0;width:44px;color:var(--soft)}.star[aria-pressed=true]{color:var(--red);background:none}
+.open{border:0;background:none;padding:0;min-height:0;text-align:left;display:block;width:100%;font-weight:400}
+.tag{font-size:13px;font-weight:600;color:var(--soft);margin-left:6px}
+/* Two stacked readings: summit on top and village below, like the mountain. */
+.temps{display:grid;gap:4px;width:112px}.temps b{display:flex;justify-content:space-between;padding:4px 10px;border-radius:6px;font-size:17px;color:#fff}
+.temps span{font-size:13px;font-weight:600}
+.detail{grid-column:1/-1;background:var(--panel);border-radius:12px;padding:16px;margin-top:8px}
+.detail svg{width:100%;height:250px;display:block}
+.detail ul{margin:6px 0 0;padding-left:20px}.warn{color:var(--red);font-weight:600}
+footer{margin:34px 0;border-top:1px solid var(--line);padding-top:14px}footer a{color:inherit}
+</style>
+</head>
+<body>
+<header>
+  <h1>Brr</h1>
+  <p class="soft">What it'll really feel like up there, and what to wear.</p>
+  <div class="row days" id="days"></div>
+  <div class="row" id="passes" hidden></div>
+  <div class="row">
+    <input id="find" type="search" placeholder="Find a mountain" aria-label="Find a mountain">
+    <select id="state" aria-label="State" hidden></select>
+    <select id="body" aria-label="How warm you run"><option value="-8">I run cold</option><option value="0">I run normal</option><option value="8">I run hot</option></select>
+  </div>
+</header>
+<main id="list"></main>
+<main><footer><small>Weather from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Mountains from <a href="https://openskimap.org/">OpenSkiMap</a>, &copy; OpenStreetMap contributors. Snowpack from USDA NRCS SNOTEL stations. Forecasts can be wrong, and exposed ridges are often windier than shown. Not connected to Ikon, Epic or any resort.</small></footer></main>
+
+<script>
+/* ---------------------------------------------------------------------------
+   BRR
+   Every visitor's browser asks two free public services for data directly:
+     Open-Meteo: hourly forecast at the exact height of the village and summit
+     USDA SNOTEL: how much water is in the snowpack compared with a normal year
+   Because of that there is no server to run, and any free static host works.
+   ------------------------------------------------------------------------- */
+
+/* The mountains live in mountains.json, so adding one never means touching this
+   code. Each entry has a name, state, passes, location, village and summit
+   height in feet, and its nearest snow station if there is a suitable one.
+   data/all_us_mountains.json holds the rest of the US, ready to copy from. */
+let M = [];
+const toMountain = (r, id) => ({ id, name: r.name, st: r.state, pass: r.passes || [], lat: r.lat, lon: r.lon, base: r.village_ft, top: r.summit_ft,
+  sntl: r.station?.id, sname: r.station?.name, smi: r.station?.miles, wx: null, snow: null });
+
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+
+/* ---------- Choices, remembered in this browser only ---------- */
+const KEY = 'brr';
+let S = { pass: 'all', state: 'US', body: 0, fav: [] };
+// Storage can be blocked, so both directions are wrapped and failure is harmless.
+try { S = { ...S, ...JSON.parse(localStorage[KEY] || '{}') }; } catch {}
+const save = () => { try { localStorage[KEY] = JSON.stringify(S); } catch {} };
+const keyOf = m => m.name + '|' + m.st;      // stays the same if the list is rebuilt
+let day = 1, openId = null;                  // day 0 is today, 1 is tomorrow
+
+/* ---------- Weather math ---------- */
+// National Weather Service wind chill. It only applies at 50F or colder with at
+// least 3 mph of wind; outside that range the plain temperature is used.
+const feels = (t, w) => t > 50 || w < 3 ? t : Math.min(t, 35.74 + 0.6215 * t - 35.75 * w ** 0.16 + 0.4275 * t * w ** 0.16);
+const PAST = 3, HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16];
+
+/* Pulls one ski day (8am to 4pm) out of the raw forecast for a mountain. */
+function skiDay(m, d) {
+  if (!m.wx) return null;
+  const start = (PAST + d) * 24;             // the data begins three days ago
+  const at = (h, i) => ({ t: h.temperature_2m[i], w: h.wind_speed_10m[i], g: h.wind_gusts_10m[i], f: feels(h.temperature_2m[i], h.wind_speed_10m[i]), c: h.weather_code[i], s: h.snowfall[i] || 0, r: h.rain[i] || 0 });
+  const base = HOURS.map(h => at(m.wx[0], start + h)), top = HOURS.map(h => at(m.wx[1], start + h));
+  if (base.concat(top).some(x => x.t == null)) return null;
+  let fresh = 0;                             // snow in the 72 hours before 8am
+  for (let i = start + 8 - 72; i < start + 8; i++) fresh += m.wx[1].snowfall[i] || 0;
+  const all = f => Math.min(...top.map(f)), max = (a, f) => Math.max(...a.map(f));
+  return { base, top, fresh, falling: top.reduce((a, x) => a + x.s, 0), rain: base.reduce((a, x) => a + x.r, 0),
+    cold: all(x => x.f), warm: max(base, x => x.f), gust: max(top, x => x.g),
+    cloudy: top.filter(x => x.c >= 3).length >= 5 };
+}
+
+/* Turns the coldest and warmest moments of the day into clothes. Someone who
+   runs cold is dressed as if it were 8 degrees colder, and the reverse. */
+function wear(d) {
+  const c = d.cold + +S.body, w = d.warm + +S.body, out = [];
+  const tier = c >= 35 ? 0 : c >= 20 ? 1 : c >= 5 ? 2 : c >= -15 ? 3 : 4;
+  out.push(['Light base layer, shell jacket', 'Base layer, light fleece, shell', 'Mid-weight base layer, fleece or thin puffy, shell', 'Warm base layer, puffy, shell over it', 'Warmest base layer, fleece and puffy, shell over it'][tier]);
+  out.push(['Shell pants', 'Shell pants, light long underwear', 'Ski pants, long underwear', 'Ski pants, warm long underwear', 'Insulated pants, warm long underwear'][tier]);
+  out.push(['Thin gloves', 'Regular gloves', 'Warm gloves, neck gaiter', 'Mittens, face covering', 'Mittens with hand warmers, no bare skin showing'][tier]);
+  out.push(d.cloudy || d.falling > .5 ? 'Low-light goggle lens' : 'Dark goggle lens, sunscreen');
+  if (d.rain > .02) out.push('Waterproof everything: rain is possible in the village');
+  if (w - c >= 22 && tier) out.push('Room in a pocket or pack for a layer, because the village gets much warmer');
+  return { list: out, short: out[0] };
+}
+
+/* One plain sentence on why you would or would not go. */
+function why(m, d) {
+  const bits = [];
+  if (d.fresh >= 1) bits.push(`${Math.round(d.fresh)}" new in 3 days`);
+  if (d.falling >= .5) bits.push(`${d.falling.toFixed(1)}" falling during the day`);
+  if (m.snow) bits.push(`snowpack ${m.snow.pct}% of normal`);
+  bits.push(d.gust >= 45 ? `${Math.round(d.gust)} mph gusts, lifts may hold` : d.gust >= 30 ? `gusty up top (${Math.round(d.gust)} mph)` : d.gust >= 20 ? `breezy up top (${Math.round(d.gust)} mph gusts)` : 'light wind');
+  return bits.join(' · ');
+}
+
+/* Ranking. Snow counts most, then the season's snowpack, then comfort. A
+   mountain with no snowpack reading is given the average of the ones that have
+   one, so missing data neither helps nor hurts it. A fixed guess would push it
+   to the top in a dry year. The 70 is only used when nobody has a reading. */
+const typicalPack = () => { const p = M.filter(m => m.snow).map(m => m.snow.pct); return p.length ? p.reduce((a, x) => a + x, 0) / p.length : 70; };
+const score = (m, d) => 3 * Math.min(12, d.fresh + d.falling) + .3 * Math.min(130, m.snow ? m.snow.pct : typicalPack())
+  + .5 * Math.max(-20, Math.min(30, d.cold)) - .8 * Math.max(0, d.gust - 30);
+
+/* ---------- Getting data ---------- */
+const asked = new Set();
+let waiting = [], timer = 0, trouble = '';
+// Requests are gathered for a moment and sent together, 20 mountains at a time.
+function want(m) {
+  if (asked.has(m.id)) return;
+  asked.add(m.id); waiting.push(m);
+  clearTimeout(timer); timer = setTimeout(send, 60);
+}
+async function send() {
+  while (waiting.length) {
+    const group = waiting.splice(0, 20);
+    await Promise.all([weather(group), snowpack(group)]);
+    draw();
+  }
+}
+async function weather(group) {
+  // Each mountain is asked for twice: once at village height, once at the summit.
+  const twice = f => group.flatMap(m => [f(m, 0), f(m, 1)]).join(',');
+  const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + twice(m => m.lat) + '&longitude=' + twice(m => m.lon)
+    + '&elevation=' + twice((m, i) => Math.round((i ? m.top : m.base) / 3.28084))
+    + '&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,snowfall,rain,weather_code'
+    + '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=7&past_days=' + PAST;
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(r.status);
+    const data = await r.json();
+    group.forEach((m, i) => m.wx = [data[i * 2].hourly, data[i * 2 + 1].hourly]);
+    trouble = '';
+  } catch (e) {
+    group.forEach(m => asked.delete(m.id));  // allow another try later
+    trouble = e.message === '429' ? 'The free weather service is busy. Wait a minute, then reload.' : 'The forecast didn’t load. Check your connection, then reload.';
+  }
+}
+async function snowpack(group) {
+  const ids = [...new Set(group.filter(m => m.sntl).map(m => m.sntl))];
+  if (!ids.length) return;
+  const iso = back => { const d = new Date(Date.now() - back * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  try {
+    const r = await fetch('https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=' + ids.join(',')
+      + '&elements=WTEQ,SNWD&duration=DAILY&centralTendencyType=MEDIAN&beginDate=' + iso(7) + '&endDate=' + iso(0));
+    for (const s of await r.json()) {
+      const last = code => (s.data.find(x => x.stationElement.elementCode === code)?.values || []).filter(v => v.value != null).pop();
+      const water = last('WTEQ'), depth = last('SNWD');
+      // Early in fall the normal is near zero and a percentage means nothing.
+      if (!water || !(water.median >= .5)) continue;
+      for (const m of group) if (m.sntl === s.stationTriplet) m.snow = { pct: Math.round(100 * water.value / water.median), depth: depth?.value, date: water.date };
+    }
+  } catch {}                                 // the page is still useful without it
+}
+
+/* ---------- Drawing ---------- */
+const PASSES = { ikon: 'Ikon', epic: 'Epic' };
+// Background color for a "feels like" number: violet for brutal, orange for mild.
+const heat = f => f < -10 ? '#6b2fa0' : f < 5 ? '#3a49b8' : f < 20 ? '#1f6fb5' : f < 32 ? '#137a7f' : f < 45 ? '#8a6410' : '#b4481a';
+const deg = f => Math.round(f) + '°';
+const dayName = d => d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : new Date(Date.now() + d * 864e5).toLocaleDateString('en-US', { weekday: 'long' });
+
+function chart(d) {
+  // Plain SVG. Both lines show how it feels, so the gap between them is the point.
+  // The drawing is as wide as the space it gets, so its text stays readable on phones.
+  const NS = 'http://www.w3.org/2000/svg', W = Math.max(280, Math.min(796, innerWidth - 64)), H = 250, L = 44, R = 70, T = 16, B = 30;
+  const vals = [...d.base, ...d.top].map(x => x.f), lo = Math.floor((Math.min(...vals) - 4) / 10) * 10, hi = Math.ceil((Math.max(...vals) + 4) / 10) * 10;
+  const x = i => L + i * (W - L - R) / (HOURS.length - 1), y = v => T + (hi - v) * (H - T - B) / (hi - lo);
+  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', `Feels like, 8am to 4pm. Village ${d.base.map(v => deg(v.f)).join(', ')}. Summit ${d.top.map(v => deg(v.f)).join(', ')}.`);
+  const add = (tag, a, text) => { const n = document.createElementNS(NS, tag); for (const k in a) n.setAttribute(k, a[k]); if (text != null) n.textContent = text; svg.append(n); };
+  for (let v = lo; v <= hi; v += hi - lo > 50 ? 20 : 10) { add('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: 'var(--line)' }); add('text', { x: L - 8, y: y(v) + 5, 'text-anchor': 'end', fill: 'var(--soft)', 'font-size': 15 }, v + '°'); }
+  HOURS.forEach((h, i) => { if (i % (W < 500 ? 4 : 2) === 0) add('text', { x: x(i), y: H - 6, 'text-anchor': 'middle', fill: 'var(--soft)', 'font-size': 15 }, (h % 12 || 12) + (h < 12 ? 'am' : 'pm')); });
+  // Labels sit at the end of each line, nudged apart if the lines finish close together.
+  const e = [y(d.base.at(-1).f), y(d.top.at(-1).f)], mid = (e[0] + e[1]) / 2, close = Math.abs(e[0] - e[1]) < 20;
+  [[d.base, 'Village', '#c9641e'], [d.top, 'Summit', '#4a6fe0']].forEach(([a, name, color], n) => {
+    add('polyline', { points: a.map((v, i) => x(i) + ',' + y(v.f)).join(' '), fill: 'none', stroke: color, 'stroke-width': 4, 'stroke-linejoin': 'round' });
+    const up = e[n] < e[1 - n] || (e[n] === e[1 - n] && n === 0);
+    add('text', { x: W - R + 8, y: (close ? mid + (up ? -10 : 10) : e[n]) + 5, fill: color, 'font-size': 16, 'font-weight': 700 }, name);
+  });
+  return svg;
+}
+
+function detail(m, d) {
+  const w = wear(d), i = 1, gap = Math.round(d.base[i].f - d.top[i].f), box = el('div', { className: 'detail' });
+  box.append(el('p', {}, el('b', {}, gap > 3 ? `At 9am the summit feels ${gap}° colder than the village.` : gap < -3 ? `At 9am the village feels ${-gap}° colder than the summit.` : 'At 9am the village and summit feel about the same.'),
+    ` It’s ${deg(d.base[i].t)} at ${m.base.toLocaleString()} ft and ${deg(d.top[i].t)} at ${m.top.toLocaleString()} ft, with ${Math.round(d.top[i].w)} mph wind up top.`));
+  if (d.gust >= 45) box.append(el('p', { className: 'warn' }, `Gusts to ${Math.round(d.gust)} mph. Upper lifts could stop.`));
+  if (d.cold <= -18) box.append(el('p', { className: 'warn' }, `It could feel like ${deg(d.cold)}. Bare skin can freeze within 30 minutes, so cover up and take breaks inside.`));
+  box.append(el('small', {}, 'How it feels, with wind'), chart(d), el('h3', {}, 'Wear this'), el('ul', {}, ...w.list.map(t => el('li', {}, t))));
+  const s = m.snow;
+  box.append(el('p', {}, el('b', {}, 'Snowpack: '), s ? `${s.pct}% of normal for this date${s.depth != null ? `, ${s.depth}" deep` : ''} at the ${m.sname} station, ${m.smi} miles away (${s.date}).` : m.sntl ? 'the nearest station has no reading to compare right now.' : 'no government snow station close enough.'));
+  return box;
+}
+
+function card(m) {
+  const d = skiDay(m, day), fav = S.fav.includes(keyOf(m));
+  const star = el('button', { className: 'star', textContent: fav ? '★' : '☆', onclick: () => { S.fav = fav ? S.fav.filter(k => k !== keyOf(m)) : [...S.fav, keyOf(m)]; save(); draw(); } });
+  star.setAttribute('aria-pressed', fav); star.setAttribute('aria-label', (fav ? 'Unfavorite ' : 'Favorite ') + m.name);
+  const passName = m.pass.map(p => PASSES[p] || p).join(' + ');
+  const body = el('button', { className: 'open', onclick: () => { openId = openId === m.id ? null : m.id; draw(); } },
+    el('h3', {}, m.name, el('span', { className: 'tag' }, [m.st, passName].filter(Boolean).join(' · '))),
+    el('p', {}, d ? wear(d).short : m.wx ? 'No forecast for this day' : 'Loading…'), el('small', {}, d ? why(m, d) : ''));
+  body.setAttribute('aria-expanded', openId === m.id);
+  const c = el('article', { className: 'card' }, star, body);
+  c.dataset.id = m.id;
+  if (d) {
+    const t = (name, f) => { const b = el('b', {}, el('span', {}, name), deg(f)); b.style.background = heat(f); return b; };
+    const temps = el('div', { className: 'temps' }, t('Top', d.top[1].f), t('Village', d.base[1].f));
+    temps.title = 'How it feels at 9am'; c.append(temps);
+  }
+  if (d && openId === m.id) c.append(detail(m, d));
+  return c;
+}
+
+// Long lists only load the mountains you scroll to, which keeps us well under
+// the weather service's free limits.
+const watcher = new IntersectionObserver(seen => { for (const e of seen) if (e.isIntersecting) want(M[+e.target.dataset.id]); }, { rootMargin: '300px' });
+
+function draw() {
+  const words = $('find').value.trim().toLowerCase();
+  const passOk = m => S.pass === 'all' || (S.pass === 'both' ? m.pass.length : m.pass.includes(S.pass));
+  const favs = M.filter(m => S.fav.includes(keyOf(m)) && (!words || m.name.toLowerCase().includes(words)));
+  // A search looks at every state, so you never miss one because of the filter.
+  let rest = M.filter(m => !favs.includes(m) && passOk(m) && (words ? m.name.toLowerCase().includes(words) : S.state === 'US' || m.st === S.state));
+  const small = rest.length <= 45;
+  const best = a => a.map(m => [m, skiDay(m, day)]).sort((a, b) => (b[1] ? score(...b) : -1e9) - (a[1] ? score(...a) : -1e9)).map(p => p[0]);
+  if (small) rest = best(rest);
+  const y = scrollY, focus = document.activeElement?.closest?.('.card')?.dataset.id, cls = document.activeElement?.className;
+  watcher.disconnect();
+  const L = $('list'); L.replaceChildren();
+  if (trouble) L.append(el('p', { className: 'warn' }, trouble));
+  if (favs.length) L.append(el('h2', {}, 'Your favorites'), ...best(favs).map(card));
+  if (rest.length) L.append(el('h2', {}, small ? `${dayName(day)}, best conditions first` : `${rest.length} mountains, by state`), ...rest.map(card));
+  else if (!favs.length) L.append(el('p', {}, 'No mountains match. Try another state or pass.'));
+  favs.forEach(want);
+  if (small) rest.forEach(want); else L.querySelectorAll('.card').forEach(c => watcher.observe(c));
+  scrollTo(0, y);
+  // Redrawing replaces the buttons, so keyboard focus is put back where it was.
+  if (focus) L.querySelector(`[data-id="${focus}"] .${cls}`)?.focus({ preventScroll: true });
+  document.querySelectorAll('#days button').forEach((b, i) => b.setAttribute('aria-pressed', i === day));
+  document.querySelectorAll('#passes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === S.pass));
+}
+
+/* ---------- Controls ---------- */
+for (let d = 0; d < 7; d++) $('days').append(el('button', { textContent: dayName(d), onclick: () => { day = d; draw(); } }));
+$('body').value = S.body;
+/* The pass and state filters only appear once the list has more than one pass or
+   state to choose between. A hidden filter is reset, so a choice saved on an
+   earlier visit can never hide mountains with no visible way to undo it. */
+function filters() {
+  const states = [...new Set(M.map(m => m.st))].sort(), passes = Object.keys(PASSES).filter(p => M.some(m => m.pass.includes(p)));
+  const pickPass = passes.length > 1, pickState = states.length > 1;
+  $('passes').hidden = !pickPass; $('state').hidden = !pickState;
+  if (!pickPass || !['all', 'both', ...passes].includes(S.pass)) S.pass = 'all';
+  if (!pickState || !states.includes(S.state)) S.state = 'US';
+  if (pickPass) for (const [p, name] of [...passes.map(p => [p, PASSES[p]]), ['both', 'Any pass'], ['all', 'All']]) {
+    const b = el('button', { textContent: name, onclick: () => { S.pass = p; save(); draw(); } }); b.dataset.p = p; $('passes').append(b);
+  }
+  $('state').append(new Option('All states', 'US'), ...states.map(s => new Option(s, s)));
+  $('state').value = S.state;
+}
+$('state').onchange = e => { S.state = e.target.value; save(); draw(); };
+$('body').onchange = e => { S.body = +e.target.value; save(); draw(); };
+let typing; $('find').oninput = () => { clearTimeout(typing); typing = setTimeout(draw, 250); };
+
+/* Nothing can be drawn until the mountain list arrives, so that comes first. */
+(async () => {
+  try {
+    const r = await fetch('mountains.json');
+    if (!r.ok) throw new Error(r.status);
+    M = (await r.json()).map(toMountain);
+  } catch {
+    $('list').replaceChildren(el('p', { className: 'warn' }, 'The mountain list didn\u2019t load. Check your connection, then reload.'));
+    return;
+  }
+  filters(); draw();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+# Brr
+
+A free website that tells skiers and snowboarders what tomorrow will really feel like on the mountain. It uses machine learning to correct the weather forecast with measurements from real mountain stations.
+
+## What matters, in order
+1. **Conditions**: temperature, wind and snow, village vs summit, hour by hour
+2. **What to wear**, in one plain line
+3. **Which mountain** looks best
+
+All three should be easy to see on a phone in a few seconds.
+
+## Scope
+- **Now:** the 9 Colorado Ikon mountains: Arapahoe Basin, Copper, Eldora, Steamboat, Winter Park, Aspen Mountain, Aspen Highlands, Buttermilk, Snowmass.
+- **Next:** all Ikon mountains, then Epic and the rest of the US.
+- One mountain = one entry in `mountains.json`. Adding one should never need code changes.
+- **Later, do not build yet:** too cold / good / too hot buttons, AI written morning report, I-70 traffic, crowds, phone app.
+
+## Rules
+- Free to host on GitHub Pages. No server, no paid APIs, no secret keys. Open-Meteo is free for non-commercial use only, so no ads or charging.
+- Python for data and ML, plain HTML/CSS/JS for the site.
+- Never show an accuracy claim that did not come from the held-out test.
+- Credit Open-Meteo, USDA NRCS and OpenStreetMap. Say the site is not connected to Ikon or any resort.
+- No em dashes in anything written for the site or README.
+
+## How to work with me
+Speed first: make sensible choices and keep moving. I want to learn as we go, mostly the ML.
+- Comment code thoroughly and explain why, not just what.
+- After each ML step, add a short plain-English entry to `LEARN.md`: what we did, why, what could go wrong, and one interview question with its answer.
+- Tell me when a result is weak. Do not dress it up.
+
+## Build order
+**1. Launch the site (this week).** Start from `index.html`, which already works. Move the mountains into `mountains.json`, cut to the 9 above, and hide the pass and state filters until they are needed. Keep favorites. Publish with GitHub Pages.
+
+**2. Get the data.** For each station, pair the forecast made one day earlier with what was measured.
+- Forecast: `previous-runs-api.open-meteo.com/v1/forecast`, variable `temperature_2m_previous_day1`, starts January 2024. Set `elevation` (meters) to the station's height.
+- Get all the history available, from January 2024 on.
+- **No leakage:** every weather input must be a value that was forecast ahead of time, never what actually happened. Tomorrow's model uses forecasts made one day earlier (`_previous_day1`), day 3 uses three days earlier (`_previous_day3`), and so on. This covers wind, cloud and humidity too, not just temperature.
+- Check that each input is really available that way, and drop any that are not. Also check that `temperature_2m_previous_day2` to `_previous_day7` are available.
+- Measured: USDA AWDB API, `wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data`, element `TOBS`, duration `HOURLY`.
+- Station times are UTC-8 all year. Request the forecast in `Etc/GMT+8` or the hours will not line up.
+- Remove broken sensor readings before training.
+
+| Station | ID | Feet | Mountain |
+|---|---|---|---|
+| Copper Mountain | 415:CO:SNTL | 10,500 | Copper |
+| Grizzly Peak | 505:CO:SNTL | 11,110 | A-Basin |
+| Lake Eldora | 564:CO:SNTL | 9,700 | Eldora |
+| Berthoud Summit | 335:CO:SNTL | 11,300 | Winter Park |
+| Dry Lake | 457:CO:SNTL | 8,240 | Steamboat |
+
+These five are the start. Add more Colorado SNOTEL stations, mostly at ski area elevations, so the model learns about mountains instead of memorizing a few stations.
+
+The Aspen mountains have no station within 10 miles. Castle Peak (1326:CO:SNTL) is the closest at about 11. Look for something better, such as Aspen airport records.
+
+**3. Train the temperature fixer.** Predict the forecast's miss (measured minus forecast).
+- Features to try: forecast temperature, wind, cloud, humidity, hour, day of year, elevation. All weather features must be forecast ahead of time (see No leakage in step 2).
+- Never use station name or ID as a feature.
+- Compare, simplest first: raw forecast, subtracting the average miss, linear regression, gradient boosted trees.
+- Split by time, never randomly. Train on January 2024 up to the 2025-26 season, and hold out the whole 2025-26 season as the main test. Look at it once, at the end.
+- Be honest that January to March 2026 was already used to get the 2.6 F baseline, so that test is not perfectly untouched.
+- Also report results on stations the model never saw, since that is the real question for new mountains.
+- Once the model passes, retrain the final version on everything through the 2025-26 season.
+- **Untouched test:** score the 2026-27 season live. Lock the model before scoring it. Never train or tune on 2026-27 data, and do not look at those results before the lock.
+- Start with tomorrow, then extend to days 2 to 7. Judge each day separately against the normal forecast for that same day.
+- Score: average error in degrees F, 8am to 4pm, November to April.
+- **Baseline to beat:** about 2.6 F average daytime error (quick check, January to March 2026, 5 stations, 2.4 to 2.8). Subtracting the average miss barely helped, so the model must learn when the forecast misses.
+- Ship it only if it beats the raw forecast on held-out data, one day at a time. A day that does not beat it keeps the normal forecast. If not, say so and write up why.
+
+**4. Put it on the site.** A daily GitHub Action runs the model and saves a small JSON file. Show corrected and original forecasts, plus a page with the real accuracy score, updated daily.
+- Always show all 7 days. Days without a proven correction show the normal forecast.
+- Show a "give or take" range for each day, based on real past errors for that day.
+- Label summit corrections as less certain, since the stations sit lower.
+
+## Do not fall for this: wind
+Do not train wind on these USDA stations. At Berthoud Summit the forecast averaged 20 mph and the station measured 3. The likely reason is that these stations sit in sheltered clearings, not that the ridge is calm. A model trained on them would tell people a brutal summit is calm. Show the forecast wind, and only correct it if we find stations on exposed ridges.
+
+## Safety
+Warn clearly about frostbite-level wind chill and strong gusts. When unsure, do not make it sound warmer or calmer than the forecast. Base frostbite warnings on whichever forecast feels colder, original or corrected.
