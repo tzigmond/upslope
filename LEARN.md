@@ -150,3 +150,14 @@ Whether the test set looks like the place it will be used. Ours was all mountain
 
 **Interview question.** *What is the difference between rendering on the server, in the browser, and ahead of time?*
 In the browser, the server sends an empty shell and code fills it in: simple hosting, but slow to first words and weak for search. On the server, every visit builds a full page: always fresh, but you need a server. Ahead of time, you build the pages once and save them: fast and free to host, but only good for things that rarely change. We mix them. Facts about a mountain are saved ahead of time, and tomorrow's numbers are filled in by the browser.
+
+## 9. Sharing a list without a server
+
+**What we did.** The packing list can be shared with a link, and no one signs in. The list itself is written into the link, after a `#`, as short codes: `#pack=2027-01-16.helmet.boots`.
+
+**Why.** We have no server to store lists on, and we don't want one. Browsers keep the part after `#` to themselves and never send it to a website. So a friend's browser can read the list, and we never see it.
+
+**What could go wrong.** Anyone can write a link by hand, so it can't be trusted. Unknown codes are dropped, long text is cut, and words are only ever shown as plain text. If we put them into the page as HTML, someone could send a link that runs their code on our site. That attack is called cross-site scripting. Also, codes must never be renamed, or old links would show the wrong thing.
+
+**Interview question.** *How do you safely show text that came from a stranger?*
+Treat it as text, never as code. Put it in with `textContent` instead of `innerHTML`, accept only what you expect, and limit the length. Test it with something nasty, such as `<b>hi</b>`, and check that it shows up as those exact letters.

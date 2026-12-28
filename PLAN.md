@@ -106,7 +106,7 @@ Optional. The whole site must work without one.
 ## Later
 Do not build these yet. The packing list comes first, after the design pass.
 - [ ] 3D trail map, Copper first (put off December 27, 2026): lifts and runs from OpenStreetMap on the 3D terrain, tap one for its name, difficulty and status. The other mountains follow once Copper is approved
-- [ ] Packing list: built from the mountain, day and weather, plus basics like pass, helmet, boots and goggles. Check items off, saved on the phone. A share link gives friends the same list, with no accounts or server.
+- [x] Packing list: basics plus what the mountain, day and weather call for. Check items off, add your own, share a link. Saved on the device only, no accounts or server
 - [ ] I-70 traffic: check whether Colorado's public road data is free to use and works without a server or secret key
 - [ ] Links to each resort's official webcams
 - [ ] The rest of the Ikon mountains, then Epic and the rest of the US

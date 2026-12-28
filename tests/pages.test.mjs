@@ -108,3 +108,36 @@ test('if the weather service fails, people get a message and a way to try again'
   assert.match(await page.eval("document.querySelector('#lead').innerText"), /didn’t load/);
   assert.equal(await page.eval("!!document.querySelector('.again')"), true);
 });
+
+test('the packing list saves ticks and own items, and a friend gets the same list', async () => {
+  const page = await visit('mountains/copper-mountain-co/');
+  const texts = "[...document.querySelectorAll('.pack li')].map(x => x.innerText.replace(/\\W+$/, ''))";
+  await page.eval(`document.querySelector('.pack summary').click()`);
+  await page.eval(`document.querySelectorAll('.pack [type=checkbox]')[1].click();
+    document.querySelector('.pack form input').value = 'Lucky hat'; document.querySelector('.pack form button').click()`);
+  const mine = await page.eval(texts);
+  assert.ok(mine.includes('Lucky hat') && mine.includes('Helmet'));
+  // New weather numbers redraw the page. The list must stay open and keep what is typed.
+  assert.equal(
+    await page.eval(
+      "document.querySelector('.pack form input').value = 'half typ'; draw(); document.querySelector('.pack').open && document.querySelector('.pack form input').value",
+    ),
+    'half typ',
+  );
+  await page.go(site.url + 'mountains/copper-mountain-co/?again');
+  await page.until("location.search && !!document.querySelector('.pack')");
+  assert.match(await page.eval("document.querySelector('.pack summary').textContent"), /: 1 of /);
+  const link = await page.eval("packLink('2027-01-17', packCodes(open, skiDay(open, 1)), ['Lucky hat'])");
+  await page.eval('localStorage.clear()');
+
+  const friend = await visit('mountains/copper-mountain-co/' + link);
+  await friend.until("!!document.querySelector('.pack')");
+  assert.deepEqual(await friend.eval(texts), mine);
+  assert.equal(await friend.eval('day'), 2);
+  assert.match(
+    await friend.eval("document.querySelector('.from-friend').textContent"),
+    /A friend shared this list, for Sunday, Jan 17/,
+  );
+  await friend.eval('localStorage.clear()');
+  noErrors();
+});

@@ -62,9 +62,9 @@ function drawMountain(m) {
       el('p', {}, w.list[0]),
       el('ul', {}, ...w.list.slice(1).map(t => el('li', {}, t))),
       warmth(),
+      packing(m, d),
     );
   clothes.classList.add('wear');
-  // The packing list will go here, right after what to wear.
   const numbers = el(
     'details',
     {},

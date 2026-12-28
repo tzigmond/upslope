@@ -40,7 +40,9 @@ function draw() {
   if (typeof drawPins === 'function') drawPins();
   scrollTo(0, y);
   $('panel').scrollTop = py;
-  if (row) $('list').querySelector(`[data-id="${row}"] .${cls}`)?.focus({ preventScroll: true });
+  // The packing list is kept, not rebuilt, so typing in it can simply carry on.
+  if (at?.closest?.('.pack')?.isConnected) at.focus({ preventScroll: true });
+  else if (row) $('list').querySelector(`[data-id="${row}"] .${cls}`)?.focus({ preventScroll: true });
   else if (inHead)
     [...document.querySelectorAll('.all thead button')]
       .find(b => b.textContent.startsWith(inHead))
@@ -78,6 +80,7 @@ function route(move) {
   $('about').innerHTML = open ? aboutHtml(open, M) : view === 'home' ? homeAbout(M, NAMES.short) : '';
   draw();
   if (move && before !== (open ? keyOf(open) : view)) {
+    sharedDate = null;
     scrollTo(0, 0);
     $('panel').scrollTop = 0;
     document.querySelector(view === 'how' ? '#how-page h1' : '#lead h1[tabindex]')?.focus({ preventScroll: true });
@@ -113,7 +116,11 @@ function oldLink() {
   else history.replaceState(null, '', ROOT + path);
   return true;
 }
-addEventListener('hashchange', () => oldLink() && route(true));
+addEventListener('hashchange', () => {
+  if (oldLink()) return route(true);
+  takeSharedPack();
+  draw();
+});
 let sizing;
 addEventListener('resize', () => {
   clearTimeout(sizing);
@@ -131,6 +138,7 @@ for (let d = 0; d < 7; d++)
       textContent: dayName(d),
       onclick: () => {
         day = d;
+        sharedDate = null;
         draw();
       },
     }),
@@ -241,4 +249,6 @@ let SPOTS = {}; // where the summit and village sit in each still picture
   filters();
   oldLink();
   route(false);
+  takeSharedPack();
+  draw();
 })();

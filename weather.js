@@ -147,44 +147,40 @@ function skiDay(m, d) {
   };
 }
 
+/* Clothes from mildest to coldest. The packing list uses the same words. */
+const TOPS = [
+  'Light base layer, shell jacket',
+  'Base layer, light fleece, shell',
+  'Mid-weight base layer, fleece or thin puffy, shell',
+  'Warm base layer, puffy, shell over it',
+  'Warmest base layer, fleece and puffy, shell over it',
+];
+const LEGS = [
+  'Shell pants',
+  'Shell pants, light long underwear',
+  'Ski pants, long underwear',
+  'Ski pants, warm long underwear',
+  'Insulated pants, warm long underwear',
+];
+const HANDS = [
+  'Thin gloves',
+  'Regular gloves',
+  'Warm gloves, neck gaiter',
+  'Mittens, face covering',
+  'Mittens with hand warmers, no bare skin showing',
+];
 /* Turns the coldest and warmest moments of the day into clothes. Someone who
    runs cold is dressed as if it were 8 degrees colder, and the reverse. */
 function wear(d) {
   const c = d.worst + +S.body,
-    w = d.warm + +S.body,
-    out = [];
+    w = d.warm + +S.body;
   const tier = c >= 35 ? 0 : c >= 20 ? 1 : c >= 5 ? 2 : c >= -15 ? 3 : 4;
-  out.push(
-    [
-      'Light base layer, shell jacket',
-      'Base layer, light fleece, shell',
-      'Mid-weight base layer, fleece or thin puffy, shell',
-      'Warm base layer, puffy, shell over it',
-      'Warmest base layer, fleece and puffy, shell over it',
-    ][tier],
-  );
-  out.push(
-    [
-      'Shell pants',
-      'Shell pants, light long underwear',
-      'Ski pants, long underwear',
-      'Ski pants, warm long underwear',
-      'Insulated pants, warm long underwear',
-    ][tier],
-  );
-  out.push(
-    [
-      'Thin gloves',
-      'Regular gloves',
-      'Warm gloves, neck gaiter',
-      'Mittens, face covering',
-      'Mittens with hand warmers, no bare skin showing',
-    ][tier],
-  );
-  out.push(d.cloudy || d.falling > 0.5 ? 'Low-light goggle lens' : 'Dark goggle lens, sunscreen');
+  const dim = d.cloudy || d.falling > 0.5, // flat light
+    room = w - c >= 22 && tier > 0; // much warmer later in the day
+  const out = [TOPS[tier], LEGS[tier], HANDS[tier], dim ? 'Low-light goggle lens' : 'Dark goggle lens, sunscreen'];
   if (d.rain > 0.02) out.push('Waterproof everything: rain is possible in the village');
-  if (w - c >= 22 && tier) out.push('Room in a pocket or pack for a layer, because the village gets much warmer');
-  return { list: out, short: out[0] };
+  if (room) out.push('Room in a pocket or pack for a layer, because the village gets much warmer');
+  return { list: out, short: out[0], tier, dim, room };
 }
 
 /* ---------- Recent snow ----------

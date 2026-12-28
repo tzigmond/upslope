@@ -5,7 +5,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const code = readFileSync(new URL('../weather.js', import.meta.url), 'utf8');
+const code = ['weather.js', 'pages/text.js', 'pages/pack.js']
+  .map(f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'))
+  .join('\n');
 let run; // runs a line of code inside a fresh copy of weather.js
 
 beforeEach(() => {
@@ -229,4 +231,43 @@ test('temperatures convert to Celsius only when shown', () => {
   run("S.unit = 'C'");
   assert.equal(run('degU(32)'), '0°C');
   assert.equal(run('degU(-40)'), '\u221240°C');
+});
+
+test('the packing list has the basics, and follows the weather and the drive', () => {
+  const codes = o => Array.from(run('packCodes(M[0], d)', { d: tomorrow(mountain('A', o)) }));
+  const mild = codes({ village: 40, mid: 40, summit: 40, drive: 30 }),
+    storm = codes({ village: 0, mid: -5, summit: -10, falling: 9 });
+  for (const c of ['pass', 'helmet', 'boots', 'phone', 'water']) assert.ok(mild.includes(c) && storm.includes(c), c);
+  assert.ok(mild.includes('hands0') && mild.includes('sun') && !mild.includes('car') && !mild.includes('dry'));
+  assert.ok(
+    storm.includes('hands3') &&
+      storm.includes('low') &&
+      storm.includes('spare') &&
+      storm.includes('car') &&
+      storm.includes('dry'),
+  );
+  assert.ok(run('list.every(c => ITEMS[c])', { list: [...mild, ...storm] }));
+});
+
+test('a shared packing list arrives exactly as it was sent', () => {
+  const own = ['Extra socks. Two!', 'Café snacks & 50% off', '<b>hi</b>'];
+  const got = run("readPackLink(packLink('2027-01-16', ['helmet', 'top3'], own))", { own });
+  assert.deepEqual(JSON.parse(JSON.stringify(got)), { date: '2027-01-16', codes: ['helmet', 'top3'], own });
+});
+
+test('a broken or nasty packing link does no harm', () => {
+  const read = h => run('readPackLink(h)', { h });
+  for (const h of [
+    '',
+    '#map',
+    '#pack=',
+    '#pack=hello.helmet',
+    '#pack=2027-01-16',
+    '#pack=2027-99-99.helmet',
+    '#pack=2027-01-16.nope.constructor',
+  ])
+    assert.equal(read(h), null, h);
+  const long = read('#pack=2027-01-16._' + 'x'.repeat(500) + '._%E0%A4%A' + '._y'.repeat(99));
+  assert.equal(long.own[0].length, 60);
+  assert.equal(long.own.length, 2);
 });
