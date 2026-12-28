@@ -124,7 +124,7 @@ function table() {
   mostSnow = Math.max(6, ...M.flatMap(m => [...(measuredDays(m) || []), ...(forecastDays(m) || [])].map(x => x.snow)));
   // Favorites always come first. A mountain with no reading goes last in its half,
   // whichever way the column is sorted. Ties go A to Z.
-  const rows = [...M].sort((a, b) => {
+  const rows = M.filter(onPass).sort((a, b) => {
     if (fav(a) !== fav(b)) return fav(b) - fav(a);
     const x = value(a),
       y = value(b),
@@ -187,7 +187,11 @@ function table() {
   return el(
     'section',
     { className: 'block' },
-    el('h2', {}, `All ${M.length} mountains ${when()}`),
+    el(
+      'h2',
+      {},
+      `${S.pass === 'all' ? 'All ' + rows.length : rows.length + ' ' + PASS_NAMES[S.pass]} mountains ${when()}`,
+    ),
     el('table', { className: 'all' }, el('thead', {}, head), el('tbody', {}, ...body)),
     el(
       'p',
@@ -200,7 +204,7 @@ function table() {
 function drawHome() {
   $('lead').replaceChildren(...headline());
   const out = trouble ? [retry()] : [];
-  out.push(table());
+  out.push(weekBox(), table());
   $('list').replaceChildren(...out);
   load(M);
 }

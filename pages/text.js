@@ -6,7 +6,7 @@
    ------------------------------------------------------------------------- */
 const slugOf = m => (m.name + ' ' + m.st).toLowerCase().replace(/[^a-z0-9]+/g, '-');
 // Every address, counted from the site's own folder. Home is the folder itself.
-const PATHS = { home: '', map: 'map/', mountains: 'mountains/', how: 'how-it-works/' };
+const PATHS = { home: '', map: 'map/', mountains: 'mountains/', webcams: 'webcams/', how: 'how-it-works/' };
 const pathOf = m => PATHS.mountains + slugOf(m) + '/';
 const STATES = { CO: 'Colorado' };
 const PASS_NAMES = { ikon: 'Ikon', epic: 'Epic' };
@@ -35,6 +35,10 @@ function metaOf(view, m, all, name) {
       title: `${all.length} Colorado ski mountains and their weather | ${name}`,
       description: `Pick from ${all.length} Colorado ski mountains to see how tomorrow will feel at the summit, mid-mountain and village, with wind, snow and what to wear.`,
     },
+    webcams: {
+      title: `Colorado ski resort webcams | ${name}`,
+      description: `Links to the official webcams at ${all.filter(m => m.cams).length} Colorado ski mountains, plus Colorado’s road cameras, so you can see the snow, the crowds and I-70 before you drive.`,
+    },
     how: {
       title: `How our ski forecast works, and how accurate it is | ${name}`,
       description:
@@ -42,6 +46,19 @@ function metaOf(view, m, all, name) {
     },
   }[view];
 }
+
+/* One line per mountain. The link goes to the resort's own camera page, in a new tab. */
+const camsHtml = all => {
+  const row = (name, address, note) =>
+    `<li><a href="${address}" target="_blank" rel="noopener"><b>${safe(name)}</b><span>${note} <span aria-hidden="true">↗</span></span></a></li>`;
+  const none = all.filter(m => !m.cams).map(m => safe(m.name));
+  return `<ul class="cams">${row('Roads and I-70', 'https://www.cotrip.org/', 'State road cameras')}${all
+    .filter(m => m.cams)
+    .map(m => row(m.name, m.cams, 'Open webcams'))
+    .join(
+      '',
+    )}</ul>${none.length ? `<p class="soft fine pad">We didn’t find a camera page for ${listed(none)}.</p>` : ''}`;
+};
 
 const milesApart = (a, b) => {
   const x = (b.lon - a.lon) * 69.17 * Math.cos((a.lat * Math.PI) / 180);

@@ -37,6 +37,7 @@ const toMountain = (r, id) => ({
   summit: r.summit || null,
   feed: !!r.feed, // true if we may read the resort's own report
   drive: r.drive || {},
+  cams: r.webcams || null, // the resort's own camera page
 }); // minutes from each city. See tools/drive_times.py.
 
 /* ---------- Choices, remembered in this browser only ---------- */
@@ -400,17 +401,19 @@ const tooFar = m => {
   return t ? 0.05 * Math.min(t, DAY_TRIP) + 0.2 * Math.max(0, t - DAY_TRIP) : 0;
 };
 const best = a => rank(a, (m, d) => score(m, d) - tooFar(m));
-const bestAnywhere = a => rank(a, score).filter(m => m.recent && skiDay(m, day)); // conditions only
-const eligible = a => best(a).filter(m => m.recent && skiDay(m, day));
+// "Which pass" also decides what can be the pick. No use sending an Epic skier to Copper.
+const onPass = m => S.pass === 'all' || m.pass.includes(S.pass);
+/* A hill with 600 feet of skiing can have the mildest summit in Colorado and still not be
+   worth the trip for most people. So small hills are listed and ranked, but never the pick. */
+const SMALL_HILL = 1000;
+const canWin = m => onPass(m) && !!m.recent && m.top - m.base >= SMALL_HILL;
+const eligible = a => best(a.filter(canWin)).filter(m => skiDay(m, day));
+const bestAnywhere = a => rank(a.filter(canWin), score).filter(m => skiDay(m, day)); // conditions only
 
-/* Why the pick beat the runner-up: the one or two parts of the score that put it furthest
-   ahead, with both numbers unless it should be short. It reads the real score, so it can't drift from the ranking. */
-function whyPick(short) {
-  const [a, b] = eligible(M);
-  if (!b) return '';
-  const da = skiDay(a, day),
-    db = skiDay(b, day),
-    pa = { ...parts(a, da), drive: -tooFar(a) },
+/* The one or two parts of the score that put one choice furthest ahead of another, with both
+   numbers. It reads the real score, so a reason can't drift from the ranking. */
+function edges(a, da, b, db) {
+  const pa = { ...parts(a, da), drive: -tooFar(a) },
     pb = { ...parts(b, db), drive: -tooFar(b) };
   const inches = d => Math.round(d.fresh + d.falling) + '"';
   const say = {
@@ -421,15 +424,57 @@ function whyPick(short) {
     drive: ['a shorter drive', lasts(a.drive[S.from] || 0), lasts(b.drive[S.from] || 0)],
   };
   // Skip anything too small to matter, unknown, or that looks the same once rounded.
-  const won = Object.keys(say)
+  return Object.keys(say)
     .filter(k => pa[k] - pb[k] >= 1 && say[k][1] && say[k][2] && !say[k][2].startsWith(say[k][1]))
     .sort((x, y) => pa[y] - pb[y] - (pa[x] - pb[x]))
-    .slice(0, 2);
-  if (short && won.length) return `Beats ${b.name}: ${won.map(k => say[k][0].replace(/^a /, '')).join(', ')}.`;
-  return won.length
-    ? `Beats ${b.name} with ${won.map(k => `${say[k][0]} (${say[k][1]} vs ${say[k][2]})`).join(' and ')}.`
-    : `Nearly tied with ${b.name}.`;
+    .slice(0, 2)
+    .map(k => say[k]);
 }
+const beats = (name, won) =>
+  won.length ? `Beats ${name}: ${won.map(w => w[0].replace(/^a /, '')).join(', ')}.` : `Nearly tied with ${name}.`;
+/* Why the pick beat the runner-up. */
+function whyPick(short) {
+  const [a, b] = eligible(M);
+  if (!b) return '';
+  const won = edges(a, skiDay(a, day), b, skiDay(b, day));
+  return short || !won.length
+    ? beats(b.name, won)
+    : `Beats ${b.name} with ${won.map(w => `${w[0]} (${w[1]} vs ${w[2]})`).join(' and ')}.`;
+}
+
+/* ---------- Best day this week ----------
+   The same score, worked out for tomorrow and the 5 days after it. Today is left out because
+   it may be half over. Forecasts get shakier with every day, so a later day has to be clearly
+   better: each extra day costs as much as a third of an inch of snow. That is our judgment. */
+const EACH_DAY = 1;
+function week(m) {
+  const out = [];
+  for (let n = 1; n < 7; n++) {
+    let d = skiDay(m, n);
+    if (!d) continue;
+    // With no snow reading, only count what is forecast. The filler used for ranking
+    // mountains against each other would look like real snow here.
+    if (!m.recent) d = { ...d, fresh: d.coming };
+    out.push({ m, n, d, points: score(m, d) - EACH_DAY * (n - 1) });
+  }
+  return out.sort((a, b) => b.points - a.points);
+}
+// The best day at one mountain, and the next best to compare it with.
+const bestDay = m => {
+  const [top, next] = week(m);
+  return top ? { ...top, next } : null;
+};
+// The best day and place together, with the drive counted, like the daily pick.
+const bestOfWeek = () =>
+  M.filter(canWin)
+    .map(bestDay)
+    .filter(Boolean)
+    .sort((a, b) => b.points - tooFar(b.m) - (a.points - tooFar(a.m)))[0] || null;
+/* The snow and wind that day, in a few words. */
+const dayFacts = d => {
+  const n = Math.round(d.fresh + d.falling);
+  return (n >= 1 ? `About ${n}" of new snow` : 'Little new snow') + ', ' + windText(d).replace(' up top', '') + '.';
+};
 
 /* A village that feels colder than the summit looks like a mistake, so say why. There are two
    causes: the air itself is colder down there, or only the wind is stronger. Never guess. */
@@ -512,7 +557,8 @@ let waiting = [],
   timer = 0,
   trouble = '',
   snowDone = false;
-// Requests are gathered for a moment and sent together, 20 mountains at a time.
+// Requests are gathered for a moment and sent together, 30 mountains at a time.
+// All of Colorado fits in one request, so the pick never changes halfway through loading.
 function want(m) {
   if (asked.has(m.id)) return;
   asked.add(m.id);
@@ -522,7 +568,7 @@ function want(m) {
 }
 async function send() {
   while (waiting.length) {
-    const group = waiting.splice(0, 20);
+    const group = waiting.splice(0, 30);
     // The ranking needs snow, so wait for it a little. If the snow stations are
     // slow, show the weather anyway and redraw when they answer.
     const snow = snowpack(group);

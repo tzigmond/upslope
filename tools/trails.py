@@ -16,8 +16,9 @@ from pathlib import Path
 ROOT = Path(__file__).parent.parent
 OUT = ROOT / "data" / "trails"
 # Different names for the same place: ours, then OpenStreetMap's.
-OUTLINES = {"Winter Park": "Winter Park Resort", "Steamboat": "Steamboat Ski Resort", "Snowmass": "Aspen Snowmass"}
+OUTLINES = {"Winter Park": "Winter Park Resort", "Steamboat": "Steamboat Ski Resort", "Snowmass": "Aspen Snowmass", "Loveland": "Loveland Basin", "Sugarbush": "Sugarbush Resort"}
 LEVELS = {"novice": 0, "easy": 0, "intermediate": 1, "advanced": 2, "expert": 3, "extreme": 3}
+EVERYONE = json.loads((ROOT / "data" / "all_us_mountains.json").read_text(encoding="utf-8"))
 NOT_LIFTS = {"station", "pylon", "goods", "zip_line", "abandoned", "disused", "construction", "proposed"}
 
 
@@ -71,14 +72,21 @@ def pick(m, ways):
     name = OUTLINES.get(m["name"], m["name"])
     rings = [points(w) for w in ways if w["tags"].get("landuse") == "winter_sports" and w["tags"].get("name") == name]
     if not rings:
-        raise SystemExit(f"{m['name']}: no outline called {name}. Add its name to OUTLINES.")
+        # Other names for the same place: take the outline our own point sits in.
+        rings = [points(w) for w in ways if w["tags"].get("landuse") == "winter_sports" and inside((m["lon"], m["lat"]), points(w))]
+    # Some ski areas have no outline. Then a run goes to the nearest ski area, within 3 miles.
+    k = math.cos(math.radians(m["lat"]))
+    km = lambda p, o: math.hypot((p[0] - o["lon"]) * k, p[1] - o["lat"]) * 111
+    rivals = [o for o in EVERYONE if o["name"] != m["name"] and km((m["lon"], m["lat"]), o) < 15]
+    nearest = lambda p: km(p, m) < 5 and all(km(p, m) <= km(p, o) for o in rivals)
+    ours = (lambda p: any(inside(p, r) for r in rings)) if rings else nearest
     lifts, runs = [], []
     for w in ways:
         t, line = w["tags"], points(w)
         area = line[0] == line[-1]
         # The middle of a line is a point on it. The middle of a patch is its average.
         middle = [sum(c) / len(line) for c in zip(*line)] if area else line[len(line) // 2]
-        if not any(inside(middle, r) for r in rings):
+        if not ours(middle):
             continue
         if t.get("aerialway") and t["aerialway"] not in NOT_LIFTS and not area:
             lifts.append([t.get("name", ""), simpler(line)])
@@ -91,9 +99,16 @@ if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     todo = [m for m in json.loads((ROOT / "mountains.json").read_text(encoding="utf-8")) if "--all" in sys.argv or not (OUT / (slug(m) + ".json")).exists()]
     if todo:
-        ways = ask(todo)
-        for m in todo:
+        missed = []
+        for i, m in enumerate(todo):
+            if i % 10 == 0:             # ten at a time, so no single question is too big
+                ways = ask(todo[i:i + 10])
             got = pick(m, ways)
+            if not got or not got["runs"]:
+                missed.append(m["name"])
+                continue
             path = OUT / (slug(m) + ".json")
             path.write_text(json.dumps(got, separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
             print(f"{m['name']:16} {len(got['lifts']):3} lifts, {len(got['runs']):3} runs, {sum(not r[0] for r in got['runs']):2} without a name, {path.stat().st_size / 1000:.0f} KB")
+        if missed:
+            print("No outline or no runs on OpenStreetMap for:", ", ".join(missed), "\nIf the outline has another name, add it to OUTLINES.")

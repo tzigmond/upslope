@@ -4,7 +4,7 @@ What tomorrow will really feel like on the mountain, and what to wear for it.
 
 **Live site: https://tzigmond.github.io/upslope/**
 
-Upslope shows how cold it will feel at the village, mid-mountain and summit, hour by hour, for the 9 Colorado Ikon mountains. It also ranks them by conditions, suggests what to wear, and shows each mountain in 3D.
+Upslope shows how cold it will feel at the village, mid-mountain and summit, hour by hour, for 24 Colorado ski mountains. It also ranks them by conditions, suggests what to wear, and shows each mountain in 3D.
 
 ## Where it stands
 Tomorrow's temperatures are corrected by a machine learning model trained on forecasts and real readings from 40 mountain stations. On winter 2025-26, which it had never seen, it cut the average miss from 2.8 to 2.5°F at new stations. The normal forecast is always shown beside it. A GitHub Action updates the correction, the live score, and lift and run status. Progress is in [PLAN.md](PLAN.md).

@@ -13,8 +13,8 @@ const box = vm.createContext({ localStorage: {}, setTimeout, clearTimeout, URL }
 vm.runInContext(read('weather.js') + read('pages/text.js'), box);
 box.list = JSON.parse(read('mountains.json'));
 const all = vm.runInContext('M = list.map(toMountain)', box);
-const { slugOf, pathOf, metaOf, aboutHtml, homeAbout, PATHS, safe, feet, STATES } = vm.runInContext(
-  '({ slugOf, pathOf, metaOf, aboutHtml, homeAbout, PATHS, safe, feet, STATES })',
+const { slugOf, pathOf, metaOf, aboutHtml, homeAbout, camsHtml, PATHS, safe, feet, STATES } = vm.runInContext(
+  '({ slugOf, pathOf, metaOf, aboutHtml, homeAbout, camsHtml, PATHS, safe, feet, STATES })',
   box,
 );
 
@@ -49,7 +49,8 @@ function facts(view, m, address, meta) {
       address: { '@type': 'PostalAddress', addressRegion: m.st, addressCountry: 'US' },
       geo: { '@type': 'GeoCoordinates', latitude: m.lat, longitude: m.lon },
     };
-  } else trail.push(step(2, { map: 'Map', mountains: 'Mountains', how: 'How it works' }[view], address));
+  } else
+    trail.push(step(2, { map: 'Map', mountains: 'Mountains', webcams: 'Webcams', how: 'How it works' }[view], address));
   page.breadcrumb = { '@type': 'BreadcrumbList', itemListElement: trail };
   return [site, page];
 }
@@ -80,6 +81,7 @@ function build(view, m) {
       home: `<h1 class="hello">Tomorrow at ${all.length} Colorado ski mountains</h1><p class="soft">Getting the forecast…</p>`,
       map: `<h1 class="hello">Colorado ski weather map</h1><p class="soft">Getting the forecast…</p>`,
       mountains: '<h1>Mountains</h1><p>Pick one to see how it will feel, hour by hour.</p>',
+      webcams: '<h1>Webcams</h1><p>See the mountain right now. Each link opens the resort’s own cameras.</p>',
       how: '',
       mountain:
         m &&
@@ -88,7 +90,9 @@ function build(view, m) {
     list:
       view === 'home' || view === 'mountains' || view === 'map'
         ? `<ul class="plain">${aToZ.map(link).join('')}</ul>`
-        : '',
+        : view === 'webcams'
+          ? camsHtml(aToZ)
+          : '',
     how: view === 'how' ? read('tools/how.html').trim() : '',
     about: view === 'home' ? homeAbout(all, SHORT) : m ? aboutHtml(m, all) : '',
   };
@@ -108,7 +112,7 @@ function build(view, m) {
 }
 
 export const files = [
-  ...['map', 'mountains', 'how'].map(v => build(v)),
+  ...['map', 'mountains', 'webcams', 'how'].map(v => build(v)),
   ...all.map(m => build('mountain', m)),
   build('home'),
   // Google finds this through Search Console. A robots.txt in this folder would be ignored.

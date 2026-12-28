@@ -430,6 +430,7 @@ header {
   padding: 18px;
 }
 [data-view='mountains'] #stage,
+[data-view='webcams'] #stage,
 [data-view='how'] #stage,
 [data-view='home'] #stage.failed #map-box {
   display: none;
@@ -667,10 +668,14 @@ header {
   #menu a {
     font-size: 13px;
   }
+  /* Five links don't fit a phone, so this one moves to the bottom of every page. */
+  #menu [data-to='how'] {
+    display: none;
+  }
   #days {
     gap: 14px;
   }
-  [data-view='mountains'] #lead h1 {
+  :is([data-view='mountains'], [data-view='webcams']) #lead h1 {
     margin-bottom: 12px;
   }
   [data-view='home'] :is(#map-box, #pins) {
@@ -1088,7 +1093,7 @@ footer {
   [data-view='mountains'] #lead {
     padding-top: 26px;
   }
-  [data-view='mountains'] #lead h1 {
+  :is([data-view='mountains'], [data-view='webcams']) #lead h1 {
     font-size: 48px;
   }
   .block {
@@ -1458,4 +1463,70 @@ body:has(#trail-card):not(.trails-full) #trail-open {
 }
 .trails-full .maplibregl-ctrl-top-right {
   top: 126px;
+}
+/* Several mountains sharing one pin. Tap it to zoom in. */
+.pin.group b {
+  background: var(--ink);
+}
+#map-all {
+  position: absolute;
+  z-index: 3;
+  left: 14px;
+  top: 14px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 99px;
+  background: var(--ink);
+  color: var(--night);
+  font-weight: 700;
+}
+@media (min-width: 800px) {
+  [data-view='home'] #tools .row {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+/* Best day this week, and the list of webcams */
+.big-day :is(a, button) {
+  min-height: 44px;
+  line-height: 44px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--glow);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+.cams {
+  list-style: none;
+  margin: 0;
+  padding: 6px 18px;
+  max-width: 640px;
+}
+.cams a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+.cams a > span {
+  color: var(--soft);
+  font-size: 15px;
+}
+.how-link {
+  display: block;
+  min-height: 44px;
+  line-height: 44px;
+  font-size: 15px;
+}
+@media (min-width: 800px) {
+  .cams {
+    padding: 6px 32px;
+  }
 }

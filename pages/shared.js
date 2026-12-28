@@ -24,7 +24,6 @@ document.querySelector('.brand').ariaLabel = NAMES.short + ', home';
 let view = 'home'; // home, map, mountains, how, or mountain
 let open = null; // the mountain being looked at, on its own page
 let pick = null; // the headline mountain, or null if none can be recommended
-const PAGES = ['map', 'mountains', 'how'];
 const phoneSize = () => innerWidth < 800;
 
 // Colors for a "feels like" number, from violet for brutal to orange for mild.
@@ -79,6 +78,7 @@ function item(m) {
     snow = snowText(m, d);
   if (d.gust >= 20 && d.gust < LIFT_WIND) snow.push(windText(d));
   if (snowDone && !m.recent) snow.push('ranked without snow data');
+  if (m.top - m.base < SMALL_HILL) snow.push('a small hill, so never the pick');
   info.append(
     el('p', {}, wear(d).short),
     ...risk.map(r => el('small', { className: 'warn' }, '⚠ ' + r.short)),
@@ -222,6 +222,26 @@ const corrected = d =>
         `Corrected by our model. Normal forecast: summit ${degU(d.am.top.f0)}, middle ${degU(d.am.mid.f0)}, village ${degU(d.am.base.f0)}.`,
       )
     : '';
+/* "Saturday at Winter Park": the best day and place this week. The link opens that
+   mountain already set to that day. */
+const goOn = (m, n, words) =>
+  el('a', { href: pathOf(m), onclick: () => ((day = n), (sharedDate = null)) }, words || dayName(n, true));
+const farOff = n =>
+  n >= 4 ? el('p', { className: 'soft' }, `That is ${n} days away, so check again closer to it.`) : '';
+const againstDay = ({ m, d, next }) =>
+  next ? beats(dayName(next.n, true).replace('Tom', 'tom'), edges(m, d, m, next.d)) : '';
+function weekBox() {
+  const w = snowDone && bestOfWeek();
+  if (!w) return '';
+  return el(
+    'section',
+    { className: 'block week' },
+    el('h2', {}, 'Best day this week'),
+    el('p', { className: 'big-day' }, goOn(w.m, w.n, `${dayName(w.n, true)} at ${w.m.name}`)),
+    el('p', {}, dayFacts(w.d) + ' ' + againstDay(w)),
+    farOff(w.n),
+  );
+}
 const retry = () =>
   el('button', {
     className: 'again',

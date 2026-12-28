@@ -88,5 +88,155 @@
    50.1,
    84.4
   ]
+ },
+ "beaver-creek-co": {
+  "summit": [
+   50,
+   43.5
+  ],
+  "village": [
+   49.9,
+   84.3
+  ]
+ },
+ "breckenridge-co": {
+  "summit": [
+   50,
+   36.8
+  ],
+  "village": [
+   50,
+   81.6
+  ]
+ },
+ "crested-butte-co": {
+  "summit": [
+   50,
+   38
+  ],
+  "village": [
+   50.1,
+   91.3
+  ]
+ },
+ "echo-mountain-co": {
+  "summit": [
+   50,
+   54
+  ],
+  "village": [
+   50,
+   65.8
+  ]
+ },
+ "granby-ranch-co": {
+  "summit": [
+   50,
+   48.6
+  ],
+  "village": [
+   50,
+   70.9
+  ]
+ },
+ "keystone-co": {
+  "summit": [
+   50,
+   43.8
+  ],
+  "village": [
+   49.9,
+   86.3
+  ]
+ },
+ "loveland-co": {
+  "summit": [
+   50,
+   40.3
+  ],
+  "village": [
+   50,
+   85.9
+  ]
+ },
+ "monarch-mountain-co": {
+  "summit": [
+   50.1,
+   44.8
+  ],
+  "village": [
+   49.9,
+   81.2
+  ]
+ },
+ "powderhorn-co": {
+  "summit": [
+   49.9,
+   40.5
+  ],
+  "village": [
+   50.1,
+   82.6
+  ]
+ },
+ "purgatory-co": {
+  "summit": [
+   50,
+   44.9
+  ],
+  "village": [
+   50,
+   86.1
+  ]
+ },
+ "ski-cooper-co": {
+  "summit": [
+   50,
+   45.8
+  ],
+  "village": [
+   49.9,
+   77.4
+  ]
+ },
+ "sunlight-mountain-co": {
+  "summit": [
+   50,
+   40.9
+  ],
+  "village": [
+   50,
+   79.2
+  ]
+ },
+ "telluride-co": {
+  "summit": [
+   50,
+   41.8
+  ],
+  "village": [
+   50,
+   92.5
+  ]
+ },
+ "vail-co": {
+  "summit": [
+   50,
+   46.3
+  ],
+  "village": [
+   49.9,
+   84.5
+  ]
+ },
+ "wolf-creek-co": {
+  "summit": [
+   50,
+   41.7
+  ],
+  "village": [
+   50,
+   80.5
+  ]
  }
 }

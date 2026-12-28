@@ -55,7 +55,7 @@ test('every page and every mountain has its own address, title and heading', asy
   for (const path of paths) {
     await page.go(site.url + path);
     await page.until(
-      `location.pathname === '/${path}' && typeof M !== 'undefined' && M.length && !!document.querySelector('.now, .tile, #how-page h1, .plot svg')`,
+      `location.pathname === '/${path}' && typeof M !== 'undefined' && M.length && !!document.querySelector('.now, .tile, .cams, #how-page h1, .plot svg')`,
       8000,
     );
     seen.push(
@@ -93,7 +93,7 @@ test('tapping a mountain shows the rest, and favorites move up and survive a rel
   assert.equal(await page.eval("document.querySelectorAll('.all .rest:not([hidden])').length"), 0);
   await page.eval("[...document.querySelectorAll('.all .more')].at(-1).click()");
   const rest = await page.eval("document.querySelector('.all .rest:not([hidden])').innerText");
-  assert.match(rest, /Gusts up top[\s\S]*Snowpack[\s\S]*Open Winter Park/);
+  assert.match(rest, /Gusts up top[\s\S]*Snowpack[\s\S]*Open Wolf Creek/);
   await page.eval("document.querySelector('.all .rest:not([hidden]) .star').click()");
   assert.equal((await page.eval(names))[0], before.at(-1));
   await page.go(site.url + '?again');
@@ -118,6 +118,27 @@ test('if the weather service fails, people get a message and a way to try again'
   });
   assert.match(await page.eval("document.querySelector('#lead').innerText"), /didn’t load/);
   assert.equal(await page.eval("!!document.querySelector('.again')"), true);
+});
+
+test('the webcams page links to every camera in a new tab, and a pass narrows the list', async () => {
+  const home = await visit(),
+    page = await visit();
+  await page.eval("document.querySelector('#menu [data-to=webcams]').click()");
+  const [links, cams, safe] = await page.eval(
+    "[document.querySelectorAll('.cams a').length, M.filter(m => m.cams).length, [...document.querySelectorAll('.cams a')].every(a => a.target === '_blank' && a.href.startsWith('https:'))]",
+  );
+  assert.equal(links, cams + 1); // and the state's road cameras
+  assert.ok(safe);
+  assert.match(await home.eval("document.querySelector('.week').innerText"), /Best day this week[\s\S]+ at /);
+  await home.eval("document.querySelector('#passes [data-p=epic]').click()");
+  assert.equal(
+    await home.eval(
+      '[pick, ...M.filter(m => document.querySelector(`tr[data-id="${m.id}"]`))].every(m => m.pass.includes(\'epic\'))',
+    ),
+    true,
+  );
+  await home.eval('localStorage.clear()');
+  noErrors();
 });
 
 test('the packing list saves ticks and own items, and a friend gets the same list', async () => {

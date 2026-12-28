@@ -12,11 +12,10 @@ const keys = () =>
 function drawMap() {
   const words = $('find').value.trim().toLowerCase(),
     named = m => !words || m.name.toLowerCase().includes(words);
-  const passOk = m => S.pass === 'all' || (S.pass === 'both' ? m.pass.length : m.pass.includes(S.pass));
-  const favs = best(M.filter(m => S.fav.includes(keyOf(m)) && named(m)));
+  const favs = best(M.filter(m => S.fav.includes(keyOf(m)) && named(m) && onPass(m)));
   // A search looks at every state, so you never miss one because of the filter.
   let rest = M.filter(
-    m => !favs.includes(m) && named(m) && passOk(m) && (words || S.state === 'US' || m.st === S.state),
+    m => !favs.includes(m) && named(m) && onPass(m) && (words || S.state === 'US' || m.st === S.state),
   );
   const small = rest.length <= 45;
   if (small) rest = best(rest);

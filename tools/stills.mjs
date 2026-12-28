@@ -1,5 +1,6 @@
 /* Takes the still pictures of each mountain's 3D view, using our own map.
-   Run after adding a mountain:  node tools/stills.mjs [part of a mountain's name]
+   Run after adding a mountain:  node tools/stills.mjs        only mountains with no picture yet
+   To take one again:            node tools/stills.mjs part-of-its-name
    Makes img/<mountain>.webp (wide), img/<mountain>-tall.webp (phones), and
    img/spots.json, which says where the summit and village sit in the wide one,
    so the page can put today's numbers on top. Needs Chrome. */
@@ -13,11 +14,11 @@ const all = JSON.parse(readFileSync('mountains.json', 'utf8'))
     name: m.name,
     id: (m.name + ' ' + (m.st || m.state || 'CO')).toLowerCase().replace(/[^a-z0-9]+/g, '-'),
   }))
-  .filter(m => m.name.toLowerCase().includes(only));
+  .filter(m => (only ? m.name.toLowerCase().includes(only) : !existsSync(`img/${m.id}.webp`)));
 const spots = existsSync('img/spots.json') ? JSON.parse(readFileSync('img/spots.json', 'utf8')) : {};
 // Only the map: no words, no labels, no credits (the page writes the credits itself).
 const BARE =
-  'header,#days,#lead,#panel,#pins,#still,#credit,.maplibregl-control-container{display:none!important}#app{display:block!important}#stage{position:fixed!important;inset:0;height:100vh!important}#stage::before,#stage::after{display:none!important}';
+  'header,#dayrow,#lead,#panel,#pins,#still,#credit,.maplibregl-control-container{display:none!important}#app{display:block!important}#stage{position:fixed!important;inset:0;height:100vh!important}#stage::before,#stage::after{display:none!important}';
 // The tall one leaves its top half empty, because the headline goes there.
 const SHAPES = [
   { end: '', w: 1200, h: 675, scale: 1.25, top: 130 },
@@ -29,6 +30,9 @@ try {
     SHAPES.map(async s => {
       const b = await browser(),
         p = await b.page(s.w, s.h, s.scale);
+      // Scenery only. Without this the colored runs and the trail map button end up in the picture.
+      await p.cmd('Network.enable');
+      await p.cmd('Network.setBlockedURLs', { urls: ['*data/trails/*'] });
       for (const m of all) {
         await p.go(`${site.url}mountains/${m.id}/`);
         if ((await p.until("document.querySelector('#stage.ready')", 30000)) < 0) {

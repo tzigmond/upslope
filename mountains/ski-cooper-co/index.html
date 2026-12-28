@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- THE SITE'S NAMES. Change them here and nowhere else in the code.
+     application-name is the everyday name, for the logo and the text on the page.
+     og:site_name is the official name, for titles, the footer, search and link previews.
+     They are written out here because search engines and link previews do not run our code.
+     tools/build_pages.mjs and pages/shared.js fill in every other place. -->
+<meta name="application-name" content="Upslope">
+<meta property="og:site_name" content="Upslope Snow">
+<!-- The site's full address. If it ever moves, change it here and run "npm run build". -->
+<meta name="site-address" content="https://tzigmond.github.io/upslope/">
+<!-- Everything between "build" marks is written by tools/build_pages.mjs. Don't edit it here:
+     change pages/text.js or tools/how.html, then run "npm run build". -->
+<!-- build:head -->
+<base href="../../">
+<title>Ski Cooper weather tomorrow: summit and village | Upslope Snow</title>
+<meta name="description" content="How cold Ski Cooper, Colorado will feel tomorrow at the summit (11,745 ft), mid-mountain and village (10,584 ft), hour by hour, with wind, snow and what to wear.">
+<link rel="canonical" href="https://tzigmond.github.io/upslope/mountains/ski-cooper-co/">
+<meta property="og:title" content="Ski Cooper weather tomorrow: summit and village | Upslope Snow">
+<meta property="og:description" content="How cold Ski Cooper, Colorado will feel tomorrow at the summit (11,745 ft), mid-mountain and village (10,584 ft), hour by hour, with wind, snow and what to wear.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tzigmond.github.io/upslope/mountains/ski-cooper-co/">
+<meta property="og:image" content="https://tzigmond.github.io/upslope/img/preview/ski-cooper-co.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Ski Cooper at sunrise, drawn in 3D, with the words: What will tomorrow feel like up there?">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://tzigmond.github.io/upslope/#site","name":"Upslope Snow","alternateName":"Upslope","url":"https://tzigmond.github.io/upslope/"},{"@type":"WebPage","@id":"https://tzigmond.github.io/upslope/mountains/ski-cooper-co/","url":"https://tzigmond.github.io/upslope/mountains/ski-cooper-co/","name":"Ski Cooper weather tomorrow: summit and village | Upslope Snow","description":"How cold Ski Cooper, Colorado will feel tomorrow at the summit (11,745 ft), mid-mountain and village (10,584 ft), hour by hour, with wind, snow and what to wear.","inLanguage":"en-US","isPartOf":{"@id":"https://tzigmond.github.io/upslope/#site"},"about":{"@type":"SkiResort","name":"Ski Cooper","address":{"@type":"PostalAddress","addressRegion":"CO","addressCountry":"US"},"geo":{"@type":"GeoCoordinates","latitude":39.3544,"longitude":-106.2888}},"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://tzigmond.github.io/upslope/"},{"@type":"ListItem","position":2,"name":"Mountains","item":"https://tzigmond.github.io/upslope/mountains/"},{"@type":"ListItem","position":3,"name":"Ski Cooper","item":"https://tzigmond.github.io/upslope/mountains/ski-cooper-co/"}]}}]}</script>
+<!-- /build -->
+<meta name="theme-color" content="#131838">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
+<link rel="preload" href="mountains.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="mountain">
+<div id="app">
+  <header>
+    <!-- The logo. The symbol is written into the page so it appears with the first paint, with
+         no extra download. The name beside it stays real text, so it is still set in one place. -->
+    <a class="brand" href="./"><svg viewBox="11 29 234 196" aria-hidden="true"><defs><linearGradient id="dawn" gradientUnits="userSpaceOnUse" x1="0" y1="224" x2="0" y2="30"><stop offset="0" stop-color="#f0954a"/><stop offset=".5" stop-color="#f9b9a6"/><stop offset="1" stop-color="#9dbdff"/></linearGradient></defs><path fill="url(#dawn)" d="M17.29 203.6C68.29 172.6 118.13 101.14 150.13 36.14C152.03 32.28 156.01 29.88 160.31 30C164.61 30.12 168.44 32.74 170.13 36.7L243.13 208.7C244.57 212.1 244.21 215.99 242.17 219.07C240.14 222.15 236.69 224 233 224H147.01L163.99 213.75C176.61 206.29 185.23 192.85 186.85 178.69C188.47 164.53 183.1 149.98 173.08 140.43L161.31 129.39C156.15 124.66 152.79 117.81 152.28 110.56C151.78 103.31 154.15 95.75 158.96 89.93L170.07 76.7C172.11 74.46 171.95 70.98 169.7 68.93C167.46 66.89 163.98 67.05 161.93 69.3L149.8 81.6C142.36 89.24 137.88 99.9 137.73 110.84C137.58 121.78 141.78 132.88 149.38 141.12L160.24 153.07C165.74 159.29 167.97 167.96 166.4 175.71C164.82 183.45 159.51 190.1 152.74 193.32L91.37 224H23C18.07 224 13.74 220.72 12.41 215.97C11.08 211.22 13.07 206.16 17.29 203.6Z"/></svg><span data-name="short">Upslope</span></a>
+    <nav id="menu" aria-label="Main">
+      <a href="./" data-to="home">Home</a><a href="map/" data-to="map">Map</a><a href="mountains/" data-to="mountains">Mountains</a><a href="webcams/" data-to="webcams">Webcams</a><a href="how-it-works/" data-to="how">How it works</a>
+    </nav>
+    <!-- "Sign in" will go here, at the right end. -->
+  </header>
+  <!-- This row stays at the top while scrolling. The switch has its own space at the right
+       end, so it can never cover the page or be cut off. One button, so any tap switches. -->
+  <div id="dayrow"><nav id="days" aria-label="Day"></nav><button id="units"><span data-u="F">°F</span><span data-u="C">°C</span></button></div>
+  <section id="lead" aria-live="polite"><!-- build:lead -->
+<a class="back" href="mountains/">All mountains</a><div class="name"><h1>Ski Cooper</h1></div><p class="soft">Getting the forecast…</p>
+<!-- /build --></section>
+  <section id="stage" aria-label="Map"><img id="still" alt="" hidden><div id="map-box"></div><div id="pins"></div><p id="credit"></p></section>
+  <main id="panel">
+    <div id="tools" hidden>
+      <div id="passes" class="row" role="group" aria-label="Which pass you have" hidden></div>
+      <div class="row" id="search">
+        <input id="find" type="search" placeholder="Find a mountain" aria-label="Find a mountain" hidden>
+        <select id="state" aria-label="State" hidden></select>
+      </div>
+    </div>
+    <div id="list"><!-- build:list -->
+
+<!-- /build --></div>
+    <article id="how-page"><!-- build:how -->
+
+<!-- /build --></article>
+    <section id="about"><!-- build:about -->
+<h2>About Ski Cooper</h2>
+<p>Ski Cooper is a ski mountain in Colorado. The village sits at 10,584 ft and the summit at 11,745 ft, a rise of 1,161 ft.</p>
+<p>Air usually cools about 3 to 5°F for every 1,000 ft you climb. Here that makes the summit roughly 3 to 6°F colder than the village before any wind. On calm, clear mornings it can flip, because cold air sinks into the valley.</p>
+<p>New snow here is an estimate from government snow stations nearby: Fremont Pass (5.2 miles).</p>
+<p>The drive on dry roads with no traffic: 1 hr from Silverthorne, 1.5 hrs from Glenwood Springs, 2.5 hrs from Denver, 2.5 hrs from Boulder, 3 hrs from Colorado Springs, 3 hrs from Grand Junction and 3.5 hrs from Fort Collins.</p>
+<p>Close by: <a href="mountains/copper-mountain-co/">Copper Mountain</a> (11 miles), <a href="mountains/breckenridge-co/">Breckenridge</a> (14 miles) and <a href="mountains/vail-co/">Vail</a> (17 miles), measured in a straight line.</p>
+<!-- /build --></section>
+    <footer><a class="how-link" href="how-it-works/">How it works, and how accurate it is</a>Weather from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Snow from USDA NRCS SNOTEL stations and Copper Mountain's snow report. Lift and run status from Copper Mountain. Mountains from <a href="https://openskimap.org/">OpenSkiMap</a>. Map from <a href="https://openfreemap.org/">OpenFreeMap</a>, © OpenMapTiles, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Terrain from <a href="https://mapterhorn.com/attribution">Mapterhorn</a>. Forecasts can be wrong, and exposed ridges are often windier than shown.<br><br><span data-name="full">Upslope Snow</span>. Not affiliated with Upslope Brewing Company, Ikon, Epic or any ski resort.</footer>
+  </main>
+</div>
+<noscript><p class="note">The live numbers need JavaScript. Everything else on this page is above.</p></noscript>
+<!-- Order matters: the forecast and list first. app.js adds the map afterwards. -->
+<script src="weather.js"></script>
+<script src="map-config.js"></script>
+<script src="pages/text.js"></script>
+<script src="pages/shared.js"></script>
+<script src="pages/home.js"></script>
+<script src="pages/mountains.js"></script>
+<script src="pages/webcams.js"></script>
+<script src="pages/map-list.js"></script>
+<script src="pages/pack.js"></script>
+<script src="pages/mountain.js"></script>
+<script src="pages/how.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -10,6 +10,14 @@ const SHORT = {
   'Copper Mountain': 'Copper',
   'Aspen Mountain': 'Aspen Mtn',
   'Aspen Highlands': 'Highlands',
+  'Monarch Mountain': 'Monarch',
+  'Sunlight Mountain': 'Sunlight',
+  'Echo Mountain': 'Echo',
+  'Granby Ranch': 'Granby',
+  'Ski Cooper': 'Cooper',
+  'Crested Butte': 'Crested B.',
+  Breckenridge: 'Breck',
+  'Beaver Creek': 'Beaver Cr.',
 };
 let map = null,
   mapLibrary = null;
@@ -166,6 +174,7 @@ async function startMap() {
   // A click, a tap or a resize can stop a flight halfway, which used to leave the
   // Copper page looking at another mountain. If a flight ends early, finish it.
   map.on('moveend', () => {
+    if (view === 'map') drawPins(); // zooming can split or join groups
     if (!flying) return;
     const to = flying;
     land();
@@ -199,6 +208,7 @@ function camera(move) {
   const m = subject();
   flownTo = m;
   land();
+  $('map-all')?.remove();
   map.resize();
   map.setPaintProperty('tint', 'color-relief-color', tint(m ? m.top * 0.3048 : 3700));
   map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }); // the last page's padding would add up
@@ -240,24 +250,51 @@ function camera(move) {
     } else map.jumpTo(to);
   } else {
     map.setTerrain(null); // flat again, which is lighter work for a phone
-    const lat = M.map(m => m.lat),
-      lon = M.map(m => m.lon);
-    map.fitBounds(
-      [
-        [Math.min(...lon), Math.min(...lat)],
-        [Math.max(...lon), Math.max(...lat)],
-      ],
-      {
-        bearing: 0,
-        pitch: 0,
-        maxZoom: 9,
-        padding: phone()
-          ? { top: 70, bottom: 46, left: 116, right: 60 }
-          : { top: 110, bottom: 120, left: 150, right: 170 },
-        duration: move && !calm() ? 1600 : 0,
-      },
-    );
+    map.fitBounds(boundsOf(M), {
+      bearing: 0,
+      pitch: 0,
+      maxZoom: 9,
+      padding: phone()
+        ? { top: 70, bottom: 46, left: 116, right: 60 }
+        : { top: 110, bottom: 120, left: 150, right: 170 },
+      duration: move && !calm() ? 1600 : 0,
+    });
   }
+}
+
+/* ---------- Crowded pins ----------
+   Eight mountains sit within 30 miles of Copper, so on the state map their pins would hide
+   each other. Mountains closer than this many pixels share one pin until someone zooms in. */
+const CROWDED = 48;
+const middleOf = group => ['lon', 'lat'].map(k => group.reduce((sum, m) => sum + m[k], 0) / group.length);
+function crowds(list) {
+  const groups = list.map(m => [m]);
+  for (;;) {
+    const at = groups.map(g => map.project(middleOf(g)));
+    let close = CROWDED,
+      pair = null;
+    at.forEach((a, i) =>
+      at.slice(0, i).forEach((b, j) => {
+        const far = Math.hypot(a.x - b.x, a.y - b.y);
+        if (far < close) [close, pair] = [far, [i, j]];
+      }),
+    );
+    if (!pair) return groups;
+    groups[pair[1]].push(...groups.splice(pair[0], 1)[0]); // i is always after j
+  }
+}
+const boundsOf = list => {
+  const lon = list.map(m => m.lon),
+    lat = list.map(m => m.lat);
+  return [
+    [Math.min(...lon), Math.min(...lat)],
+    [Math.max(...lon), Math.max(...lat)],
+  ];
+};
+function zoomTo(group) {
+  map.fitBounds(boundsOf(group), { padding: phone() ? 80 : 150, maxZoom: 11, duration: calm() ? 0 : 900 });
+  if (!$('map-all'))
+    $('stage').append(el('button', { id: 'map-all', textContent: 'Show all', onclick: () => camera(true) }));
 }
 
 /* ---------- Labels ----------
@@ -291,10 +328,20 @@ function drawPins() {
         );
         box.at.push([spot[1], spot[0]]);
       }
-  } else
-    for (const m of M) {
-      const d = ready(m);
-      if (!d) continue;
+  } else if (map)
+    for (const group of crowds(M.filter(m => onPass(m) && ready(m)))) {
+      if (group.length > 1) {
+        const f = group.map(m => ready(m).am.top.f),
+          range = `${deg(Math.min(...f))} to ${deg(Math.max(...f))}`,
+          g = el('button', { className: 'pin group', onclick: () => zoomTo(group) }, el('b', {}, range));
+        g.append(el('span', {}, `${group.length} mountains`));
+        g.setAttribute('aria-label', `${group.length} mountains, summits feel like ${range}. Zoom in to see each one`);
+        box.append(g);
+        box.at.push(middleOf(group));
+        continue;
+      }
+      const m = group[0],
+        d = ready(m);
       const b = el(
         'a',
         { className: 'pin', href: pathOf(m) },
@@ -318,7 +365,7 @@ function pins() {
   const W = box.clientWidth,
     H = box.clientHeight,
     tags = [...box.children].slice(1);
-  const P = tags.map((e, i) => {
+  let P = tags.map((e, i) => {
     const p = map.project(box.at[i]);
     return {
       e,
@@ -335,53 +382,40 @@ function pins() {
     // Seen from far away the two flags can cover each other. Lift the summit's.
     if (P.length === 2 && Math.abs(P[0].x - P[1].x) < P[0].w && P[1].y - P[0].y < P[0].h) P[0].y = P[1].y - P[0].h - 4;
   } else {
-    // Aspen's four mountains sit within 8 miles, so their pins would hide each
-    // other. Three or more that close get a tidy column beside them, with lines.
-    // Distance is judged in miles on the ground, so a small screen does not sweep
-    // in mountains that only look close.
-    const near = (a, b) => toKm(a.spot, b.spot).far < 12.5 && Math.hypot(a.ax - b.ax, a.ay - b.ay) < 70;
-    const crowd = P.find(p => P.filter(o => near(p, o)).length > 2);
-    const close = crowd ? P.filter(p => near(p, crowd)).sort((a, b) => a.ay - b.ay) : [];
-    const right = Math.min(...close.map(p => p.ax)) - 22,
-      tall = close.reduce((a, p) => a + p.h, 0);
-    let y = Math.min(close.reduce((a, p) => a + p.ay, 0) / close.length - tall / 2, H - 26 - tall);
-    for (const p of close) {
-      p.held = true;
-      p.x = Math.max(p.w / 2 + 6, right - p.w / 2);
-      p.y = y + p.h / 2;
-      y += p.h;
-    }
-    // Everyone else is pulled toward their spot and pushed off their neighbors,
+    // Zoomed in, mountains outside the picture would pile up along its edges.
+    P = P.filter(p => {
+      const on = p.ax >= 0 && p.ax <= W && p.ay >= 0 && p.ay <= H;
+      p.e.style.visibility = on ? '' : 'hidden';
+      return on;
+    });
+    // Each pin is pulled toward its spot and pushed off its neighbors,
     // over and over, until they settle.
     for (let k = 0; k < 120; k++) {
-      for (const p of P)
-        if (!p.held) {
-          p.x += (p.ax - p.x) * 0.03;
-          p.y += (p.ay - p.h / 2 - 12 - p.y) * 0.03;
-        }
+      for (const p of P) {
+        p.x += (p.ax - p.x) * 0.03;
+        p.y += (p.ay - p.h / 2 - 12 - p.y) * 0.03;
+      }
       for (let i = 0; i < P.length; i++)
         for (let j = i + 1; j < P.length; j++) {
           const a = P[i],
             b = P[j];
-          if (a.held && b.held) continue;
           const ox = (a.w + b.w) / 2 - Math.abs(a.x - b.x),
             oy = (a.h + b.h) / 2 - Math.abs(a.y - b.y);
           if (ox <= 0 || oy <= 0) continue;
           const up = oy <= ox,
-            push = (up ? (a.y <= b.y ? -oy : oy) : a.x <= b.x ? -ox : ox) / (a.held || b.held ? 1 : 2);
-          if (!a.held) a[up ? 'y' : 'x'] += push;
-          if (!b.held) b[up ? 'y' : 'x'] -= push;
+            push = (up ? (a.y <= b.y ? -oy : oy) : a.x <= b.x ? -ox : ox) / 2;
+          a[up ? 'y' : 'x'] += push;
+          b[up ? 'y' : 'x'] -= push;
         }
-      for (const p of P)
-        if (!p.held) {
-          p.x = Math.max(p.w / 2 + 6, Math.min(W - p.w / 2 - 6, p.x));
-          p.y = Math.max(p.h / 2 + 6, Math.min(H - p.h / 2 - 24, p.y));
-        }
+      for (const p of P) {
+        p.x = Math.max(p.w / 2 + 6, Math.min(W - p.w / 2 - 6, p.x));
+        p.y = Math.max(p.h / 2 + 6, Math.min(H - p.h / 2 - 24, p.y));
+      }
     }
   }
   for (const p of P) p.e.style.transform = `translate(${p.x - (p.w - 6) / 2}px,${p.y - (p.h - 5) / 2}px)`;
   box.firstChild.innerHTML = P.map(
     p =>
-      `<line x1="${p.held ? p.x + p.w / 2 - 3 : p.x}" y1="${p.y}" x2="${p.ax}" y2="${p.ay}"/><circle cx="${p.ax}" cy="${p.ay}" r="${subject() ? 5 : 3.5}"/>`,
+      `<line x1="${p.x}" y1="${p.y}" x2="${p.ax}" y2="${p.ay}"/><circle cx="${p.ax}" cy="${p.ay}" r="${subject() ? 5 : 3.5}"/>`,
   ).join('');
 }

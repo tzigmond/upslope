@@ -72,12 +72,12 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 
 ## 4. Put it on the site
 - [x] GitHub Action that runs the model and saves a small JSON file
-- [ ] Check that the action starts by itself on its schedule (as of December 27, 2026 it has only been started by hand)
+- [ ] Check that the action starts by itself on its schedule, now twice a day (as of December 27, 2026 it has only been started by hand)
 - [x] Show corrected and original forecasts, with a "give or take" range
 - [ ] Show 7 days ahead (the site shows today plus 6 now)
 - [x] Show how certain each height is (villages turned out less certain than summits)
 - [x] Base frostbite warnings on the colder forecast
-- [x] Score 2026-27 live with the locked model, shown on How it works. Counts only days after the lock, scored 2 days later
+- [x] Score 2026-27 live with the locked model, shown on How it works. Counts only days after the lock, scored the evening after
 
 ## Code quality
 - [x] Tests for the math and the rules, plus a browser check of every page (`npm test`)
@@ -110,7 +110,12 @@ Do not build these yet. The packing list comes first, after the design pass.
 - [x] 3D trail map: lifts and runs from OpenStreetMap on the 3D terrain, tap one for its name, difficulty and status. Copper shows open and closed. The other 8 say the status is not available. Names that don't match are in `data/trails/names-to-check.md`
 - [x] Packing list: basics plus what the mountain, day and weather call for. Check items off, add your own, share a link. Saved on the device only, no accounts or server
 - [ ] I-70 traffic: check whether Colorado's public road data is free to use and works without a server or secret key
-- [ ] Links to each resort's official webcams
+- [x] Webcams page: links to each resort's official cameras, plus the state's road cameras. Echo Mountain has none that we found
+- [x] Best day this week, on Home and on each mountain's page
+- [x] 15 more Colorado mountains, 24 in all, with an All, Ikon, Epic filter
+- [x] Private check of yesterday's forecast, on the live job's page on GitHub or with `python ml/live.py report`
+- [ ] Best hours to ski. Needs a real source for crowds or traffic first, so the reason is not a guess
+- [ ] Drive times to far mountains (Crested Butte, Telluride) look up to an hour too long. Check them against another source
 - [ ] The rest of the Ikon mountains, then Epic and the rest of the US. The other 41 are prepared on the local branch `ikon-mountains`; its `IKON.md` lists what to decide first
 
 ## Not doing for now

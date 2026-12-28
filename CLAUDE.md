@@ -14,9 +14,9 @@ A free website that tells skiers and snowboarders what tomorrow will really feel
 All three should be easy to see on a phone in a few seconds.
 
 ## Scope
-- **Now:** the 9 Colorado Ikon mountains: Arapahoe Basin, Copper, Eldora, Steamboat, Winter Park, Aspen Mountain, Aspen Highlands, Buttermilk, Snowmass.
-- **Next:** all Ikon mountains, then Epic and the rest of the US.
-- One mountain = one entry in `mountains.json`. Adding one should never need code changes. Afterwards run `python ml/live.py places` for the model, `tools/snow_stations.py` for its nearby snow stations, `tools/drive_times.py` for its drive times, `tools/map_points.py` for its 3D labels, `tools/trails.py` for its lifts and runs, `tools/stills.mjs` for its pictures, `tools/preview.mjs` for its link preview, and `npm run build` for its page.
+- **Now:** 24 Colorado mountains, on Ikon, Epic or neither. Left out: Silverton (experts only) and Cuchara, Hesperus, Howelson Hill and Kendall (tiny or rarely open).
+- **Next:** Ikon and Epic mountains in other states. Our correction only counts in Colorado until it is tested elsewhere.
+- One mountain = one entry in `mountains.json`. Adding one should never need code changes. Afterwards run `python ml/live.py places` for the model, `tools/snow_stations.py` for its nearby snow stations, `tools/drive_times.py` for its drive times, `tools/map_points.py` for its 3D labels, `tools/trails.py` for its lifts and runs, `tools/stills.mjs` for its pictures, a `webcams` address if the resort has a camera page, `tools/preview.mjs` for its link preview, and `npm run build` for its page.
 - **Later, do not build yet:** too cold / good / too hot buttons, AI written morning report, I-70 traffic, crowds, phone app.
 
 ## Rules
@@ -68,9 +68,13 @@ The Aspen mountains have no station within 10 miles. Castle Peak (1326:CO:SNTL) 
 - **The pick explains itself:** one line compares it with the runner-up, taken from the real score. The headline and the table must show the same 3 day snow number. Lifts and runs go on the mountain page, not in the table, until most mountains have a source.
 - **Big numbers** are the average from 9am to noon. Warnings and clothes use the coldest hour.
 - **The drive counts in the ranking**, from Denver unless the person changes it, because most people go up for the day. Times come from `tools/drive_times.py` and are saved in `mountains.json`. Never ask for someone's location unless they choose it, and never send or save it.
+- **Never pick a small hill** (under 1,000 ft of rise). It is listed and ranked, but most people would not drive for it.
+- **Which pass** (All, Ikon, Epic) limits the pick, the best day, the table and the map.
+- **Best day this week** uses the same score for tomorrow and the 5 days after. A later day must be clearly better, and 4 or more days out says to check again.
+- **Webcams** are links to the resorts' own pages. Never copy or frame their pictures.
 - **Never pick a mountain without snow data** as the best one. Label it "ranked without snow data" in the ranked list on the Map page, and "no data" under New snow in the table.
 - **Temperatures** are in Fahrenheit with a °F / °C switch. Work everything out in Fahrenheit and convert only what is shown.
-- **Map page:** a dark map of Colorado with the 9 mountains. Each marker shows the summit "feels like" number, colored by temperature, and changes with the day. The list sits beside the map on a computer and below it on a phone.
+- **Map page:** a dark map of Colorado with every mountain. Crowded ones share a pin that zooms in when tapped. Each marker shows the summit "feels like" number, colored by temperature, and changes with the day. The list sits beside the map on a computer and below it on a phone.
 - **Mountain page:** 3D terrain that flies to the mountain, with village and summit labeled with their feels-like temperatures. This is the feature people should remember. Below it: hourly village vs summit chart, wind, snow, what to wear.
 - **Tools:** MapLibre GL JS with OpenFreeMap, styled dark. 3D terrain from free elevation tiles with no key, such as AWS Terrain Tiles or Mapterhorn; test which loads faster on a phone. No account, token or paid service. Keep the map style and terrain addresses in one config file.
 - Phone first: conditions must be readable in a few seconds without touching the map.

@@ -130,10 +130,24 @@ function drawMountain(m) {
           el('div', { className: 'plot', id: 'wind' }),
         ),
         sec('Snow', ...snowSection(m, d)),
+        bestHere(m, sec),
       ),
     ),
   );
   charts(d);
+}
+
+/* The best day at this one mountain, for people who already know where they are going. */
+function bestHere(m, sec) {
+  const w = snowDone && bestDay(m);
+  if (!w) return '';
+  return sec(
+    'Best day here this week',
+    el('p', { className: 'big-day' }, el('button', { onclick: () => ((day = w.n), draw()) }, dayName(w.n, true))),
+    el('p', {}, dayFacts(w.d) + ' ' + againstDay(w)),
+    farOff(w.n),
+    m.recent ? '' : el('p', { className: 'soft' }, 'There is no snow reading nearby, so this only uses the forecast.'),
+  );
 }
 
 // Said in temperature, not "feels like", because that is what was measured.

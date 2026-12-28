@@ -192,6 +192,41 @@ test('strong gusts warn that lifts may stop', () => {
   );
 });
 
+test('the best day of the week is the one with the snow, and says what it beats', () => {
+  const m = mountain('A');
+  // 8 inches on the 4th day from now. The data starts 3 days ago.
+  m.wx[1].snowfall = m.wx[1].time.map((_, i) => (i >= 168 && i < 176 ? 1 : 0));
+  load(m);
+  const w = run(
+    '(({ n, next, d, m }) => ({ n, next: next.n, facts: dayFacts(d), why: edges(m, d, m, week(m).at(-1).d)[0][0] }))(bestDay(M[0]))',
+  );
+  assert.equal(w.n, 4);
+  assert.match(w.facts, /^About 8" of new snow, light wind/);
+  assert.equal(w.why, 'more fresh snow');
+});
+test('with nothing to choose between days, the soonest wins', () => {
+  load(mountain('A'));
+  assert.equal(run('bestDay(M[0]).n'), 1);
+});
+test('a mountain without a snow reading never claims snow that nobody measured', () => {
+  load(mountain('A', { snow: [6, 6, 6] }), mountain('B', { recent: false }));
+  assert.match(run('dayFacts(bestDay(M[1]).d)'), /^Little new snow/);
+  assert.equal(run('bestOfWeek().m.name'), 'A');
+});
+test('a small hill is listed but is never the pick', () => {
+  load({ ...mountain('Hill', { snow: [9, 9, 9] }), top: 9600 }, mountain('B'));
+  assert.equal(run('best(M)[0].name'), 'Hill');
+  assert.equal(run('eligible(M)[0].name'), 'B');
+  assert.equal(run('bestOfWeek().m.name'), 'B');
+});
+test('choosing a pass limits the pick to mountains on it', () => {
+  const a = mountain('A', { snow: [9, 9, 9] }),
+    b = { ...mountain('B'), pass: ['epic'] };
+  load(a, b);
+  assert.equal(run("S.pass = 'epic'; eligible(M).map(m => m.name).join()"), 'B');
+  assert.equal(run('bestOfWeek().m.name'), 'B');
+});
+
 const picked = (...list) => (load(...list), run('eligible(M)[0]?.name'));
 
 test('more new snow wins when everything else is equal', () => {

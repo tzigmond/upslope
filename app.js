@@ -21,14 +21,22 @@ function draw() {
   $('units').ariaLabel =
     S.unit === 'F' ? '°F °C: showing Fahrenheit. Switch to Celsius' : '°F °C: showing Celsius. Switch to Fahrenheit';
   document.querySelectorAll('#passes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === S.pass));
-  $('tools').hidden = view !== 'map';
+  $('tools').hidden = view !== 'map' && view !== 'home';
+  $('search').hidden = view !== 'map';
   $('how-page').hidden = view !== 'how';
   $('days').hidden = $('lead').hidden = view === 'how';
-  $('dayrow').hidden = view === 'how';
+  $('dayrow').hidden = view === 'how' || view === 'webcams'; // a camera only shows right now
   if (view === 'how') {
     $('list').replaceChildren();
     live().then(liveScore);
-  } else ({ home: drawHome, map: drawMap, mountains: drawMountains, mountain: () => drawMountain(open) })[view]();
+  } else
+    ({
+      home: drawHome,
+      map: drawMap,
+      mountains: drawMountains,
+      webcams: drawWebcams,
+      mountain: () => drawMountain(open),
+    })[view]();
   // A still picture of the same 3D view sits under the live map. It shows while the
   // map loads, if the map fails, and always on a phone's home page.
   const m = open || (view === 'home' ? pick : null),
@@ -179,10 +187,10 @@ function filters() {
   $('passes').hidden = !pickPass;
   $('state').hidden = !pickState;
   $('find').hidden = M.length <= 12;
-  if (!pickPass || !['all', 'both', ...passes].includes(S.pass)) S.pass = 'all';
+  if (!pickPass || !['all', ...passes].includes(S.pass)) S.pass = 'all';
   if (!pickState || !states.includes(S.state)) S.state = 'US';
   if (pickPass)
-    for (const [p, name] of [...passes.map(p => [p, PASS_NAMES[p]]), ['both', 'Any pass'], ['all', 'All']]) {
+    for (const [p, name] of [['all', 'All'], ...passes.map(p => [p, PASS_NAMES[p]])]) {
       const b = el('button', {
         textContent: name,
         onclick: () => {
