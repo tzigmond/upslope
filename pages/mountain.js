@@ -303,7 +303,6 @@ function weekDays() {
       onclick: () => ((day = n), draw()),
     });
     b.setAttribute('aria-pressed', n === day);
-    b.setAttribute('aria-label', 'Show ' + dayName(n, true));
     row.append(b);
   }
   return row;
