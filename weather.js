@@ -30,6 +30,7 @@ const toMountain = (r, id) => ({
   stations: null,
   recent: null,
   status: null,
+  report: null, // the resort's own snow report
   deep: null,
   models: null,
   // Where the 3D labels go, as [latitude, longitude]. See tools/map_points.py.
@@ -249,13 +250,14 @@ function stationSnow(m) {
 /* Resorts report totals for the last 24, 48 and 72 hours. Taking one from the next gives
    each day. A report more than 36 hours old is not used. */
 function resortSnow(m) {
-  const s = m.status?.snow;
+  const s = m.report;
   if (!s) return null;
   const at = colorado(s.published);
   if (Date.now() - at > 36 * 36e5) return null;
   const through = addDays(s.published.slice(0, 10), -1);
   return {
-    from: m.status.source,
+    from: s.source,
+    via: s.via,
     at: [],
     through,
     published: at,
@@ -329,7 +331,8 @@ const windText = d =>
         : 'light wind';
 
 /* A snow total as the table writes it. The headline uses this too, so the two always agree.
-   least is the smallest amount worth claiming: 2" for the stations, 1" for a forecast. */
+   least is the smallest amount worth claiming: 2" for the stations, 1" for a resort or a forecast. */
+const leastOf = r => (r.from === 'estimate' ? SMALL : 1); // a resort measures, so 1" is really 1"
 function amount(days, least) {
   const total = totalSnow(days);
   return total >= least - 0.05
@@ -345,7 +348,7 @@ function reason(m, d) {
   let snow = d.fresh >= 1 ? `about ${Math.round(d.fresh)}" of new snow` : 'little new snow',
     more = d.falling;
   if (day <= 1 && m.recent) {
-    const n = amount(m.recent.days, SMALL),
+    const n = amount(m.recent.days, leastOf(m.recent)),
       about = m.recent.from === 'estimate' ? 'about ' : '';
     snow =
       (n === '0"' ? 'no new snow' : (n[0] === '<' ? 'under ' + n.slice(1) : about + n) + ' of snow') + ' in 3 days';
@@ -518,8 +521,10 @@ function live() {
       const x = s?.mountains[keyOf(m)];
       if (x && hoursOld(x.checked) < 24) {
         m.status = x;
-        m.recent = resortSnow(m) || m.recent;
       }
+      // Snow is separate, because some resorts share it but not their lifts.
+      m.report = s?.snow?.[keyOf(m)] || null;
+      m.recent = resortSnow(m) || m.recent;
     }
   }));
 }

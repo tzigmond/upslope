@@ -101,7 +101,16 @@ export function fakeInternet() {
             ['Oh No (U)', 'more_difficult', 'closed', ''],
             ['Oh No (L)', 'more_difficult', 'open', ''],
           ],
-          snow: { published: '2027-01-15 05:00', h24: 1, h48: 3, h72: 4, depth: 41 },
+        },
+      },
+      snow: {
+        'Copper Mountain|CO': {
+          source: 'Copper Mountain',
+          published: '2027-01-15 05:00',
+          h24: 1,
+          h48: 3,
+          h72: 4,
+          depth: 41,
         },
       },
     },

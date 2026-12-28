@@ -1,5 +1,5 @@
 """Tests for reading lifts and runs. A mistake here could send someone to a closed lift."""
-import datetime as dt, sys, unittest
+import datetime as dt, json, sys, unittest
 from pathlib import Path
 from unittest import mock
 
@@ -51,6 +51,34 @@ class Scraper(unittest.TestCase):
     def test_hours(self):
         self.assertEqual([status.span("9A", "3:30P"), status.span("9:00 AM", "4:00 PM"), status.span("08:30", "12:00"), status.span("", "4P")],
                          ["9am to 3:30pm", "9am to 4pm", "8:30am to 12pm", ""])
+
+
+class Snow(unittest.TestCase):
+    """The ranking counts new snow the most, so a wrong number here picks the wrong mountain."""
+
+    def read(self, today, before, depth=40, now=NOW):
+        def day(date, fell):
+            return {"sourceLastUpdated": f"{date}T12:36:00.000Z", "snowfall": {"24hour_inches": fell[0], "48hour_inches": fell[1]}, "baseDepth": {"inches": depth}}
+        saved = {date: json.dumps({"data": day(when or date, fell)}) for date, when, fell in before}
+        with mock.patch.object(status, "_file", {"snow": {"vail": {"data": day("2027-01-15", today)}}}), mock.patch.object(status, "now", now), \
+                mock.patch.object(status, "get", lambda url: saved[url.split("/")[-1][:-5]]):
+            return status.scraper_snow({"key": "vail"})
+
+    def test_three_days_come_from_three_reports(self):
+        got = self.read((2, 5), [("2027-01-14", None, (3, 7)), ("2027-01-13", None, (4, 4))])
+        self.assertEqual([got["h24"], got["h48"], got["h72"], got["depth"], got["published"]], [2, 5, 9, 40, "2027-01-15 05:36"])
+
+    def test_a_doubtful_report_is_refused(self):
+        good = [("2027-01-14", None, (3, 7)), ("2027-01-13", None, (4, 4))]
+        for today, before, now in [
+            ((6, 6), [("2027-01-14", None, (6, 6)), good[1]], NOW),          # stuck: the same storm, counted twice
+            ((2, 5), [good[0], ("2027-01-13", "2027-01-12", (4, 4))], NOW),  # an older report saved under this day
+            ((None, 5), good, NOW),
+            ((2, 5), good[:1], NOW),                                         # a missing day
+            ((2, 5), good, NOW + dt.timedelta(hours=40)),
+        ]:
+            with self.assertRaises((ValueError, KeyError)):
+                self.read(today, before, now=now)
 
 
 if __name__ == "__main__":

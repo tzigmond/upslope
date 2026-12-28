@@ -216,7 +216,13 @@ function snowSection(m, d) {
   if (text) out.push(el('p', {}, text));
   if (r && day <= 1) {
     if (r.from !== 'estimate')
-      out.push(el('small', {}, `Source: ${r.from}’s snow report, updated ${clock(r.published)}.`));
+      out.push(
+        el(
+          'small',
+          {},
+          `Source: ${r.from}’s snow report${r.via ? `, collected by ${r.via}` : ''}, updated ${clock(r.published)}.`,
+        ),
+      );
     else {
       const rise = days => {
         const n = totalSnow(days);

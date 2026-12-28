@@ -25,7 +25,7 @@ const COLUMNS = [
     // ~ marks our own estimate. A resort's report is shown as it is.
     cell: m => {
       if (!m.recent) return null;
-      const n = amount(measuredDays(m), SMALL);
+      const n = amount(measuredDays(m), leastOf(m.recent));
       return (m.recent.from === 'estimate' && /^[1-9]/.test(n) ? '~' : '') + n;
     },
   },
@@ -50,8 +50,9 @@ const COLUMNS = [
 const noted = (main, note) => el('span', { className: 'noted' }, main, el('small', {}, note));
 // The resort measures its own snow. Failing that, the nearest station within 10 miles.
 const depthOf = m =>
-  m.recent && m.recent.from !== 'estimate'
-    ? { inches: m.status.snow.depth, from: 'resort' }
+  // Aspen's mountains report new snow but no depth.
+  m.recent && m.recent.from !== 'estimate' && m.report?.depth != null
+    ? { inches: m.report.depth, from: 'resort' }
     : m.deep
       ? { inches: m.deep.inches, from: 'station' }
       : null;
@@ -106,7 +107,7 @@ function rowDetails(m, d) {
     el(
       'dl',
       {},
-      fact('Snow, last 3 days', m.recent ? noted(bars(measuredDays(m), SMALL), from) : 'no data'),
+      fact('Snow, last 3 days', m.recent ? noted(bars(measuredDays(m), leastOf(m.recent)), from) : 'no data'),
       fact('Snow, next 7 days', bars(forecastDays(m), 1, snowRange(m)) || 'no data'),
       fact('Mid-mountain', d ? degU(d.am.mid.f) : 'no data'),
       fact('Gusts up top', d ? (d.gust >= LIFT_WIND ? '⚠ ' : '') + Math.round(d.gust) + ' mph' : 'no data'),

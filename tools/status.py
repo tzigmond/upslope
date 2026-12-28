@@ -29,7 +29,8 @@ def get(url):
         return r.read().decode("utf-8")
 
 
-FEED_FILE = "https://raw.githubusercontent.com/jacobschulman/ski-run-scraper/main/data/latest.json"
+PROJECT = "https://raw.githubusercontent.com/jacobschulman/ski-run-scraper/main/data/"
+FEED_FILE = PROJECT + "latest.json"
 _file = {}
 
 
@@ -104,6 +105,44 @@ def scraper(feed):
             "checked": stamp(min(seen, now)), "lift_list": lifts, "run_list": runs}
 
 
+DENVER = ZoneInfo("America/Denver")
+
+
+def snow_day(d):
+    """The Colorado moment a snow report is from, and its last 24 and 48 hours."""
+    seen, fell = d.get("sourceLastUpdated"), d["snowfall"]
+    h24, h48 = fell["24hour_inches"], fell["48hour_inches"]
+    if not seen or h24 is None or h48 is None or not 0 <= h24 <= h48:
+        raise ValueError("the snow report is incomplete")
+    return dt.datetime.fromisoformat(seen).astimezone(DENVER), float(h24), float(h48)
+
+
+def scraper_snow(feed):
+    """The resort's own snow numbers, from the same project. We rank by 3 days, but resorts
+    report 2, so the third is what the resort itself reported for that day. The project keeps
+    every day's report. Checked against Copper, which does report 3 days: both said 2 inches."""
+    if "snow" not in _file:
+        _file["snow"] = json.loads(get(PROJECT + "latest-snow.json"))
+    d = _file["snow"][feed["key"]]["data"]
+    seen, h24, h48 = snow_day(d)
+    if now - seen > dt.timedelta(hours=36):
+        raise ValueError(f"the snow report is old: {seen}")
+    before = []
+    for n in (1, 2):
+        day = seen.date() - dt.timedelta(days=n)
+        x = json.loads(get(f"{PROJECT}{feed['key']}/snow/{day}.json"))
+        then, fell, _ = snow_day(x.get("data", x))
+        if then.date() != day:
+            raise ValueError(f"the report saved for {day} is from {then}")
+        before.append(fell)
+    # Two days must equal today plus yesterday. If not, a report got stuck or was changed, and
+    # we don't know which number to believe. An inch either way is only rounding.
+    if abs(h24 + before[0] - h48) > 1:
+        raise ValueError(f"the days don't add up: {h24} + {before[0]} is not {h48}")
+    return {"h24": h24, "h48": h48, "h72": h48 + before[1], "depth": d["baseDepth"].get("inches"),
+            "published": seen.strftime("%Y-%m-%d %H:%M"), "via": "Ski Run Scraper"}
+
+
 def dor(feed):
     """The report format Copper's own website reads."""
     d = json.loads(get(feed["url"] + "lift-trail-report"))
@@ -131,20 +170,36 @@ def dor(feed):
 
 KINDS = {"dor": dor, "scraper": scraper}
 
+
+def add_snow(m, key, new, old):
+    """Snow has its own place in the file, because some resorts share it but not their lifts."""
+    feed, got = m["feed"], new["mountains"].get(key, {}).pop("snow", None)
+    try:
+        if feed["kind"] == "scraper":
+            got = scraper_snow(feed)
+    except Exception as e:
+        print("::warning::", key, "snow failed:", e)
+    if got:
+        new["snow"][key] = {"source": m["name"], **got}
+        print(key, "snow", got)
+    elif key in old.get("snow", {}):
+        new["snow"][key] = old["snow"][key]     # it carries its own time, and the site drops it after 36 hours
+
 if __name__ == "__main__":
     old = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {"mountains": {}}
-    new = {"mountains": {}}
+    new = {"mountains": {}, "snow": {}}
     for m in json.loads((ROOT / "mountains.json").read_text(encoding="utf-8")):
         if not (feed := m.get("feed")):
             continue
         key = f"{m['name']}|{m['state']}"
         try:
             new["mountains"][key] = {"source": feed["source"], "checked": stamp(now), **KINDS[feed["kind"]](feed)}
-            print(key, new["mountains"][key]["lifts"], new["mountains"][key]["runs"], new["mountains"][key].get("snow"))
+            print(key, new["mountains"][key]["lifts"], new["mountains"][key]["runs"])
         except Exception as e:                           # one broken feed must not stop the rest
             print("::warning::", key, "failed:", e)
             if key in old["mountains"]:
                 new["mountains"][key] = old["mountains"][key]
+        add_snow(m, key, new, old)
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(json.dumps(new, separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf-8")
 
