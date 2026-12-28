@@ -3,8 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Brr</title>
-<meta name="description" content="What tomorrow will feel like from the village to the summit at Colorado ski mountains, and what to wear for it.">
+<!-- THE SITE'S NAMES. Change them here and nowhere else in the code.
+     application-name is the everyday name, for the logo and the text on the page.
+     og:site_name is the official name, for titles, the footer, search and link previews.
+     They are written out here because search engines and link previews do not run our code.
+     app.js reads these two and fills in every other place. -->
+<meta name="application-name" content="Upslope">
+<meta property="og:site_name" content="Upslope Snow">
+<title>Upslope Snow</title>
+<meta property="og:title" content="Upslope Snow">
+<meta name="description" content="Upslope Snow shows what tomorrow will feel like at Colorado ski mountains, from the village to the summit, and what to wear for it.">
+<meta property="og:description" content="Upslope Snow shows what tomorrow will feel like at Colorado ski mountains, from the village to the summit, and what to wear for it.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tzigmond.github.io/upslope/">
 <meta name="theme-color" content="#131838">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&display=swap">
@@ -13,7 +24,7 @@
 <body data-view="home">
 <div id="app">
   <header>
-    <a class="brand" href="#" aria-label="Brr, home">Brr</a>
+    <a class="brand" href="#"><span data-name="short"></span></a>
     <nav id="menu" aria-label="Main">
       <a href="#" data-to="home">Home</a><a href="#map" data-to="map">Map</a><a href="#mountains" data-to="mountains">Mountains</a><a href="#how" data-to="how">How it works</a>
     </nav>
@@ -38,7 +49,7 @@
     <article id="how-page" hidden>
       <h1 tabindex="-1">How it works</h1>
       <h2>The forecast</h2>
-      <p>Brr asks a free weather service, Open-Meteo, for the forecast at three exact heights on each mountain: the village, halfway up, and the summit. Cold and wind are combined into one "feels like" number with the National Weather Service wind chill formula.</p>
+      <p><span data-name="short"></span> asks a free weather service, Open-Meteo, for the forecast at three exact heights on each mountain: the village, halfway up, and the summit. Cold and wind are combined into one "feels like" number with the National Weather Service wind chill formula.</p>
       <h2>The snow</h2>
       <p>If a resort lets us read its snow report, we show its number. Otherwise we estimate. Government stations weigh the snow, and about 10 inches of new snow adds 1 inch of water. We average up to three stations within 10 miles and mark the answer "estimate".</p>
       <h2>Lifts and runs</h2>
@@ -61,9 +72,9 @@
       <h2>This winter, live</h2>
       <p id="live-score"></p>
       <h2>What to be careful about</h2>
-      <p>Exposed ridges are often windier than shown. Forecasts can be wrong, so check with the resort before you go. Brr is not a tool for avalanche decisions.</p>
+      <p>Exposed ridges are often windier than shown. Forecasts can be wrong, so check with the resort before you go. <span data-name="short"></span> is not a tool for avalanche decisions.</p>
     </article>
-    <footer>Weather from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Snow from USDA NRCS SNOTEL stations and Copper Mountain's snow report. Lifts and runs from Copper Mountain. Mountains from <a href="https://openskimap.org/">OpenSkiMap</a>. Map from <a href="https://openfreemap.org/">OpenFreeMap</a>, © OpenMapTiles, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Terrain from <a href="https://mapterhorn.com/attribution">Mapterhorn</a>. Forecasts can be wrong, and exposed ridges are often windier than shown. Not connected to Ikon, Epic or any resort.</footer>
+    <footer>Weather from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Snow from USDA NRCS SNOTEL stations and Copper Mountain's snow report. Lifts and runs from Copper Mountain. Mountains from <a href="https://openskimap.org/">OpenSkiMap</a>. Map from <a href="https://openfreemap.org/">OpenFreeMap</a>, © OpenMapTiles, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Terrain from <a href="https://mapterhorn.com/attribution">Mapterhorn</a>. Forecasts can be wrong, and exposed ridges are often windier than shown.<br><br><span data-name="full"></span>. Not affiliated with Upslope Brewing Company, Ikon, Epic or any ski resort.</footer>
   </main>
 </div>
 <!-- Order matters: the forecast and list first. app.js adds the map afterwards. -->

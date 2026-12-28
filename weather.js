@@ -1,5 +1,5 @@
 /* ---------------------------------------------------------------------------
-   BRR: weather, snow, ranking and what to wear. Nothing here touches the page.
+   Weather, snow, ranking and what to wear. Nothing here touches the page.
    Every visitor's browser asks two free public services for data directly:
      Open-Meteo: hourly forecast at the exact height of the village, middle and summit
      USDA SNOTEL: snow depth, and how much water is in the snowpack
@@ -20,6 +20,7 @@ const toMountain = (r, id) => ({ id, name: r.name, st: r.state, pass: r.passes |
   drive: r.drive || {} });                  // minutes from each city. See tools/drive_times.py.
 
 /* ---------- Choices, remembered in this browser only ---------- */
+// Never rename this, even if the site's name changes, or everyone's favorites are lost.
 const KEY = 'brr';
 let S = { pass: 'all', state: 'US', body: 0, fav: [], from: 'Denver', unit: 'F' };
 // Storage can be blocked, so both directions are wrapped and failure is harmless.

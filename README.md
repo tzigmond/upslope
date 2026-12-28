@@ -1,10 +1,10 @@
-# Brr
+# Upslope Snow
 
 What tomorrow will really feel like on the mountain, and what to wear for it.
 
-**Live site: https://tzigmond.github.io/brr/**
+**Live site: https://tzigmond.github.io/upslope/**
 
-Brr shows how cold it will feel at the village and at the summit, hour by hour, for the 9 Colorado Ikon mountains. It also ranks them by conditions, suggests what to wear, and shows each mountain in 3D.
+Upslope shows how cold it will feel at the village, mid-mountain and summit, hour by hour, for the 9 Colorado Ikon mountains. It also ranks them by conditions, suggests what to wear, and shows each mountain in 3D.
 
 ## Where it stands
 Tomorrow's temperatures are corrected by a machine learning model trained on forecasts and real readings from 40 mountain stations. On winter 2025-26, which it had never seen, it cut the average miss from 2.8 to 2.5°F at new stations. The normal forecast is always shown beside it. A GitHub Action updates the correction, the live score, and lift and run status. Progress is in [PLAN.md](PLAN.md).
@@ -24,4 +24,4 @@ To add a mountain, add an entry to `mountains.json`, then run `python ml/live.py
 - 3D terrain: [Mapterhorn](https://mapterhorn.com/attribution)
 - Mountains: [OpenSkiMap](https://openskimap.org/), © OpenStreetMap contributors
 
-Forecasts can be wrong, and exposed ridges are often windier than shown. Brr is not connected to Ikon or any resort.
+Forecasts can be wrong, and exposed ridges are often windier than shown. Upslope Snow is not affiliated with Upslope Brewing Company, Ikon, Epic or any ski resort.

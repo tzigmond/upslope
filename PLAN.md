@@ -1,4 +1,7 @@
-# Brr progress
+# Upslope progress
+
+- [x] Renamed from Brr to Upslope, December 27, 2026. Official name: Upslope Snow
+- [ ] Before an app, a paid logo or charging money: search "upslope" at uspto.gov and ask a trademark lawyer
 
 The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 

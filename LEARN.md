@@ -1,4 +1,4 @@
-# What I learned building Brr
+# What I learned building Upslope
 
 ## 1. Choosing the 2 inch cutoff for new snow
 

@@ -1,4 +1,8 @@
-# Brr
+# Upslope
+
+**Names.** "Upslope" is the everyday name: logo, headings, menus, text. "Upslope Snow" is the official name: page titles, search and link previews, README title, footer. Both are set once, at the top of `index.html`. The site used to be called Brr. Saved favorites still use the key `brr`, so never rename that.
+- The logo is plain text in our own font and colors. Nothing that looks like a beer brand.
+- Footer: "Upslope Snow. Not affiliated with Upslope Brewing Company, Ikon, Epic or any ski resort."
 
 A free website that tells skiers and snowboarders what tomorrow will really feel like on the mountain. It uses machine learning to correct the weather forecast with measurements from real mountain stations.
 
@@ -19,7 +23,7 @@ All three should be easy to see on a phone in a few seconds.
 - Free to host on GitHub Pages. No server, no paid APIs, no secret keys. Open-Meteo is free for non-commercial use only, so no ads or charging.
 - Python for data and ML, plain HTML/CSS/JS for the site.
 - Never show an accuracy claim that did not come from the held-out test.
-- Credit Open-Meteo, USDA NRCS and OpenStreetMap. Say the site is not connected to Ikon or any resort.
+- Credit Open-Meteo, USDA NRCS and OpenStreetMap. Say the site is not affiliated with Upslope Brewing Company, Ikon, Epic or any ski resort.
 - No em dashes in anything written for the site or README.
 
 ## How to work with me

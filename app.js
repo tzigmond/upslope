@@ -1,10 +1,14 @@
 /* ---------------------------------------------------------------------------
-   BRR: the page. Draws the headline, the list and the mountain page, and only
+   The page. Draws the headline, the list and the mountain page, and only
    then goes to get the map.
    ------------------------------------------------------------------------- */
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const PASSES = { ikon: 'Ikon', epic: 'Epic' };
+// The site's names are set once, at the top of index.html. This fills in the rest.
+const NAMES = { short: document.querySelector('[name=application-name]').content, full: document.querySelector('[property="og:site_name"]').content };
+document.querySelectorAll('[data-name]').forEach(s => { s.textContent = NAMES[s.dataset.name]; });
+document.querySelector('.brand').ariaLabel = NAMES.short + ', home';
 let view = 'home';                           // home, map, mountains, how, or mountain
 let open = null;                             // the mountain being looked at, on its own page
 let pick = null;                             // the headline mountain, or null if none can be recommended
@@ -353,7 +357,7 @@ function draw() {
   const at = document.activeElement, row = at?.closest?.('.item, .all tbody tr')?.dataset.id, cls = at?.className, inHead = at?.closest?.('.all thead') && at.textContent.replace(/[▲▼]/g, ''), y = scrollY, py = $('panel').scrollTop;
   pick = eligible(M)[0] || null;
   document.body.dataset.view = view;
-  document.title = (open ? open.name + ' | ' : { map: 'Map | ', mountains: 'Mountains | ', how: 'How it works | ' }[view] || '') + 'Brr';
+  document.title = (open ? open.name + ' | ' : { map: 'Map | ', mountains: 'Mountains | ', how: 'How it works | ' }[view] || '') + NAMES.full;
   document.querySelectorAll('#menu a').forEach(a => a.dataset.to === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   document.querySelectorAll('#days button').forEach((b, i) => b.setAttribute('aria-pressed', i === day));
   document.querySelectorAll('#units span').forEach(s => s.classList.toggle('on', s.dataset.u === S.unit));

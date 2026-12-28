@@ -88,7 +88,7 @@ header{display:flex;align-items:center;gap:16px;padding:8px 18px 0}
 .tile{position:relative}.tile a{text-decoration:none}.tile img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;margin-bottom:8px;background:var(--dusk)}.tile h2{font-size:20px;margin:0;padding-right:48px}.tile .star{position:absolute;right:0;bottom:36px}
 #how-page{padding:20px 18px;max-width:calc(68ch + 36px)}#how-page h1{font-size:34px;letter-spacing:-.025em;line-height:1.05}#how-page h2{font-size:20px;margin:24px 0 6px}#how-page .big{font-size:28px;font-weight:700;letter-spacing:-.02em;margin-bottom:6px}
 /* Two flags on a phone-sized preview need to be smaller to both fit. */
-@media(max-width:799px){#days{gap:14px}[data-view=mountains] #lead h1{margin-bottom:12px}.shot .flag{font-size:13px;padding:3px 10px 3px 3px}.shot .flag b{font-size:18px;height:32px;min-width:44px}
+@media(max-width:799px){header{gap:12px}.brand{font-size:23px;flex:none}#menu{gap:8px}#menu a{font-size:14px}#days{gap:14px}[data-view=mountains] #lead h1{margin-bottom:12px}.shot .flag{font-size:13px;padding:3px 10px 3px 3px}.shot .flag b{font-size:18px;height:32px;min-width:44px}
   [data-view=home] :is(#map-box,#pins){display:none}[data-view=home] .ready #credit{display:block}}
 
 /* On phones and tablets each mountain becomes a small block of labeled numbers, and the
@@ -104,7 +104,7 @@ header{display:flex;align-items:center;gap:16px;padding:8px 18px 0}
   .all tbody .c-drive{font-size:14px;font-weight:400;color:var(--soft);padding-left:10px}.all tbody .c-drive:not(.none)::after{content:" drive"}
   .all tbody th a{padding:0}.all .star{height:36px;width:34px}.pass{font-size:12px;padding:0 8px}.all td b{margin-left:-4px;padding:1px 7px}
 }
-@media(max-width:380px){.all{font-size:15px}.all tbody td::before{font-size:11px!important}.c-pass{grid-column:2/5}.c-drive{grid-column:5/8;padding-left:4px!important}}
+@media(max-width:380px){.brand{font-size:21px}header{gap:9px}#menu{gap:6px}#menu a{font-size:13px}.all{font-size:15px}.all tbody td::before{font-size:11px!important}.c-pass{grid-column:2/5}.c-drive{grid-column:5/8;padding-left:4px!important}}
 @media(min-width:600px) and (max-width:1180px){.all tbody tr{column-gap:6px}}
 
 /* List */

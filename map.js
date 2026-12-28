@@ -1,5 +1,5 @@
 /* ---------------------------------------------------------------------------
-   BRR: the map. One map is made once and moved between the two pages, because
+   The map. One map is made once and moved between the two pages, because
    each new one would cost a phone more memory and a fresh download.
    app.js loads this last. If anything here fails, the list is not affected.
    ------------------------------------------------------------------------- */
