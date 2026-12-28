@@ -1,7 +1,7 @@
 // Drives a private headless Chrome with a throwaway profile. No packages needed.
 import { spawn } from 'node:child_process'; import { mkdtempSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
 export async function browser() {
-  const p = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + mkdtempSync(join(tmpdir(), 'brr-')), '--no-first-run', '--hide-scrollbars', '--ignore-gpu-blocklist', '--enable-webgl', 'about:blank']);
+  const p = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + mkdtempSync(join(tmpdir(), 'upslope-')), '--no-first-run', '--hide-scrollbars', '--ignore-gpu-blocklist', '--enable-webgl', 'about:blank']);
   const ws = await new Promise((ok, no) => { let s = ''; p.stderr.on('data', d => { s += d; const m = s.match(/ws:\/\/\S+/); if (m) ok(m[0]); }); setTimeout(() => no(new Error('no chrome ' + s)), 15000); });
   const s = new WebSocket(ws); await new Promise(r => s.onopen = r);
   let id = 0; const wait = new Map(), logs = [];

@@ -20,8 +20,8 @@ const toMountain = (r, id) => ({ id, name: r.name, st: r.state, pass: r.passes |
   drive: r.drive || {} });                  // minutes from each city. See tools/drive_times.py.
 
 /* ---------- Choices, remembered in this browser only ---------- */
-// Never rename this, even if the site's name changes, or everyone's favorites are lost.
-const KEY = 'brr';
+// Renaming this resets everyone's saved favorites and settings.
+const KEY = 'Upslope';
 let S = { pass: 'all', state: 'US', body: 0, fav: [], from: 'Denver', unit: 'F' };
 // Storage can be blocked, so both directions are wrapped and failure is harmless.
 try { S = { ...S, ...JSON.parse(localStorage[KEY] || '{}') }; } catch {}

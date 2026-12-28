@@ -1,6 +1,6 @@
 # Upslope
 
-**Names.** "Upslope" is the everyday name: logo, headings, menus, text. "Upslope Snow" is the official name: page titles, search and link previews, README title, footer. Both are set once, at the top of `index.html`. The site used to be called Brr. Saved favorites still use the key `brr`, so never rename that.
+**Names.** "Upslope" is the everyday name: logo, headings, menus, text. "Upslope Snow" is the official name: page titles, search and link previews, README title, footer. Both are set once, at the top of `index.html`. The site used to be called Brr. Only mention Brr to say the name changed. Saved favorites use the key `Upslope`; renaming it resets them.
 - The logo is plain text in our own font and colors. Nothing that looks like a beer brand.
 - Footer: "Upslope Snow. Not affiliated with Upslope Brewing Company, Ikon, Epic or any ski resort."
 
