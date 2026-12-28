@@ -21,7 +21,8 @@ All three should be easy to see on a phone in a few seconds.
 
 ## Rules
 - Free to host on GitHub Pages. No server, no paid APIs, no secret keys. Open-Meteo is free for non-commercial use only, so no ads or charging.
-- Python for data and ML, plain HTML/CSS/JS for the site.
+- Python for data and ML, plain HTML/CSS/JS for the site. One file per page in `pages/`, with the shared pieces in `pages/shared.js`. No build step.
+- Run `npm test` and `npm run format` before every commit.
 - Never show an accuracy claim that did not come from the held-out test.
 - Credit Open-Meteo, USDA NRCS and OpenStreetMap. Say the site is not affiliated with Upslope Brewing Company, Ikon, Epic or any ski resort.
 - No em dashes in anything written for the site or README.

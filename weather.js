@@ -12,75 +12,168 @@
    height in feet, and its nearest snow station if there is a suitable one.
    data/all_us_mountains.json holds the rest of the US, ready to copy from. */
 let M = [];
-const toMountain = (r, id) => ({ id, name: r.name, st: r.state, pass: r.passes || [], lat: r.lat, lon: r.lon, base: r.village_ft, top: r.summit_ft,
-  sntl: r.station?.id, sname: r.station?.name, smi: r.station?.miles, wx: null, snow: null,
-  near: r.snow_stations || [], stations: null, recent: null, status: null, deep: null, models: null,
+const toMountain = (r, id) => ({
+  id,
+  name: r.name,
+  st: r.state,
+  pass: r.passes || [],
+  lat: r.lat,
+  lon: r.lon,
+  base: r.village_ft,
+  top: r.summit_ft,
+  sntl: r.station?.id,
+  sname: r.station?.name,
+  smi: r.station?.miles,
+  wx: null,
+  snow: null,
+  near: r.snow_stations || [],
+  stations: null,
+  recent: null,
+  status: null,
+  deep: null,
+  models: null,
   // Where the 3D labels go, as [latitude, longitude]. See tools/map_points.py.
-  village: r.village || null, summit: r.summit || null,
-  drive: r.drive || {} });                  // minutes from each city. See tools/drive_times.py.
+  village: r.village || null,
+  summit: r.summit || null,
+  drive: r.drive || {},
+}); // minutes from each city. See tools/drive_times.py.
 
 /* ---------- Choices, remembered in this browser only ---------- */
 // Renaming this resets everyone's saved favorites and settings.
 const KEY = 'Upslope';
 let S = { pass: 'all', state: 'US', body: 0, fav: [], from: 'Denver', unit: 'F' };
 // Storage can be blocked, so both directions are wrapped and failure is harmless.
-try { S = { ...S, ...JSON.parse(localStorage[KEY] || '{}') }; } catch {}
-const save = () => { try { localStorage[KEY] = JSON.stringify(S); } catch {} };
-const keyOf = m => m.name + '|' + m.st;      // stays the same if the list is rebuilt
-let day = 1;                                 // day 0 is today, 1 is tomorrow
+try {
+  S = { ...S, ...JSON.parse(localStorage[KEY] || '{}') };
+} catch {}
+const save = () => {
+  try {
+    localStorage[KEY] = JSON.stringify(S);
+  } catch {}
+};
+const keyOf = m => m.name + '|' + m.st; // stays the same if the list is rebuilt
+let day = 1; // day 0 is today, 1 is tomorrow
 // A real minus sign, because a hyphen is easy to miss in front of a cold number.
 // Everything is worked out in Fahrenheit. Only what is shown gets converted.
-const shown = f => S.unit === 'C' ? (f - 32) / 1.8 : f;
+const shown = f => (S.unit === 'C' ? (f - 32) / 1.8 : f);
 const minus = n => String(Math.round(n)).replace('-', '\u2212') + '°';
 const deg = f => minus(shown(f));
-const degU = f => deg(f) + S.unit;           // with the letter, where a number stands alone
+const degU = f => deg(f) + S.unit; // with the letter, where a number stands alone
+
+// A drive in words. Rounded to the half hour, because traffic matters more than ten minutes does.
+const lasts = t => {
+  if (t < 45) return t + ' min';
+  const h = Math.round(t / 30) / 2;
+  return h + (h === 1 ? ' hr' : ' hrs');
+};
 
 /* ---------- Weather math ---------- */
 // National Weather Service wind chill. It only applies at 50F or colder with at
 // least 3 mph of wind; outside that range the plain temperature is used.
-const feels = (t, w) => t > 50 || w < 3 ? t : Math.min(t, 35.74 + 0.6215 * t - 35.75 * w ** 0.16 + 0.4275 * t * w ** 0.16);
-const PAST = 3, HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16];
+const feels = (t, w) =>
+  t > 50 || w < 3 ? t : Math.min(t, 35.74 + 0.6215 * t - 35.75 * w ** 0.16 + 0.4275 * t * w ** 0.16);
+const PAST = 3,
+  HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16];
 
 /* Pulls one ski day (8am to 4pm) out of the raw forecast for a mountain. */
 function skiDay(m, d) {
   if (!m.wx) return null;
-  const start = (PAST + d) * 24;             // the data begins three days ago
+  const start = (PAST + d) * 24; // the data begins three days ago
   const add = correctionFor(m, d, m.wx[1].time[start]?.slice(0, 10));
   // f is what we show. f0 is the normal forecast, before our model's correction.
-  const at = (h, i, fix) => { const t0 = h.temperature_2m[i], t = t0 == null ? null : t0 + fix, w = h.wind_speed_10m[i]; return { t, w, g: h.wind_gusts_10m[i], f: feels(t, w), f0: feels(t0, w), c: h.weather_code[i], s: h.snowfall[i] || 0, r: h.rain[i] || 0 }; };
-  const base = HOURS.map((h, k) => at(m.wx[0], start + h, add ? add.village[k] : 0)), top = HOURS.map((h, k) => at(m.wx[1], start + h, add ? add.summit[k] : 0)),
+  const at = (h, i, fix) => {
+    const t0 = h.temperature_2m[i],
+      t = t0 == null ? null : t0 + fix,
+      w = h.wind_speed_10m[i];
+    return {
+      t,
+      w,
+      g: h.wind_gusts_10m[i],
+      f: feels(t, w),
+      f0: feels(t0, w),
+      c: h.weather_code[i],
+      s: h.snowfall[i] || 0,
+      r: h.rain[i] || 0,
+    };
+  };
+  const base = HOURS.map((h, k) => at(m.wx[0], start + h, add ? add.village[k] : 0)),
+    top = HOURS.map((h, k) => at(m.wx[1], start + h, add ? add.summit[k] : 0)),
     mid = HOURS.map((h, k) => at(m.wx[2], start + h, add ? add.mid[k] : 0));
   if (base.concat(top, mid).some(x => x.t == null)) return null;
   // Snow on the ground by 8am comes from two places: what stations measured on
   // the days that are over, and what is forecast for the hours since. The
   // forecast's own record of past snow is not used: it showed under half an inch
   // at Steamboat when nearby stations and the snow report both said much more.
-  const time = m.wx[1].time, open = start + 8, from = time[open - 72].slice(0, 10);
+  const time = m.wx[1].time,
+    open = start + 8,
+    from = time[open - 72].slice(0, 10);
   const measured = m.recent ? recentSince(m.recent, from) : typicalRecent(from);
-  let since = PAST * 24;                     // midnight this morning
-  if (m.recent) { const i = time.findIndex(t => t.slice(0, 10) > m.recent.through); if (i >= 0) since = i; }
+  let since = PAST * 24; // midnight this morning
+  if (m.recent) {
+    const i = time.findIndex(t => t.slice(0, 10) > m.recent.through);
+    if (i >= 0) since = i;
+  }
   let coming = 0;
   for (let i = Math.max(since, open - 72); i < open; i++) coming += m.wx[1].snowfall[i] || 0;
   const fresh = measured + coming;
-  const all = f => Math.min(...top.map(f)), max = (a, f) => Math.max(...a.map(f));
-  return { base, mid, top, fixed: !!add, give: giveOrTake(d, !!add), fresh, coming, falling: top.reduce((a, x) => a + x.s, 0), rain: base.reduce((a, x) => a + x.r, 0),
+  const all = f => Math.min(...top.map(f)),
+    max = (a, f) => Math.max(...a.map(f));
+  return {
+    base,
+    mid,
+    top,
+    fixed: !!add,
+    give: giveOrTake(d, !!add),
+    fresh,
+    coming,
+    falling: top.reduce((a, x) => a + x.s, 0),
+    rain: base.reduce((a, x) => a + x.r, 0),
     cold: all(x => x.f),
     // Clothes and warnings use the coldest hour anywhere on the mountain, because cold air can
     // pool in the village. They also use whichever forecast is colder, ours or the normal one.
-    worst: Math.min(...base.concat(mid, top).map(x => Math.min(x.f, x.f0))), warm: max(base, x => x.f), gust: max(top, x => x.g),
-    cloudy: top.filter(x => x.c >= 3).length >= 5 };
+    worst: Math.min(...base.concat(mid, top).map(x => Math.min(x.f, x.f0))),
+    warm: max(base, x => x.f),
+    gust: max(top, x => x.g),
+    cloudy: top.filter(x => x.c >= 3).length >= 5,
+  };
 }
 
 /* Turns the coldest and warmest moments of the day into clothes. Someone who
    runs cold is dressed as if it were 8 degrees colder, and the reverse. */
 function wear(d) {
-  const c = d.worst + +S.body, w = d.warm + +S.body, out = [];
+  const c = d.worst + +S.body,
+    w = d.warm + +S.body,
+    out = [];
   const tier = c >= 35 ? 0 : c >= 20 ? 1 : c >= 5 ? 2 : c >= -15 ? 3 : 4;
-  out.push(['Light base layer, shell jacket', 'Base layer, light fleece, shell', 'Mid-weight base layer, fleece or thin puffy, shell', 'Warm base layer, puffy, shell over it', 'Warmest base layer, fleece and puffy, shell over it'][tier]);
-  out.push(['Shell pants', 'Shell pants, light long underwear', 'Ski pants, long underwear', 'Ski pants, warm long underwear', 'Insulated pants, warm long underwear'][tier]);
-  out.push(['Thin gloves', 'Regular gloves', 'Warm gloves, neck gaiter', 'Mittens, face covering', 'Mittens with hand warmers, no bare skin showing'][tier]);
-  out.push(d.cloudy || d.falling > .5 ? 'Low-light goggle lens' : 'Dark goggle lens, sunscreen');
-  if (d.rain > .02) out.push('Waterproof everything: rain is possible in the village');
+  out.push(
+    [
+      'Light base layer, shell jacket',
+      'Base layer, light fleece, shell',
+      'Mid-weight base layer, fleece or thin puffy, shell',
+      'Warm base layer, puffy, shell over it',
+      'Warmest base layer, fleece and puffy, shell over it',
+    ][tier],
+  );
+  out.push(
+    [
+      'Shell pants',
+      'Shell pants, light long underwear',
+      'Ski pants, long underwear',
+      'Ski pants, warm long underwear',
+      'Insulated pants, warm long underwear',
+    ][tier],
+  );
+  out.push(
+    [
+      'Thin gloves',
+      'Regular gloves',
+      'Warm gloves, neck gaiter',
+      'Mittens, face covering',
+      'Mittens with hand warmers, no bare skin showing',
+    ][tier],
+  );
+  out.push(d.cloudy || d.falling > 0.5 ? 'Low-light goggle lens' : 'Dark goggle lens, sunscreen');
+  if (d.rain > 0.02) out.push('Waterproof everything: rain is possible in the village');
   if (w - c >= 22 && tier) out.push('Room in a pocket or pack for a layer, because the village gets much warmer');
   return { list: out, short: out[0] };
 }
@@ -92,73 +185,112 @@ function wear(d) {
    here: on days it got 4 inches deeper or more, the middle ratio was 10.
    The smallest step a station reports is a tenth of an inch of water, about 1" of snow,
    and it can wobble by one step. So small totals say "under 2 inches", never zero. */
-const SNOW_PER_WATER = 10, SMALL = 2, GLITCH = 5;     // GLITCH: inches of water in one day
+const SNOW_PER_WATER = 10,
+  SMALL = 2,
+  GLITCH = 5; // GLITCH: inches of water in one day
 const addDays = (date, n) => new Date(Date.parse(date + 'T00:00Z') + n * 864e5).toISOString().slice(0, 10);
-const byDate = values => Object.fromEntries(values.filter(v => v.value != null).map(v => [v.date.slice(0, 10), v.value]));
+const byDate = values =>
+  Object.fromEntries(values.filter(v => v.value != null).map(v => [v.date.slice(0, 10), v.value]));
 
 /* The last 3 full days at one station, or null unless the newest reading is at most two
    days old and nothing in between is missing. */
 function recentAt(water, depth, today) {
-  const w = byDate(water), s = byDate(depth), through = Object.keys(w).filter(d => d < today).sort().pop();
+  const w = byDate(water),
+    s = byDate(depth),
+    through = Object.keys(w)
+      .filter(d => d < today)
+      .sort()
+      .pop();
   if (!through || through < addDays(today, -2)) return null;
   const days = [];
   for (let n = 2; n >= 0; n--) {
-    const date = addDays(through, -n), up = w[date] - w[addDays(date, -1)];
-    if (!(Math.abs(up) < GLITCH)) return null;   // a missing day or a broken sensor
+    const date = addDays(through, -n),
+      up = w[date] - w[addDays(date, -1)];
+    if (!(Math.abs(up) < GLITCH)) return null; // a missing day or a broken sensor
     // Deeper snow without more water still means something may have fallen.
-    days.push({ date, snow: Math.max(0, up) * SNOW_PER_WATER, maybe: up > .01 || s[date] - s[addDays(date, -1)] >= 1 });
+    days.push({
+      date,
+      snow: Math.max(0, up) * SNOW_PER_WATER,
+      maybe: up > 0.01 || s[date] - s[addDays(date, -1)] >= 1,
+    });
   }
   return { through, days };
 }
 function stationSnow(m) {
-  const r = m.stations; if (!r) return null;
-  return { from: 'estimate', at: r.at, through: r.through, days: [2, 1, 0].map(n => {
-    const date = addDays(r.through, -n), a = r.at.map(s => s.days.find(d => d.date === date) || { snow: 0 });
-    return { date, snow: a.reduce((t, x) => t + x.snow, 0) / a.length, maybe: a.some(x => x.maybe) };
-  }) };
+  const r = m.stations;
+  if (!r) return null;
+  return {
+    from: 'estimate',
+    at: r.at,
+    through: r.through,
+    days: [2, 1, 0].map(n => {
+      const date = addDays(r.through, -n),
+        a = r.at.map(s => s.days.find(d => d.date === date) || { snow: 0 });
+      return { date, snow: a.reduce((t, x) => t + x.snow, 0) / a.length, maybe: a.some(x => x.maybe) };
+    }),
+  };
 }
 /* Resorts report totals for the last 24, 48 and 72 hours. Taking one from the next gives
    each day. A report more than 36 hours old is not used. */
 function resortSnow(m) {
-  const s = m.status?.snow; if (!s) return null;
-  const at = colorado(s.published); if (Date.now() - at > 36 * 36e5) return null;
+  const s = m.status?.snow;
+  if (!s) return null;
+  const at = colorado(s.published);
+  if (Date.now() - at > 36 * 36e5) return null;
   const through = addDays(s.published.slice(0, 10), -1);
-  return { from: m.status.source, at: [], through, published: at, days: [s.h72 - s.h48, s.h48 - s.h24, s.h24].map((snow, i) => ({ date: addDays(through, i - 2), snow })) };
+  return {
+    from: m.status.source,
+    at: [],
+    through,
+    published: at,
+    days: [s.h72 - s.h48, s.h48 - s.h24, s.h24].map((snow, i) => ({ date: addDays(through, i - 2), snow })),
+  };
 }
 // "2026-12-27 05:00" in Colorado, as a moment in time, wherever the visitor is.
 function colorado(text) {
-  const guess = Date.parse(text.replace(' ', 'T') + 'Z'), seen = new Date(guess).toLocaleString('sv', { timeZone: 'America/Denver' });
+  const guess = Date.parse(text.replace(' ', 'T') + 'Z'),
+    seen = new Date(guess).toLocaleString('sv', { timeZone: 'America/Denver' });
   return guess + (guess - Date.parse(seen.replace(' ', 'T') + 'Z'));
 }
 const recentSince = (recent, from) => recent.days.reduce((a, x) => a + (x.date >= from ? x.snow : 0), 0);
 // With no reading, assume what the other mountains got, so it is not ranked up or down.
-const typicalRecent = from => { const r = M.filter(m => m.recent); return r.length ? r.reduce((a, m) => a + recentSince(m.recent, from), 0) / r.length : 0; };
-const names = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
+const typicalRecent = from => {
+  const r = M.filter(m => m.recent);
+  return r.length ? r.reduce((a, m) => a + recentSince(m.recent, from), 0) / r.length : 0;
+};
+const names = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1));
 
 function recentText(m) {
   const r = m.recent;
   if (!r) return m.near.length ? 'no snow reading right now' : 'no snow reading nearby';
-  const n = totalSnow(r.days), who = r.from === 'estimate' ? `estimate from ${names(r.at.map(s => s.name))}` : `reported by ${r.from}`;
-  if (r.from !== 'estimate') return (n >= .5 ? `${+n.toFixed(1)}" new in 3 days` : 'no new snow in 3 days') + ` (${who})`;
+  const n = totalSnow(r.days),
+    who = r.from === 'estimate' ? `estimate from ${names(r.at.map(s => s.name))}` : `reported by ${r.from}`;
+  if (r.from !== 'estimate')
+    return (n >= 0.5 ? `${+n.toFixed(1)}" new in 3 days` : 'no new snow in 3 days') + ` (${who})`;
   if (!r.days.some(x => x.maybe)) return `no new snow in 3 days (${who})`;
   return (n >= SMALL ? `about ${Math.round(n)}" new in 3 days` : `under ${SMALL}" new in 3 days`) + ` (${who})`;
 }
 
 /* Snow day by day, for the little bars: the last 3 full days, then today and the next 6. */
-const measuredDays = m => m.recent ? m.recent.days : null;
+const measuredDays = m => (m.recent ? m.recent.days : null);
 function forecastDays(m) {
   if (!m.wx) return null;
-  const { time, snowfall } = m.wx[1], days = [];
-  for (let i = PAST * 24; i + 24 <= time.length; i += 24) days.push({ date: time[i].slice(0, 10), snow: snowfall.slice(i, i + 24).reduce((a, s) => a + (s || 0), 0) });
+  const { time, snowfall } = m.wx[1],
+    days = [];
+  for (let i = PAST * 24; i + 24 <= time.length; i += 24)
+    days.push({ date: time[i].slice(0, 10), snow: snowfall.slice(i, i + 24).reduce((a, s) => a + (s || 0), 0) });
   return days;
 }
-const totalSnow = days => days ? days.reduce((a, x) => a + x.snow, 0) : null;
+const totalSnow = days => (days ? days.reduce((a, x) => a + x.snow, 0) : null);
 /* Weather models often disagree about snow a week out. When their 7 day totals are 3 or
    more inches apart, one number would sound too sure, so the lowest and highest show. */
 const FAR_APART = 3;
 function snowRange(m) {
-  const one = totalSnow(forecastDays(m)); if (one == null || !m.models) return null;
-  const all = [one, ...m.models], lo = Math.min(...all), hi = Math.max(...all);
+  const one = totalSnow(forecastDays(m));
+  if (one == null || !m.models) return null;
+  const all = [one, ...m.models],
+    lo = Math.min(...all),
+    hi = Math.max(...all);
   return hi - lo >= FAR_APART ? [lo, hi] : null;
 }
 
@@ -167,17 +299,28 @@ function snowText(m, d) {
   const bits = [];
   // Measured snow is only news for today and tomorrow. Later days get forecasts.
   if (day <= 1) bits.push(recentText(m));
-  if (d.coming >= .5) bits.push(`${d.coming.toFixed(1)}" more forecast before 8am`);
-  if (d.falling >= .5) bits.push(`${d.falling.toFixed(1)}" forecast during the day`);
+  if (d.coming >= 0.5) bits.push(`${d.coming.toFixed(1)}" more forecast before 8am`);
+  if (d.falling >= 0.5) bits.push(`${d.falling.toFixed(1)}" forecast during the day`);
   return bits;
 }
-const windText = d => d.gust >= 45 ? `${Math.round(d.gust)} mph gusts, lifts may hold` : d.gust >= 30 ? `gusty up top, ${Math.round(d.gust)} mph` : d.gust >= 20 ? `breezy up top, ${Math.round(d.gust)} mph gusts` : 'light wind';
+const windText = d =>
+  d.gust >= 45
+    ? `${Math.round(d.gust)} mph gusts, lifts may hold`
+    : d.gust >= 30
+      ? `gusty up top, ${Math.round(d.gust)} mph`
+      : d.gust >= 20
+        ? `breezy up top, ${Math.round(d.gust)} mph gusts`
+        : 'light wind';
 
 /* A snow total as the table writes it. The headline uses this too, so the two always agree.
    least is the smallest amount worth claiming: 2" for the stations, 1" for a forecast. */
 function amount(days, least) {
   const total = totalSnow(days);
-  return total >= least - .05 ? Math.round(total) + '"' : total >= .1 || days.some(x => x.maybe) ? `<${least}"` : '0"';
+  return total >= least - 0.05
+    ? Math.round(total) + '"'
+    : total >= 0.1 || days.some(x => x.maybe)
+      ? `<${least}"`
+      : '0"';
 }
 
 /* Snow and wind in a few words, for the headline. Today and tomorrow use the same 3 days
@@ -185,20 +328,36 @@ function amount(days, least) {
 function reason(m, d) {
   let snow = d.fresh >= 1 ? `about ${Math.round(d.fresh)}" of new snow` : 'little new snow';
   if (day <= 1 && m.recent) {
-    const n = amount(m.recent.days, SMALL), about = m.recent.from === 'estimate' ? 'about ' : '';
-    snow = (n === '0"' ? 'no new snow' : (n[0] === '<' ? 'under ' + n.slice(1) : about + n) + ' of snow') + ' in the last 3 days';
-    if (d.coming >= .5) snow += `, ${d.coming.toFixed(1)}" more by 8am`;
+    const n = amount(m.recent.days, SMALL),
+      about = m.recent.from === 'estimate' ? 'about ' : '';
+    snow =
+      (n === '0"' ? 'no new snow' : (n[0] === '<' ? 'under ' + n.slice(1) : about + n) + ' of snow') +
+      ' in the last 3 days';
+    if (d.coming >= 0.5) snow += `, ${d.coming.toFixed(1)}" more by 8am`;
   }
-  return (d.falling >= .5 ? `${snow}, ${d.falling.toFixed(1)}" more during the day` : snow) + (d.gust >= 30 ? ', but ' : ' and ') + windText(d);
+  return (
+    (d.falling >= 0.5 ? `${snow}, ${d.falling.toFixed(1)}" more during the day` : snow) +
+    (d.gust >= 30 ? ', but ' : ' and ') +
+    windText(d)
+  );
 }
 
 /* Things that can hurt someone. These use the forecast as it is and never soften it.
    At a wind chill of 18 below, bare skin can freeze in about 30 minutes. */
-const FROSTBITE = -18, LIFT_WIND = 45;
+const FROSTBITE = -18,
+  LIFT_WIND = 45;
 function dangers(d) {
   const out = [];
-  if (d.worst <= FROSTBITE) out.push({ short: `Feels as cold as ${degU(d.worst)}, frostbite risk`, long: `It could feel like ${degU(d.worst)} on the mountain. Bare skin can freeze within 30 minutes, so cover up and take breaks inside.` });
-  if (d.gust >= LIFT_WIND) out.push({ short: `${Math.round(d.gust)} mph gusts, lifts may hold`, long: `Gusts to ${Math.round(d.gust)} mph. Upper lifts could stop.` });
+  if (d.worst <= FROSTBITE)
+    out.push({
+      short: `Feels as cold as ${degU(d.worst)}, frostbite risk`,
+      long: `It could feel like ${degU(d.worst)} on the mountain. Bare skin can freeze within 30 minutes, so cover up and take breaks inside.`,
+    });
+  if (d.gust >= LIFT_WIND)
+    out.push({
+      short: `${Math.round(d.gust)} mph gusts, lifts may hold`,
+      long: `Gusts to ${Math.round(d.gust)} mph. Upper lifts could stop.`,
+    });
   return out;
 }
 
@@ -206,30 +365,51 @@ function dangers(d) {
    mountain with no snowpack reading is given the average of the ones that have
    one, so missing data neither helps nor hurts it. A fixed guess would push it
    to the top in a dry year. The 70 is only used when nobody has a reading. */
-const typicalPack = () => { const p = M.filter(m => m.snow).map(m => m.snow.pct); return p.length ? p.reduce((a, x) => a + x, 0) / p.length : 70; };
+const typicalPack = () => {
+  const p = M.filter(m => m.snow).map(m => m.snow.pct);
+  return p.length ? p.reduce((a, x) => a + x, 0) / p.length : 70;
+};
 // Kept as separate parts so whyPick can say which one decided it.
-const parts = (m, d) => ({ snow: 3 * Math.min(12, d.fresh + d.falling), pack: .3 * Math.min(130, m.snow ? m.snow.pct : typicalPack()),
-  warm: .5 * Math.max(-20, Math.min(30, d.cold)), wind: -.8 * Math.max(0, d.gust - 30) });
+const parts = (m, d) => ({
+  snow: 3 * Math.min(12, d.fresh + d.falling),
+  pack: 0.3 * Math.min(130, m.snow ? m.snow.pct : typicalPack()),
+  warm: 0.5 * Math.max(-20, Math.min(30, d.cold)),
+  wind: -0.8 * Math.max(0, d.gust - 30),
+});
 const score = (m, d) => Object.values(parts(m, d)).reduce((a, x) => a + x, 0);
 
 /* The headline pick must have a real snow reading behind it. A mountain without
    one is still listed, marked "ranked without snow data", but never recommended. */
-const rank = (a, points) => a.map(m => { const d = skiDay(m, day); return [m, d ? points(m, d) : -1e9]; }).sort((a, b) => b[1] - a[1]).map(p => p[0]);
+const rank = (a, points) =>
+  a
+    .map(m => {
+      const d = skiDay(m, day);
+      return [m, d ? points(m, d) : -1e9];
+    })
+    .sort((a, b) => b[1] - a[1])
+    .map(p => p[0]);
 /* The drive counts too, because most people go up and back in a day. Up to 2 hours
    it hardly matters (an hour costs about 1" of new snow). Past that each extra hour
    costs about 4", so from Denver, Steamboat needs roughly 6" more than Copper to win.
    These weights are our judgment, not something measured. */
 const DAY_TRIP = 120;
-const tooFar = m => { const t = m.drive[S.from]; return t ? .05 * Math.min(t, DAY_TRIP) + .2 * Math.max(0, t - DAY_TRIP) : 0; };
+const tooFar = m => {
+  const t = m.drive[S.from];
+  return t ? 0.05 * Math.min(t, DAY_TRIP) + 0.2 * Math.max(0, t - DAY_TRIP) : 0;
+};
 const best = a => rank(a, (m, d) => score(m, d) - tooFar(m));
-const bestAnywhere = a => rank(a, score).filter(m => m.recent && skiDay(m, day));   // conditions only
+const bestAnywhere = a => rank(a, score).filter(m => m.recent && skiDay(m, day)); // conditions only
 const eligible = a => best(a).filter(m => m.recent && skiDay(m, day));
 
 /* Why the pick beat the runner-up: the one or two parts of the score that put it furthest
    ahead, with both numbers. It reads the real score, so it can't drift from the ranking. */
 function whyPick() {
-  const [a, b] = eligible(M); if (!b) return '';
-  const da = skiDay(a, day), db = skiDay(b, day), pa = { ...parts(a, da), drive: -tooFar(a) }, pb = { ...parts(b, db), drive: -tooFar(b) };
+  const [a, b] = eligible(M);
+  if (!b) return '';
+  const da = skiDay(a, day),
+    db = skiDay(b, day),
+    pa = { ...parts(a, da), drive: -tooFar(a) },
+    pb = { ...parts(b, db), drive: -tooFar(b) };
   const inches = d => Math.round(d.fresh + d.falling) + '"';
   const say = {
     snow: ['more fresh snow', inches(da), inches(db)],
@@ -239,60 +419,103 @@ function whyPick() {
     drive: ['a shorter drive', lasts(a.drive[S.from] || 0), lasts(b.drive[S.from] || 0)],
   };
   // Skip anything too small to matter, unknown, or that looks the same once rounded.
-  const won = Object.keys(say).filter(k => pa[k] - pb[k] >= 1 && say[k][1] && say[k][2] && !say[k][2].startsWith(say[k][1])).sort((x, y) => (pa[y] - pb[y]) - (pa[x] - pb[x])).slice(0, 2);
-  return won.length ? `Beats ${b.name} with ${won.map(k => `${say[k][0]} (${say[k][1]} vs ${say[k][2]})`).join(' and ')}.` : `Nearly tied with ${b.name}.`;
+  const won = Object.keys(say)
+    .filter(k => pa[k] - pb[k] >= 1 && say[k][1] && say[k][2] && !say[k][2].startsWith(say[k][1]))
+    .sort((x, y) => pa[y] - pb[y] - (pa[x] - pb[x]))
+    .slice(0, 2);
+  return won.length
+    ? `Beats ${b.name} with ${won.map(k => `${say[k][0]} (${say[k][1]} vs ${say[k][2]})`).join(' and ')}.`
+    : `Nearly tied with ${b.name}.`;
 }
 
 /* A village that feels colder than the summit looks like a mistake, so say why. There are two
    causes: the air itself is colder down there, or only the wind is stronger. Never guess. */
 function coldVillage(d) {
-  const low = d.base[1], high = d.top[1];
+  const low = d.base[1],
+    high = d.top[1];
   if (low.f >= high.f - 3) return '';
-  return low.t < high.t - 1 ? 'Colder at the bottom: cold air can settle in valleys overnight.' : 'The village feels colder because more wind is forecast there.';
+  return low.t < high.t - 1
+    ? 'Colder at the bottom: cold air can settle in valleys overnight.'
+    : 'The village feels colder because more wind is forecast there.';
 }
 
 /* ---------- From our scheduled job ----------
    Every file carries the time it was made, and anything too old is ignored. */
-let CORRECTION = null, SCORES = null, liveAsked = null;
+let CORRECTION = null,
+  SCORES = null,
+  liveAsked = null;
 const hoursOld = t => (Date.now() - Date.parse(t)) / 36e5;
 function live() {
-  return liveAsked ||= Promise.all(['correction', 'status', 'scores'].map(f => fetch(DATA_URL + f + '.json', { signal: AbortSignal.timeout(8000) }).then(r => r.ok ? r.json() : null).catch(() => null))).then(([c, s, k]) => {
-    CORRECTION = c; SCORES = k;
+  return (liveAsked ||= Promise.all(
+    ['correction', 'status', 'scores'].map(f =>
+      fetch(DATA_URL + f + '.json', { signal: AbortSignal.timeout(8000) })
+        .then(r => (r.ok ? r.json() : null))
+        .catch(() => null),
+    ),
+  ).then(([c, s, k]) => {
+    CORRECTION = c;
+    SCORES = k;
     // A day-old list of open lifts is worse than none.
-    for (const m of M) { const x = s?.mountains[keyOf(m)]; if (x && hoursOld(x.checked) < 24) { m.status = x; m.recent = resortSnow(m) || m.recent; } }
-  });
+    for (const m of M) {
+      const x = s?.mountains[keyOf(m)];
+      if (x && hoursOld(x.checked) < 24) {
+        m.status = x;
+        m.recent = resortSnow(m) || m.recent;
+      }
+    }
+  }));
 }
-const OLD_STATUS = 3;                        // hours until lifts and runs are marked as old
+const OLD_STATUS = 3; // hours until lifts and runs are marked as old
 /* What to add to each hour at the village and summit. Only tomorrow has a proven
    correction. Every other day, and a file more than 15 hours old, means no change. */
 function correctionFor(m, d, date) {
   if (d !== 1 || !CORRECTION || CORRECTION.day !== date || hoursOld(CORRECTION.made) > 15) return null;
-  const village = CORRECTION.add[keyOf(m) + '|village'], mid = CORRECTION.add[keyOf(m) + '|mid'], summit = CORRECTION.add[keyOf(m) + '|summit'];
+  const village = CORRECTION.add[keyOf(m) + '|village'],
+    mid = CORRECTION.add[keyOf(m) + '|mid'],
+    summit = CORRECTION.add[keyOf(m) + '|summit'];
   return village && mid && summit ? { village, mid, summit } : null;
 }
 /* How far off this day usually is: 4 out of 5 past misses were smaller. */
 function giveOrTake(d, fixed) {
-  const g = CORRECTION?.give_or_take_f?.[d]; if (!g || (d === 1 && !fixed)) return null;
+  const g = CORRECTION?.give_or_take_f?.[d];
+  if (!g || (d === 1 && !fixed)) return null;
   return g.village ? g : { village: g, mid: g, summit: g };
 }
 /* Total snow over the 7 days from four other weather models. Optional extra. */
 async function models(group) {
-  const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + group.map(m => m.lat) + '&longitude=' + group.map(m => m.lon) + '&elevation=' + group.map(m => Math.round(m.top / 3.28084))
-    + '&daily=snowfall_sum&models=ecmwf_ifs025,gfs_seamless,icon_seamless,gem_seamless&precipitation_unit=inch&timezone=auto&forecast_days=7';
+  const url =
+    'https://api.open-meteo.com/v1/forecast?latitude=' +
+    group.map(m => m.lat) +
+    '&longitude=' +
+    group.map(m => m.lon) +
+    '&elevation=' +
+    group.map(m => Math.round(m.top / 3.28084)) +
+    '&daily=snowfall_sum&models=ecmwf_ifs025,gfs_seamless,icon_seamless,gem_seamless&precipitation_unit=inch&timezone=auto&forecast_days=7';
   try {
-    const r = await fetch(url, { signal: AbortSignal.timeout(12000) }); if (!r.ok) return;
-    [await r.json()].flat().forEach((x, i) => { const all = Object.entries(x.daily).filter(([k, v]) => k !== 'time' && v.every(n => n != null)).map(([, v]) => v.reduce((a, n) => a + n, 0)); if (all.length) group[i].models = all; });
+    const r = await fetch(url, { signal: AbortSignal.timeout(12000) });
+    if (!r.ok) return;
+    [await r.json()].flat().forEach((x, i) => {
+      const all = Object.entries(x.daily)
+        .filter(([k, v]) => k !== 'time' && v.every(n => n != null))
+        .map(([, v]) => v.reduce((a, n) => a + n, 0));
+      if (all.length) group[i].models = all;
+    });
   } catch {}
 }
 
 /* ---------- Getting data ---------- */
 const asked = new Set();
-let waiting = [], timer = 0, trouble = '', snowDone = false;
+let waiting = [],
+  timer = 0,
+  trouble = '',
+  snowDone = false;
 // Requests are gathered for a moment and sent together, 20 mountains at a time.
 function want(m) {
   if (asked.has(m.id)) return;
-  asked.add(m.id); waiting.push(m);
-  clearTimeout(timer); timer = setTimeout(send, 60);
+  asked.add(m.id);
+  waiting.push(m);
+  clearTimeout(timer);
+  timer = setTimeout(send, 60);
 }
 async function send() {
   while (waiting.length) {
@@ -300,52 +523,101 @@ async function send() {
     // The ranking needs snow, so wait for it a little. If the snow stations are
     // slow, show the weather anyway and redraw when they answer.
     const snow = snowpack(group);
-    await Promise.all([weather(group), Promise.race([Promise.all([snow, live()]), new Promise(r => setTimeout(r, 2500))])]);
-    draw(); Promise.all([snow, live()]).then(() => { snowDone = true; draw(); }); models(group).then(draw);
+    await Promise.all([
+      weather(group),
+      Promise.race([Promise.all([snow, live()]), new Promise(r => setTimeout(r, 2500))]),
+    ]);
+    draw();
+    Promise.all([snow, live()]).then(() => {
+      snowDone = true;
+      draw();
+    });
+    models(group).then(draw);
   }
 }
 const midOf = m => (m.base + m.top) / 2;
 async function weather(group) {
   // Each mountain is asked for three times: at the village, the summit and halfway up.
   const each = f => group.flatMap(m => [f(m, 0), f(m, 1), f(m, 2)]).join(',');
-  const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + each(m => m.lat) + '&longitude=' + each(m => m.lon)
-    + '&elevation=' + each((m, i) => Math.round([m.base, m.top, midOf(m)][i] / 3.28084))
-    + '&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,snowfall,rain,weather_code'
-    + '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=7&past_days=' + PAST;
+  const url =
+    'https://api.open-meteo.com/v1/forecast?latitude=' +
+    each(m => m.lat) +
+    '&longitude=' +
+    each(m => m.lon) +
+    '&elevation=' +
+    each((m, i) => Math.round([m.base, m.top, midOf(m)][i] / 3.28084)) +
+    '&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,snowfall,rain,weather_code' +
+    '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=7&past_days=' +
+    PAST;
   try {
     // Without a limit, a stalled service would leave "Getting the forecast" up forever.
     const r = await fetch(url, { signal: AbortSignal.timeout(12000) });
     if (!r.ok) throw new Error(r.status);
     const data = await r.json();
-    group.forEach((m, i) => m.wx = [0, 1, 2].map(k => data[i * 3 + k].hourly));
+    group.forEach((m, i) => (m.wx = [0, 1, 2].map(k => data[i * 3 + k].hourly)));
     trouble = '';
   } catch (e) {
-    group.forEach(m => asked.delete(m.id));  // allow another try later
-    trouble = e.message === '429' ? 'The free weather service is busy. Wait a minute, then try again.' : 'The forecast didn’t load. Check your connection, then try again.';
+    group.forEach(m => asked.delete(m.id)); // allow another try later
+    trouble =
+      e.message === '429'
+        ? 'The free weather service is busy. Wait a minute, then try again.'
+        : 'The forecast didn’t load. Check your connection, then try again.';
   }
 }
 async function snowpack(group) {
   const ids = [...new Set(group.flatMap(m => [m.sntl, ...m.near.map(s => s.id)]).filter(Boolean))];
   if (!ids.length) return;
-  const iso = back => { const d = new Date(Date.now() - back * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const iso = back => {
+    const d = new Date(Date.now() - back * 864e5);
+    return (
+      d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+    );
+  };
   try {
-    const r = await fetch('https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=' + ids.join(',')
-      + '&elements=WTEQ,SNWD&duration=DAILY&centralTendencyType=MEDIAN&beginDate=' + iso(7) + '&endDate=' + iso(0));
+    const r = await fetch(
+      'https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=' +
+        ids.join(',') +
+        '&elements=WTEQ,SNWD&duration=DAILY&centralTendencyType=MEDIAN&beginDate=' +
+        iso(7) +
+        '&endDate=' +
+        iso(0),
+    );
     if (!r.ok) throw new Error(r.status);
-    const found = await r.json(), depths = {}, waters = {};
-    for (const s of found) for (const [code, box] of [['SNWD', depths], ['WTEQ', waters]]) box[s.stationTriplet] = s.data.find(x => x.stationElement.elementCode === code)?.values || [];
+    const found = await r.json(),
+      depths = {},
+      waters = {};
+    for (const s of found)
+      for (const [code, box] of [
+        ['SNWD', depths],
+        ['WTEQ', waters],
+      ])
+        box[s.stationTriplet] = s.data.find(x => x.stationElement.elementCode === code)?.values || [];
     for (const m of group) {
-      const at = m.near.map(s => ({ ...s, ...recentAt(waters[s.id] || [], depths[s.id] || [], iso(0)) })).filter(s => s.days);
-      if (at.length) m.stations = { at, through: at.map(s => s.through).sort().pop() };
+      const at = m.near
+        .map(s => ({ ...s, ...recentAt(waters[s.id] || [], depths[s.id] || [], iso(0)) }))
+        .filter(s => s.days);
+      if (at.length)
+        m.stations = {
+          at,
+          through: at
+            .map(s => s.through)
+            .sort()
+            .pop(),
+        };
       m.recent = resortSnow(m) || stationSnow(m);
     }
     for (const s of found) {
-      const last = code => (s.data.find(x => x.stationElement.elementCode === code)?.values || []).filter(v => v.value != null).pop();
-      const water = last('WTEQ'), depth = last('SNWD');
+      const last = code =>
+        (s.data.find(x => x.stationElement.elementCode === code)?.values || []).filter(v => v.value != null).pop();
+      const water = last('WTEQ'),
+        depth = last('SNWD');
       // Early in fall the normal is near zero and a percentage means nothing.
-      for (const m of group) if (m.sntl === s.stationTriplet && m.smi <= 10 && depth) m.deep = { inches: depth.value, date: depth.date };
-      if (!water || !(water.median >= .5)) continue;
-      for (const m of group) if (m.sntl === s.stationTriplet) m.snow = { pct: Math.round(100 * water.value / water.median), depth: depth?.value, date: water.date };
+      for (const m of group)
+        if (m.sntl === s.stationTriplet && m.smi <= 10 && depth) m.deep = { inches: depth.value, date: depth.date };
+      if (!water || !(water.median >= 0.5)) continue;
+      for (const m of group)
+        if (m.sntl === s.stationTriplet)
+          m.snow = { pct: Math.round((100 * water.value) / water.median), depth: depth?.value, date: water.date };
     }
-  } catch {}                                 // the page is still useful without it
+  } catch {} // the page is still useful without it
 }

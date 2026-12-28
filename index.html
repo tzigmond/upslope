@@ -7,7 +7,7 @@
      application-name is the everyday name, for the logo and the text on the page.
      og:site_name is the official name, for titles, the footer, search and link previews.
      They are written out here because search engines and link previews do not run our code.
-     app.js reads these two and fills in every other place. -->
+     pages/shared.js reads these two and fills in every other place. -->
 <meta name="application-name" content="Upslope">
 <meta property="og:site_name" content="Upslope Snow">
 <title>Upslope Snow</title>
@@ -16,6 +16,12 @@
 <meta property="og:description" content="Upslope Snow shows what tomorrow will feel like at Colorado ski mountains, from the village to the summit, and what to wear for it.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tzigmond.github.io/upslope/">
+<!-- The picture shown when someone shares a link. Made by tools/preview.mjs. -->
+<meta property="og:image" content="https://tzigmond.github.io/upslope/img/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A snowy Colorado mountain at sunrise, with the words: What will tomorrow feel like up there?">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#131838">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&display=swap">
@@ -80,6 +86,12 @@
 <!-- Order matters: the forecast and list first. app.js adds the map afterwards. -->
 <script src="weather.js"></script>
 <script src="map-config.js"></script>
+<script src="pages/shared.js"></script>
+<script src="pages/home.js"></script>
+<script src="pages/mountains.js"></script>
+<script src="pages/map-list.js"></script>
+<script src="pages/mountain.js"></script>
+<script src="pages/how.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

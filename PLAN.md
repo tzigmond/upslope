@@ -25,7 +25,7 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 - [x] Download the 2025-26 forecasts for the 40 stations, needed for the test (2026-27 is never downloaded)
 - [x] Line up the hours (stations are UTC-8 all year)
 - [x] Remove broken sensor readings (first 40 stations)
-- [ ] Add a `LEARN.md` entry
+- [x] Add a `LEARN.md` entry
 
 ## Design pass
 - [x] Mock up 2 different looks and choose one from screenshots
@@ -64,16 +64,25 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 - [x] Ship tomorrow's correction (also checked at 14 airports and passes: valleys 4.19 F down to 3.63 F, ridges 2.59 F down to 2.16 F)
 - [x] Lock the final model (`ml/model_lock.json`, December 27, 2026)
 - [ ] Repeat for days 2 to 7, judging each day on its own
-- [ ] Retrain on everything through 2025-26, then lock the model
-- [ ] Add a `LEARN.md` entry for each step
+- [x] Retrain on everything through 2025-26, then lock the model (tomorrow only)
+- [x] Add a `LEARN.md` entry for each step so far
+- [ ] Look into why the model runs warm, using only winters before 2025-26. The next fair test is new data
 
 ## 4. Put it on the site
-- [ ] Daily GitHub Action that runs the model and saves a small JSON file
-- [ ] Show corrected and original forecasts, with a "give or take" range
+- [x] GitHub Action that runs the model and saves a small JSON file
+- [ ] Check that the action starts by itself on its schedule (as of December 27, 2026 it has only been started by hand)
+- [x] Show corrected and original forecasts, with a "give or take" range
 - [ ] Show 7 days ahead (the site shows today plus 6 now)
-- [ ] Label summit corrections as less certain
-- [ ] Base frostbite warnings on the colder forecast
+- [x] Show how certain each height is (villages turned out less certain than summits)
+- [x] Base frostbite warnings on the colder forecast
 - [x] Score 2026-27 live with the locked model, shown on How it works. Counts only days after the lock, scored 2 days later
+
+## Code quality
+- [x] Tests for the math and the rules, plus a browser check of every page (`npm test`)
+- [x] Split the page code into one file per page, and format it
+- [x] Preview picture for shared links
+- [ ] Confirm the tests pass on GitHub after the first push
+- [ ] Tests for the Python side: lining up hours, cleaning, and scoring
 
 ## Resort data
 Checked December 27, 2026. Each site's robots.txt and terms were read.
