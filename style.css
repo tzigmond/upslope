@@ -1381,6 +1381,27 @@ footer {
   background: #131838f5;
   border: 1px solid #6a73b5;
 }
+/* The label that follows a mouse. It must never catch the pointer itself, or it would flicker. */
+#trail-hover {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  top: 0;
+  display: grid;
+  gap: 2px;
+  width: max-content;
+  max-width: 280px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #131838f5;
+  border: 1px solid #6a73b5;
+  font-size: 14px;
+  line-height: 1.3;
+  pointer-events: none;
+}
+#trail-hover b {
+  font-size: 16px;
+}
 #trail-card b {
   font-size: 18px;
   line-height: 1.2;

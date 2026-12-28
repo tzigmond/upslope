@@ -396,6 +396,11 @@ async function showTrails() {
     for (const [id, data] of Object.entries(sources)) map.addSource(id, { type: 'geojson', data });
     for (const l of trailLayers()) map.addLayer(l);
     map.on('click', tapTrail);
+    // Only with a real mouse. A finger can't hover, and phones send a fake move with each tap.
+    if (matchMedia('(hover: hover)').matches) {
+      map.on('mousemove', hoverTrail);
+      for (const gone of ['mouseout', 'movestart']) map.on(gone, () => showHover(null));
+    }
   } else for (const [id, data] of Object.entries(sources)) map.getSource(id).setData(data);
   snowPicture(m, corners);
   // The map's own thin lift lines would show twice. Lakes and roads need colors that suit snow.
@@ -483,7 +488,7 @@ function trailCamera(bearing, pitch, pad) {
 
 /* A finger is wide and a run is thin, so look a little around the tap and take the
    closest kind of thing: a line before a patch. */
-function tapTrail(e) {
+function trailAt(e) {
   const r = phoneSize() ? 14 : 7,
     box = [
       [e.point.x - r, e.point.y - r],
@@ -494,8 +499,63 @@ function tapTrail(e) {
   let hit = null;
   for (const l of [lines, ['trail-area']])
     hit ??= map.queryRenderedFeatures(e.point, { layers: l })[0] ?? map.queryRenderedFeatures(box, { layers: l })[0];
-  if (hit) $('trail-panel')?.classList.remove('up'); // on a phone the list would cover the card
-  tellTrail(hit?.properties);
+  return hit?.properties;
+}
+function tapTrail(e) {
+  const p = trailAt(e);
+  if (p) $('trail-panel')?.classList.remove('up'); // on a phone the list would cover the card
+  showHover(null); // the card says the same, so don't say it twice
+  tellTrail(p);
+}
+/* With a mouse, pointing is enough: a small label follows it. A mouse can move many times
+   per picture drawn, and looking up what is under it takes time, so look once per picture. */
+let hoverSoon = null,
+  chosen = null;
+function hoverTrail(e) {
+  const waiting = hoverSoon;
+  hoverSoon = e;
+  if (waiting) return;
+  requestAnimationFrame(() => {
+    const last = hoverSoon;
+    hoverSoon = null;
+    if (last && !map.isMoving() && map.getLayer('trail-run')) showHover(trailAt(last), last.point);
+  });
+}
+function showHover(p, at) {
+  if (!p) hoverSoon = null; // so a look that was still waiting can't bring the label back
+  let tip = $('trail-hover');
+  if (!p && !tip) return;
+  map.getCanvas().style.cursor = p ? 'pointer' : '';
+  if (!p) {
+    tip.remove();
+    return glow(chosen);
+  }
+  if (tip?.dataset.id !== String(p.id)) {
+    tip?.remove();
+    // Hidden from screen readers: they can't point, and the list has the same words.
+    tip = el('div', { id: 'trail-hover', ariaHidden: 'true' }, el('b', {}, p.name), el('span', {}, trailKind(p)));
+    tip.append(el('span', { className: 'say-' + p.state }, trailSays(p)));
+    tip.dataset.id = p.id;
+    $('stage').append(tip);
+    glow(p, chosen);
+  }
+  // Beside the pointer, on whichever side has more room.
+  const { clientWidth: w, clientHeight: h } = map.getContainer(),
+    x = at.x > w / 2 ? 'calc(-100% - 14px)' : '14px',
+    y = at.y > h / 2 ? 'calc(-100% - 10px)' : '14px';
+  tip.style.transform = `translate(${at.x}px, ${at.y}px) translate(${x}, ${y})`;
+}
+const trailKind = p =>
+    p.kind === 'lift'
+      ? 'Lift'
+      : LEVELS[p.level]
+        ? `${LEVELS[p.level].sign} ${LEVELS[p.level].name}`
+        : 'Run, difficulty not listed',
+  trailSays = p => p.say + (p.more ? ', ' + p.more : '') + '.';
+/* Light up these runs or lifts on the map. */
+function glow(...them) {
+  if (map?.getLayer('trail-chosen'))
+    map.setFilter('trail-chosen', ['in', ['get', 'id'], ['literal', them.filter(Boolean).flatMap(samePiece)]]);
 }
 /* Every piece of the run or lift someone picked, because one run is often drawn in parts. */
 const samePiece = p =>
@@ -504,11 +564,11 @@ const samePiece = p =>
     : trailData.features.filter(f => f.properties.kind === p.kind && f.properties.name === p.name).map(f => f.id);
 function tellTrail(p) {
   $('trail-card')?.remove();
-  if (map?.getLayer('trail-chosen'))
-    map.setFilter('trail-chosen', ['in', ['get', 'id'], ['literal', p ? samePiece(p) : []]]);
+  $('trail-hover')?.remove();
+  chosen = p || null;
+  glow(chosen);
   if (!p || !open) return;
-  const s = open.status,
-    level = LEVELS[p.level];
+  const s = open.status;
   $('stage').append(
     el(
       'div',
@@ -517,8 +577,8 @@ function tellTrail(p) {
         'div',
         {},
         el('b', {}, p.name),
-        el('p', {}, p.kind === 'lift' ? 'Lift' : level ? `${level.sign} ${level.name}` : 'Run, difficulty not listed'),
-        el('p', { className: 'say-' + p.state }, p.say + (p.more ? ', ' + p.more : '') + '.'),
+        el('p', {}, trailKind(p)),
+        el('p', { className: 'say-' + p.state }, trailSays(p)),
         s ? el('small', {}, `${s.source}, ${clock(s.checked)}${isOld(open) ? '. This is old.' : ''}`) : '',
       ),
       el('button', { textContent: '×', ariaLabel: 'Close', onclick: () => tellTrail(null) }),

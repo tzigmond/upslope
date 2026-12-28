@@ -196,6 +196,32 @@ test('without signal, the last forecast is shown and says when it was saved', as
   assert.equal(await first.eval("document.querySelector('#saved').hidden"), true);
 });
 
+test('the label under the mouse says what a run is and whether it is open', async () => {
+  const page = await visit('mountains/copper-mountain-co/');
+  await page.until("typeof trailPanel === 'function'");
+  // No map is drawn in the tests, so stand in for the few parts of it the label uses.
+  const said = await page.eval(`fetch('data/trails/copper-mountain-co.json').then(r => r.json()).then(t => {
+    map = { getCanvas: () => document.body, getContainer: () => document.body, getLayer: () => null };
+    const find = name => trailShapes(open, t).features.find(f => f.properties.name.startsWith(name)).properties,
+      label = () => document.querySelector('#trail-hover')?.innerText;
+    const out = {};
+    showHover(find('American Eagle'), { x: 10, y: 10 });
+    out.lift = label();
+    showHover(find('Storm King'), { x: 20, y: 10 });
+    out.closed = label();
+    out.count = document.querySelectorAll('#trail-hover').length;
+    showHover(null);
+    out.gone = label();
+    map = null;
+    return out;
+  })`);
+  assert.match(said.lift, /American Eagle[\s\S]*Lift[\s\S]*Open/);
+  assert.match(said.closed, /Storm King[\s\S]*Closed/);
+  assert.equal(said.count, 1);
+  assert.equal(said.gone, undefined);
+  noErrors();
+});
+
 test('the trail list finds runs and lifts, and its switch hides what is closed', async () => {
   const page = await visit('mountains/copper-mountain-co/');
   await page.until("typeof trailPanel === 'function'");

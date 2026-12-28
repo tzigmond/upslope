@@ -118,6 +118,12 @@ Do not build these yet. The packing list comes first, after the design pass.
 - [x] Open or closed for 9 mountains, 8 of them through Ski Run Scraper
 - [x] Works without signal: the last forecast, and any trail map someone has opened
 - [x] The week on each mountain's page: temperature, snow and gusts
+- [x] With a mouse, pointing at a run or lift shows its name, difficulty and status
+- [ ] Resorts' own snow numbers (last 24 hours, 48 hours, base depth) for the 8 Ski Run Scraper mountains, from its `data/latest-snow.json`. Replaces our estimate there, so it changes the ranking
+- [ ] Say when a mountain's data is saved for use without signal, and offer to save all trail maps at once
+- [ ] Share button, and how to add the site to a phone's home screen
+- [ ] On the mountain: name the nearest run or lift next to the "where am I" dot
+- [ ] Whereweskiing's code is public but has no license (checked December 27, 2026), so take ideas only, never code or map data
 - [ ] Aspen, Snowmass, Winter Park, Eldora and Loveland still have no open or closed status
 - [ ] Best hours to ski. Needs a real source for crowds or traffic first, so the reason is not a guess
 - [ ] Drive times to far mountains (Crested Butte, Telluride) look up to an hour too long. Check them against another source
