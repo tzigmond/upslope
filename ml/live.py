@@ -1,7 +1,8 @@
 """Step 4: use the locked model every day, and keep score in public.
 
     python ml/live.py places     once per new mountain: describe its village and summit
-    python ml/live.py            every few hours, run by .github/workflows/update.yml
+    python ml/live.py report     did we get it right? For us, not the website
+    python ml/live.py            twice a day, run by .github/workflows/update.yml
 
 It writes three things into live/, which the workflow keeps on the "data" branch:
   correction.json    degrees to add to tomorrow's forecast, for the website
@@ -25,7 +26,7 @@ LIVE = ROOT.parent / "live"
 FORECAST = "https://previous-runs-api.open-meteo.com/v1/forecast?"
 HOURS = list(range(8, 17))
 FREEZE = 16                 # from 4pm the day before, station guesses are saved and never touched again
-WAIT = 2                    # days to let late or corrected station readings arrive before scoring
+CHECK = 40                  # hours after a day begins until it is scored: 4pm the day after, so late readings are in
 now = dt.datetime.now(ZoneInfo("America/Denver"))
 read = lambda p, other: json.loads(p.read_text(encoding="utf-8")) if p.exists() else other
 
@@ -82,7 +83,7 @@ def give_or_take(lock):
 def recent_miss(scores, day, days=30, least=10):
     """Version 2 only: how far off it has been lately, before this was added. The same
     rule as recent() in lean.py. Zero until enough days have been scored."""
-    first = (dt.date.fromisoformat(day) - dt.timedelta(days=WAIT + days)).isoformat()
+    first = (dt.date.fromisoformat(day) - dt.timedelta(days=2 + days)).isoformat()
     last = [d["v2_base_lean"] for d in scores["days"] if d["day"] >= first and "v2_base_lean" in d]
     return round(float(np.mean(last)), 2) if len(last) >= least else 0.0
 
@@ -113,7 +114,7 @@ def score(lock):
     out = read(LIVE / "scores.json", {"locked": lock["locked"], "days": []})
     done = {d["day"] for d in out["days"]}
     due = [f for f in sorted((LIVE / "guesses").glob("*.json")) if f.stem not in done
-           and dt.date.fromisoformat(f.stem) <= now.date() - dt.timedelta(days=WAIT)]
+           and now >= dt.datetime.combine(dt.date.fromisoformat(f.stem), dt.time(), now.tzinfo) + dt.timedelta(hours=CHECK)]
     # The site and CLAUDE.md define the season as November to April, 8am to 4pm.
     due = [f for f in due if int(f.stem[5:7]) in (11, 12, 1, 2, 3, 4)]
     if not due:
@@ -161,6 +162,30 @@ def score(lock):
     return out
 
 
+def report(scores):
+    """Did we get it right? A private check for us, one line per day. It shows up on the
+    run's own page on GitHub (Actions > Update live data), never on the website.
+    Run it here with:  python ml/live.py report"""
+    rows = ["## Did we get it right?", "", "Average miss from 8am to 4pm, in degrees F, at our 40 stations.", "",
+            "| Day | Normal forecast | Ours | Weather Service | Version 2 | We ran | Closest |", "|---|---|---|---|---|---|---|"]
+    for d in sorted(scores["days"], key=lambda d: d["day"], reverse=True)[:14]:
+        # The other two are compared on the hours they share with ours, so these can differ a little.
+        tried = {"Normal forecast": d["plain"], "Ours": d["ours"]} | {n: d[k]["theirs"] for k, n in (("nws", "Weather Service"), ("v2", "Version 2")) if k in d}
+        lean = -d["ours_lean"]                          # saved as measured minus forecast
+        cells = [f"{tried[n]:.1f}" if n in tried else "" for n in ("Normal forecast", "Ours", "Weather Service", "Version 2")]
+        rows.append(f"| {d['day']} | " + " | ".join(cells) + f" | {abs(lean):.1f} too {'warm' if lean > 0 else 'cold'} | {min(tried, key=tried.get)} |")
+    if not scores["days"]:
+        rows.append("| none yet | | | | | | |")
+    elif t := scores.get("total"):
+        rows += ["", f"All {t['days']} days: normal forecast {t['plain']:.2f}, ours {t['ours']:.2f}. Ours was closer on {t['days_better']}."
+                 + (" That is too few days to judge by." if t["days"] < 20 else "")]
+    text = "\n".join(rows) + "\n"
+    print(text)
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+            f.write(text)
+
+
 def places():
     """Works out the ground shape at each village, middle and summit, from heights only."""
     from terrain import TERRAIN, describe
@@ -184,6 +209,8 @@ def places():
 if __name__ == "__main__":
     if "places" in sys.argv:
         sys.exit(places())
+    if "report" in sys.argv:                            # the newest scores, straight from GitHub
+        sys.exit(report(get("https://raw.githubusercontent.com/tzigmond/upslope/data/scores.json")))
     model, lock = locked_model()
     day, p = predict(pd.read_csv(ROOT / "live_places.csv"), model, lock)
     # If this run fails, the last file stays, and the site ignores it once it is old.
@@ -212,5 +239,7 @@ if __name__ == "__main__":
         except Exception as e:
             print("::warning::weather service failed:", e)
         write(path, {"saved": now.isoformat(timespec="minutes"), "model": lock["sha256"][:12], "v2_recent_miss": lately, "places": saved})
-    write(LIVE / "scores.json", score(lock))
+    scores = score(lock)
+    write(LIVE / "scores.json", scores)
+    report(scores)
     print(day, "corrected", p["place"].nunique(), "places; average change", round(p["add"].mean(), 1), "F; guesses saved:", path.exists())

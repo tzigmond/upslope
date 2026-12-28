@@ -3,9 +3,11 @@
 name: Update live data
 on:
   schedule:
-    # Twice an hour. GitHub often starts these 5 to 20 minutes late when it is busy,
-    # so odd minutes are used to stay away from the rush on the hour.
-    - cron: "7,37 * * * *"
+    # Twice a day, 7:07am and 6:07pm in Colorado (an hour later in summer time). These are
+    # in UTC. The morning run gets lifts, runs and new snow. The evening run saves our guess
+    # for tomorrow and checks yesterday's. Odd minutes avoid GitHub's rush on the hour.
+    - cron: "7 14 * * *"
+    - cron: "7 1 * * *"
   workflow_dispatch:
 permissions:
   contents: write

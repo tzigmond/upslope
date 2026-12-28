@@ -1,6 +1,6 @@
 """Lifts, runs and reported snow, straight from resorts that allow it.
 
-    python tools/status.py        run every half hour by .github/workflows/update.yml
+    python tools/status.py        run twice a day by .github/workflows/update.yml
 
 A mountain joins by having a "feed" in mountains.json, so adding one needs no code.
 Before adding a feed, read that resort's terms and robots.txt. Right now only Copper
@@ -20,7 +20,7 @@ stamp = lambda t: t.isoformat(timespec="minutes").replace("+00:00", "Z")
 
 
 def get(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "ski-conditions/1.0 (free, non-commercial; one visit every 30 minutes)"})
+    req = urllib.request.Request(url, headers={"User-Agent": "ski-conditions/1.0 (free, non-commercial; two visits a day)"})
     with urllib.request.urlopen(req, timeout=30) as r:
         return r.read().decode("utf-8")
 

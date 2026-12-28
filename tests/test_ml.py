@@ -200,7 +200,16 @@ class Scoring(unittest.TestCase):
         self.assertIsNone(nws.read_day(d, "2027-01-17", [8, 9], 4000))
 
     def test_a_day_is_not_scored_before_late_readings_are_in(self):
-        self.assertEqual(self.live_score("2026-12-21T23:00")["days"], [])
+        self.assertEqual(self.live_score("2026-12-20T23:00")["days"], [])
+
+    def test_a_day_is_scored_the_evening_after(self):
+        self.assertEqual([d["day"] for d in self.live_score("2026-12-21T15:59")["days"]], [])
+        self.assertEqual([d["day"] for d in self.live_score("2026-12-21T16:00")["days"]], ["2026-12-20"])
+
+    def test_the_private_report_names_the_closest_forecast(self):
+        with mock.patch("builtins.print") as said, mock.patch.dict("os.environ", {"GITHUB_STEP_SUMMARY": ""}):
+            live.report(self.live_score("2026-12-23T09:00"))
+        self.assertRegex(said.call_args[0][0], r"2026-12-20 \| 2.0 \| 0.5 \| 1.0 .*0.5 too cold \| Ours")
 
     def test_too_few_stations_means_no_score_yet(self):
         self.assertEqual(self.live_score("2026-12-23T09:00", silent=6)["days"], [])
