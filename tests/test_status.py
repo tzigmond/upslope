@@ -68,12 +68,20 @@ class Snow(unittest.TestCase):
         got = self.read((2, 5), [("2027-01-14", None, (3, 7)), ("2027-01-13", None, (4, 4))])
         self.assertEqual([got["h24"], got["h48"], got["h72"], got["depth"], got["published"]], [2, 5, 9, 40, "2027-01-15 05:36"])
 
+    def test_yesterdays_report_read_after_midnight_keeps_its_own_day(self):
+        got = self.read((0, 2), [("2027-01-14", None, (0, 2)), ("2027-01-13", None, (2, 2)), ("2027-01-12", None, (1, 4))])
+        self.assertEqual([got["h72"], got["published"]], [3, "2027-01-14 05:36"])
+
+    def test_a_blank_report_falls_back_to_yesterdays(self):
+        got = self.read((None, None), [("2027-01-14", None, (0, 2)), ("2027-01-13", None, (2, 2)), ("2027-01-12", None, (1, 4))])
+        self.assertEqual([got["h72"], got["published"]], [3, "2027-01-14 05:36"])
+
     def test_a_doubtful_report_is_refused(self):
         good = [("2027-01-14", None, (3, 7)), ("2027-01-13", None, (4, 4))]
         for today, before, now in [
-            ((6, 6), [("2027-01-14", None, (6, 6)), good[1]], NOW),          # stuck: the same storm, counted twice
+            ((6, 6), [("2027-01-14", None, (6, 6)), ("2027-01-13", None, (6, 6)), ("2027-01-12", None, (0, 0))], NOW),   # stuck: the same storm, counted twice
             ((2, 5), [good[0], ("2027-01-13", "2027-01-12", (4, 4))], NOW),  # an older report saved under this day
-            ((None, 5), good, NOW),
+            ((None, 5), good[1:], NOW),
             ((2, 5), good[:1], NOW),                                         # a missing day
             ((2, 5), good, NOW + dt.timedelta(hours=40)),
         ]:

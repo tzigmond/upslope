@@ -124,17 +124,27 @@ def scraper_snow(feed):
     if "snow" not in _file:
         _file["snow"] = json.loads(get(PROJECT + "latest-snow.json"))
     d = _file["snow"][feed["key"]]["data"]
+    file = lambda day: (x := json.loads(get(f"{PROJECT}{feed['key']}/snow/{day}.json"))).get("data", x)
+    if d["snowfall"]["24hour_inches"] is None:      # Aspen's is blank from midnight until the morning report
+        d = file(now.astimezone(DENVER).date() - dt.timedelta(days=1))
     seen, h24, h48 = snow_day(d)
     if now - seen > dt.timedelta(hours=36):
         raise ValueError(f"the snow report is old: {seen}")
-    before = []
-    for n in (1, 2):
-        day = seen.date() - dt.timedelta(days=n)
-        x = json.loads(get(f"{PROJECT}{feed['key']}/snow/{day}.json"))
-        then, fell, _ = snow_day(x.get("data", x))
+
+    def saved(day):
+        then, *fell = snow_day(file(day))
         if then.date() != day:
             raise ValueError(f"the report saved for {day} is from {then}")
-        before.append(fell)
+        return then, *fell
+
+    days_ago = lambda n: seen.date() - dt.timedelta(days=n)
+    then, *fell = saved(days_ago(1))
+    # Telluride and Aspen give the time the page was read, not the time it was written. So before
+    # the morning report comes out, yesterday's numbers carry today's date. Call them yesterday's.
+    if fell == [h24, h48] and abs(h24 + fell[0] - h48) > 1:
+        seen = then
+        then, *fell = saved(days_ago(1))
+    before = [fell[0], saved(days_ago(2))[1]]
     # Two days must equal today plus yesterday. If not, a report got stuck or was changed, and
     # we don't know which number to believe. An inch either way is only rounding.
     if abs(h24 + before[0] - h48) > 1:
