@@ -81,7 +81,10 @@ export function fakeInternet() {
       add,
       give_or_take_f: { 1: { village: 6, mid: 4, summit: 3 }, 2: 5 },
     },
-    'scores.json': { total: { days: 12, plain: 3.1, ours: 2.7, days_better: 9 } },
+    'scores.json': {
+      total: { days: 12, plain: 3.1, ours: 2.7, days_better: 9 },
+      nws: { days: 5, theirs: 2.9, plain: 3.2, ours: 2.6 },
+    },
     'status.json': {
       mountains: {
         'Copper Mountain|CO': {

@@ -1,0 +1,38 @@
+{
+ "locked": "2026-12-27",
+ "recipe": "trees + terrain, fall and spring, each winter's average removed, plus the last 30 days' average miss",
+ "sha256": "266bc8aa0312b9b1cdcb388fb0cf6b659f9086fdd02ab0d62e0e6dd8db9b7ccb",
+ "sklearn": "1.6.1",
+ "learned_from": [
+  "2024-01-25",
+  "2026-04-30"
+ ],
+ "stations": 40,
+ "hours": 226677,
+ "inputs": [
+  "temperature_2m_previous_day1",
+  "wind_speed_10m_previous_day1",
+  "wind_gusts_10m_previous_day1",
+  "cloud_cover_previous_day1",
+  "relative_humidity_2m_previous_day1",
+  "dew_point_2m_previous_day1",
+  "precipitation_previous_day1",
+  "shortwave_radiation_previous_day1",
+  "surface_pressure_previous_day1",
+  "hour_sin",
+  "hour_cos",
+  "year_sin",
+  "year_cos",
+  "changed",
+  "clear_calm",
+  "feet",
+  "above_500m",
+  "above_2km",
+  "above_10km",
+  "over_valley_2km",
+  "below_ridge_2km",
+  "slope",
+  "faces_south",
+  "faces_east"
+ ]
+}

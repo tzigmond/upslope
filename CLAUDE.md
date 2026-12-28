@@ -93,6 +93,7 @@ The Aspen mountains have no station within 10 miles. Castle Peak (1326:CO:SNTL) 
 - Score: average error in degrees F, 8am to 4pm, November to April.
 - **Baseline to beat:** about 2.6 F average daytime error (quick check, January to March 2026, 5 stations, 2.4 to 2.8). Subtracting the average miss barely helped, so the model must learn when the forecast misses.
 - **Fuller baseline, first 40 stations, training winters only:** 3.27 F in early 2024 and 2.93 F in 2024-25 for tomorrow (never-seen stations 3.45 and 3.23), rising to about 5.4 F at 7 days. Compare models with this, on the same days and stations.
+- **Version 2** (`ml/final2.py`) is scored live beside version 1 and never shown to visitors. So is the National Weather Service forecast (`ml/nws.py`), which the How it works page does show.
 - Ship it only if it beats the raw forecast on held-out data, one day at a time. A day that does not beat it keeps the normal forecast. If not, say so and write up why.
 
 **4. Put it on the site.** A daily GitHub Action runs the model and saves a small JSON file. Show corrected and original forecasts, plus a page with the real accuracy score, updated daily.

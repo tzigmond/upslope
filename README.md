@@ -27,6 +27,7 @@ To add a mountain, add an entry to `mountains.json`, then run `python ml/live.py
 - Weather: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)
 - Snowpack, recent snow and station temperatures: USDA NRCS SNOTEL
 - Map: [MapLibre](https://maplibre.org/), [OpenFreeMap](https://openfreemap.org/), © [OpenMapTiles](https://openmaptiles.org/), data from [OpenStreetMap](https://www.openstreetmap.org/copyright)
+- Live comparison: [National Weather Service](https://www.weather.gov/documentation/services-web-api)
 - 3D terrain: [Mapterhorn](https://mapterhorn.com/attribution)
 - Mountains: [OpenSkiMap](https://openskimap.org/), © OpenStreetMap contributors
 

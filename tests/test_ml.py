@@ -14,7 +14,7 @@ import numpy as np, pandas as pd
 
 ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT / "ml"))
-import clean, live, train                                               # noqa: E402
+import clean, live, nws, train                                               # noqa: E402
 
 DENVER = ZoneInfo("America/Denver")
 
@@ -151,6 +151,9 @@ class Scoring(unittest.TestCase):
             for day in saved:
                 places = {s: {"forecast": [local[day, s, h] - 2 for h in live.HOURS],
                               "ours": [local[day, s, h] - .5 for h in live.HOURS]} for s in st}
+                for s in st[:10]:                       # the others only cover 10 stations
+                    places[s] |= {"nws": [local[day, s, h] + 1 for h in live.HOURS], "v2_base": [local[day, s, h] - 3 for h in live.HOURS],
+                                  "v2": [local[day, s, h] - 1 for h in live.HOURS]}
                 live.write(box / "guesses" / f"{day}.json", {"places": places})
             pd.DataFrame({"place": st, "unseen": False}).to_csv(box / "live_stations.csv", index=False)
             # Some stations never report, and some miss the first hours of the day.
@@ -173,6 +176,28 @@ class Scoring(unittest.TestCase):
         self.assertAlmostEqual(out["total"]["plain"], 2)
         self.assertAlmostEqual(out["total"]["ours"], .5)
         self.assertAlmostEqual(out["days"][0]["plain_lean"], 2)          # measured minus forecast
+
+    def test_others_are_compared_on_the_same_hours_only(self):
+        out = self.live_score("2026-12-23T09:00")
+        self.assertEqual(out["nws"], {"days": 1, "hours": 90, "theirs": 1, "plain": 2, "ours": .5})
+        self.assertAlmostEqual(out["days"][0]["nws"]["lean"], -1)
+        self.assertAlmostEqual(out["days"][0]["v2_base_lean"], 3)
+        self.assertNotIn("nws_raw", out)
+
+    def test_version_2_only_uses_recent_days_and_waits_for_ten(self):
+        day = lambda d, x: {"day": d, "v2_base_lean": x}
+        nine = [day(f"2027-01-{d:02}", 2.) for d in range(1, 10)]
+        self.assertEqual(live.recent_miss({"days": nine}, "2027-01-15"), 0)
+        self.assertEqual(live.recent_miss({"days": nine + [day("2027-01-10", 2.)]}, "2027-01-15"), 2)
+        self.assertEqual(live.recent_miss({"days": nine + [day("2027-01-10", 2.), day("2026-11-01", 99.)]}, "2027-01-15"), 2)
+
+    def test_the_weather_service_forecast_is_read_by_local_hour_and_height(self):
+        at = lambda d, h, t: {"startTime": f"2027-01-{d:02}T{h:02}:00:00-07:00", "temperature": t, "temperatureUnit": "F"}
+        d = {"elevation": {"value": 3000 / 3.28084}, "periods": [at(d, h, 100 * d + h) for d in (15, 16) for h in range(24)]}
+        got = nws.read_day(d, "2027-01-16", [8, 9], 4000)
+        self.assertEqual(got["nws_raw"], [1608, 1609])
+        self.assertEqual(got["nws"], [1604.4, 1605.4])                  # 1,000 feet higher is 3.6 F colder
+        self.assertIsNone(nws.read_day(d, "2027-01-17", [8, 9], 4000))
 
     def test_a_day_is_not_scored_before_late_readings_are_in(self):
         self.assertEqual(self.live_score("2026-12-21T23:00")["days"], [])

@@ -66,7 +66,8 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 - [ ] Repeat for days 2 to 7, judging each day on its own
 - [x] Retrain on everything through 2025-26, then lock the model (tomorrow only)
 - [x] Add a `LEARN.md` entry for each step so far
-- [x] Look into why the model runs warm, using only winters before 2025-26 (`ml/lean.py`). The forecast itself changed between winters. Adding the last 30 days' average miss fixes most of it. That becomes version 2, judged on new data only
+- [x] Look into why the model runs warm, using only winters before 2025-26 (`ml/lean.py`). The forecast itself changed between winters. Adding the last 30 days' average miss fixes most of it. That is now version 2 (`ml/final2.py`), scored live beside the locked model and not shown to visitors
+- [x] Score the National Weather Service forecast live too, on the same hours, adjusted for height (`ml/nws.py`)
 
 ## 4. Put it on the site
 - [x] GitHub Action that runs the model and saves a small JSON file

@@ -5,8 +5,8 @@
 
 It writes three things into live/, which the workflow keeps on the "data" branch:
   correction.json    degrees to add to tomorrow's forecast, for the website
-  guesses/DATE.json  tomorrow's forecast and our version at 40 stations, saved the
-                     evening before, so nobody can change a guess afterwards
+  guesses/DATE.json  tomorrow's forecast, our version, version 2 and the National
+                     Weather Service at 40 stations, saved the evening before, so nobody can change a guess afterwards
   scores.json        how those guesses did once the stations have reported
 
 Winter 2026-27 is only ever scored here. Nothing in this file trains or tunes.
@@ -15,6 +15,7 @@ import datetime as dt, hashlib, json, os, sys, urllib.parse
 from zoneinfo import ZoneInfo
 os.environ.setdefault("LOKY_MAX_CPU_COUNT", "8")
 import joblib, numpy as np, pandas as pd
+import nws
 from clean import MIN_HOURS, add_local_time, clean
 from config import INPUTS, ROOT
 from download import USDA, get
@@ -34,11 +35,11 @@ def write(path, data):
     path.write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8")
 
 
-def locked_model():
+def locked_model(name="model"):
     """Refuses to run if the model file is not exactly the one that was locked."""
-    lock = json.loads((ROOT / "model_lock.json").read_text())
-    assert hashlib.sha256((ROOT / "model.joblib").read_bytes()).hexdigest() == lock["sha256"], "this is not the locked model"
-    return joblib.load(ROOT / "model.joblib"), lock
+    lock = json.loads((ROOT / f"{name}_lock.json").read_text())
+    assert hashlib.sha256((ROOT / f"{name}.joblib").read_bytes()).hexdigest() == lock["sha256"], "this is not the locked model"
+    return joblib.load(ROOT / f"{name}.joblib"), lock
 
 
 def predict(places, model, lock):
@@ -78,6 +79,35 @@ def give_or_take(lock):
     return lock["give_or_take_f"] | {"1": {"village": v["valley"]["off_by_80pct"], "mid": lock["give_or_take_f"]["1"], "summit": v["ridge"]["off_by_80pct"]}}
 
 
+def recent_miss(scores, day, days=30, least=10):
+    """Version 2 only: how far off it has been lately, before this was added. The same
+    rule as recent() in lean.py. Zero until enough days have been scored."""
+    first = (dt.date.fromisoformat(day) - dt.timedelta(days=WAIT + days)).isoformat()
+    last = [d["v2_base_lean"] for d in scores["days"] if d["day"] >= first and "v2_base_lean" in d]
+    return round(float(np.mean(last)), 2) if len(last) >= least else 0.0
+
+
+def extras(real, saved):
+    """The other forecasts saved for one day, each compared with ours on exactly the same
+    hours, so nobody wins by skipping a hard station."""
+    out = {}
+    for name in ("nws", "nws_raw", "v2", "v2_base"):
+        miss = {k: [] for k in ("theirs", "plain", "ours")}
+        for place, r in real.items():
+            g = saved[place]
+            if name in g:
+                ok = r.notna().to_numpy()
+                for k, guess in (("theirs", g[name]), ("plain", g["forecast"]), ("ours", g["ours"])):
+                    miss[k] += list((r.to_numpy() - np.array(guess, dtype=float))[ok])
+        if not miss["theirs"]:
+            continue
+        if name == "v2_base":
+            out["v2_base_lean"] = round(float(np.mean(miss["theirs"])), 3)
+        else:
+            out[name] = {"hours": len(miss["theirs"]), "lean": round(float(np.mean(miss["theirs"])), 3)} | {k: round(float(np.abs(v).mean()), 3) for k, v in miss.items()}
+    return out
+
+
 def score(lock):
     """Scores every saved day that is old enough and has not been scored yet."""
     out = read(LIVE / "scores.json", {"locked": lock["locked"], "days": []})
@@ -103,24 +133,31 @@ def score(lock):
     m = m.set_index(["day", "station", "hour"])["value"]
     new = set(st.loc[st["unseen"], "place"])
     for f in due:
-        plain, ours, stations = [], [], 0
-        for place, g in json.loads(f.read_text())["places"].items():
+        plain, ours, stations, reals = [], [], 0, {}
+        saved = json.loads(f.read_text())["places"]
+        for place, g in saved.items():
             real = m.get(f.stem, pd.Series(dtype=float)).get(place, pd.Series(dtype=float)).reindex(HOURS)
             if real.notna().sum() < MIN_HOURS:
                 continue
             stations += 1
+            reals[place] = real
             plain += list((real - np.array(g["forecast"])).dropna()); ours += list((real - np.array(g["ours"])).dropna())
         if stations < 20:
             continue                                    # most stations are silent, so try again later
         a, b = np.abs(plain), np.abs(ours)
         out["days"].append({"day": f.stem, "stations": stations, "hours": len(a), "plain": round(a.mean(), 3), "ours": round(b.mean(), 3),
-                            "plain_over5": int((a > 5).sum()), "ours_over5": int((b > 5).sum()), "plain_lean": round(np.mean(plain), 3), "ours_lean": round(np.mean(ours), 3)})
+                            "plain_over5": int((a > 5).sum()), "ours_over5": int((b > 5).sum()), "plain_lean": round(np.mean(plain), 3), "ours_lean": round(np.mean(ours), 3)} | extras(reals, saved))
     out["days"].sort(key=lambda d: d["day"])
     d = pd.DataFrame(out["days"])
     if len(d):
         n = d["hours"].sum(); avg = lambda c: round(float((d[c] * d["hours"]).sum() / n), 2)
         out["total"] = {"days": len(d), "hours": int(n), "plain": avg("plain"), "ours": avg("ours"), "plain_over5": round(d["plain_over5"].sum() / n, 3),
                         "ours_over5": round(d["ours_over5"].sum() / n, 3), "days_better": int((d["ours"] < d["plain"]).sum())}
+    for name in ("nws", "nws_raw", "v2"):
+        has = [x[name] for x in out["days"] if name in x]
+        if has:
+            n = sum(x["hours"] for x in has)
+            out[name] = {"days": len(has), "hours": n} | {k: round(sum(x[k] * x["hours"] for x in has) / n, 2) for k in ("theirs", "plain", "ours")}
     return out
 
 
@@ -154,8 +191,26 @@ if __name__ == "__main__":
                                      "add": {k: [round(float(x), 1) for x in g["add"]] for k, g in p.groupby("place")}})
     path = LIVE / "guesses" / f"{day}.json"
     if now.hour >= FREEZE and not path.exists():
-        _, s = predict(pd.read_csv(ROOT / "live_stations.csv", dtype={"place": str}), model, lock)
-        write(path, {"saved": now.isoformat(timespec="minutes"), "model": lock["sha256"][:12],
-                     "places": {k: {"forecast": [round(float(x), 1) for x in g[D1]], "ours": [round(float(x), 1) for x in g[D1] + g["add"]]} for k, g in s.groupby("place")}})
+        st = pd.read_csv(ROOT / "live_stations.csv", dtype={"place": str})
+        _, s = predict(st, model, lock)
+        tidy = lambda a: [round(float(x), 1) for x in a]
+        saved = {k: {"forecast": tidy(g[D1]), "ours": tidy(g[D1] + g["add"])} for k, g in s.groupby("place")}
+        # Two more are saved the same evening, to be scored later. Neither is shown as
+        # our forecast, and neither may stop the main guess from being saved.
+        lately = None
+        try:
+            model2, lock2 = locked_model("model2")
+            lately = recent_miss(read(LIVE / "scores.json", {"days": []}), day)
+            s["v2_base"] = s[D1] + model2.predict(s[lock2["inputs"]])
+            for k, g in s.groupby("place"):
+                saved[k] |= {"v2_base": tidy(g["v2_base"]), "v2": tidy(g["v2_base"] + lately)}
+        except Exception as e:
+            print("::warning::version 2 failed:", e)
+        try:
+            for k, x in nws.tomorrow(st[st["place"].isin(saved)], day, HOURS).items():
+                saved[k] |= x
+        except Exception as e:
+            print("::warning::weather service failed:", e)
+        write(path, {"saved": now.isoformat(timespec="minutes"), "model": lock["sha256"][:12], "v2_recent_miss": lately, "places": saved})
     write(LIVE / "scores.json", score(lock))
     print(day, "corrected", p["place"].nunique(), "places; average change", round(p["add"].mean(), 1), "F; guesses saved:", path.exists())

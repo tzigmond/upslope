@@ -205,3 +205,14 @@ Below 0 means too warm. The last two ideas together nearly remove the lean. They
 
 **Interview question.** *Your model was fine last year and is biased this year. What do you check first?*
 Check whether the inputs changed, before blaming the model. Here the forecast itself had shifted. This is called drift. Ways to handle it are to learn patterns that do not depend on the yearly average, to correct with recent errors, and to keep watching the live score.
+
+## 13. Scoring a rival model fairly
+
+**What we did.** Every evening we now save two more forecasts next to ours: the National Weather Service's, and our version 2. They are scored on the same stations and the same hours, once the readings arrive.
+
+**Why.** Beating a plain computer forecast is a low bar. People at the Weather Service adjust theirs by hand. If they beat us, we want to know, and the How it works page will say so.
+
+**What could go wrong.** A comparison can be unfair by accident. If one forecast is missing at a hard station, its average looks better, so we only compare hours that both have. And the Weather Service forecasts for a square 1.5 miles wide, at its average height. A station 500 feet higher would make them look wrong when they aren't, so we adjust for height and also keep the unadjusted score. We chose these rules before seeing any result.
+
+**Interview question.** *You have a new model that might be better than the one in use. How do you find out without risking users?*
+Run it in the shadows. It makes a prediction every day, the predictions are saved before the answer is known, and nobody sees them. After enough days, compare both on the same cases. This is called shadow testing.
