@@ -7,39 +7,52 @@
      application-name is the everyday name, for the logo and the text on the page.
      og:site_name is the official name, for titles, the footer, search and link previews.
      They are written out here because search engines and link previews do not run our code.
-     pages/shared.js reads these two and fills in every other place. -->
+     tools/build_pages.mjs and pages/shared.js fill in every other place. -->
 <meta name="application-name" content="Upslope">
 <meta property="og:site_name" content="Upslope Snow">
-<title>Upslope Snow</title>
-<meta property="og:title" content="Upslope Snow">
-<meta name="description" content="Upslope Snow shows what tomorrow will feel like at Colorado ski mountains, from the village to the summit, and what to wear for it.">
-<meta property="og:description" content="Upslope Snow shows what tomorrow will feel like at Colorado ski mountains, from the village to the summit, and what to wear for it.">
+<!-- The site's full address. If it ever moves, change it here and run "npm run build". -->
+<meta name="site-address" content="https://tzigmond.github.io/upslope/">
+<!-- Everything between "build" marks is written by tools/build_pages.mjs. Don't edit it here:
+     change pages/text.js or tools/how.html, then run "npm run build". -->
+<!-- build:head -->
+<base href="./">
+<title>Colorado ski weather for tomorrow | Upslope Snow</title>
+<meta name="description" content="See what tomorrow will feel like at 9 Colorado ski mountains, from village to summit, with snow, wind, what to wear and the best pick for the drive.">
+<link rel="canonical" href="https://tzigmond.github.io/upslope/">
+<meta property="og:title" content="Colorado ski weather for tomorrow | Upslope Snow">
+<meta property="og:description" content="See what tomorrow will feel like at 9 Colorado ski mountains, from village to summit, with snow, wind, what to wear and the best pick for the drive.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tzigmond.github.io/upslope/">
-<!-- The picture shown when someone shares a link. Made by tools/preview.mjs. -->
-<meta property="og:image" content="https://tzigmond.github.io/upslope/img/preview.jpg">
+<meta property="og:image" content="https://tzigmond.github.io/upslope/img/preview/home.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A snowy Colorado mountain at sunrise, with the words: What will tomorrow feel like up there?">
+<meta property="og:image:alt" content="A snowy Colorado mountain at sunrise, drawn in 3D, with the words: What will tomorrow feel like up there?">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://tzigmond.github.io/upslope/#site","name":"Upslope Snow","alternateName":"Upslope","url":"https://tzigmond.github.io/upslope/"},{"@type":"WebPage","@id":"https://tzigmond.github.io/upslope/","url":"https://tzigmond.github.io/upslope/","name":"Colorado ski weather for tomorrow | Upslope Snow","description":"See what tomorrow will feel like at 9 Colorado ski mountains, from village to summit, with snow, wind, what to wear and the best pick for the drive.","inLanguage":"en-US","isPartOf":{"@id":"https://tzigmond.github.io/upslope/#site"}}]}</script>
+<!-- /build -->
 <meta name="theme-color" content="#131838">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&display=swap">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
+<link rel="preload" href="mountains.json" as="fetch" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-view="home">
 <div id="app">
   <header>
-    <a class="brand" href="#"><span data-name="short"></span></a>
+    <a class="brand" href="./"><span data-name="short">Upslope</span></a>
     <nav id="menu" aria-label="Main">
-      <a href="#" data-to="home">Home</a><a href="#map" data-to="map">Map</a><a href="#mountains" data-to="mountains">Mountains</a><a href="#how" data-to="how">How it works</a>
+      <a href="./" data-to="home">Home</a><a href="map/" data-to="map">Map</a><a href="mountains/" data-to="mountains">Mountains</a><a href="how-it-works/" data-to="how">How it works</a>
     </nav>
     <!-- "Sign in" will go here, at the right end. -->
   </header>
   <!-- This row stays at the top while scrolling. The switch has its own space at the right
        end, so it can never cover the page or be cut off. One button, so any tap switches. -->
   <div id="dayrow"><nav id="days" aria-label="Day"></nav><button id="units"><span data-u="F">°F</span><span data-u="C">°C</span></button></div>
-  <section id="lead" aria-live="polite"><p class="soft">Getting the forecast…</p></section>
+  <section id="lead" aria-live="polite"><!-- build:lead -->
+<h1 class="hello">Tomorrow at 9 Colorado ski mountains</h1><p class="soft">Getting the forecast…</p>
+<!-- /build --></section>
   <section id="stage" aria-label="Map"><img id="still" alt="" hidden><div id="map-box"></div><div id="pins"></div><p id="credit"></p></section>
   <main id="panel">
     <div id="tools" hidden>
@@ -49,43 +62,24 @@
         <select id="state" aria-label="State" hidden></select>
       </div>
     </div>
-    <div id="list"></div>
-    <!-- Plain text that never depends on the forecast, so it is written here and shown on its own page. -->
-    <!-- The ids must not match the page names in the address (#map, #how), or the browser would scroll to them. -->
-    <article id="how-page" hidden>
-      <h1 tabindex="-1">How it works</h1>
-      <h2>The forecast</h2>
-      <p><span data-name="short"></span> asks a free weather service, Open-Meteo, for the forecast at three exact heights on each mountain: the village, halfway up, and the summit. Cold and wind are combined into one "feels like" number with the National Weather Service wind chill formula.</p>
-      <h2>The snow</h2>
-      <p>If a resort lets us read its snow report, we show its number. Otherwise we estimate. Government stations weigh the snow, and about 10 inches of new snow adds 1 inch of water. We average up to three stations within 10 miles and mark the answer "estimate".</p>
-      <h2>Lifts and runs</h2>
-      <p>These come from the resort's own report, and we check it about every half hour. We only use resorts whose rules allow it, which right now is just Copper. Everywhere else says "no data". We never guess what is open.</p>
-      <h2>The ranking</h2>
-      <p>New snow counts the most, then how the season's snowpack compares with normal, then warmth and light wind. The drive counts too, starting from Denver unless you change it. Up to 2 hours it hardly matters, and after that a mountain needs clearly better snow to win. How much each thing counts is our own judgment. A mountain with no snow reading is marked "ranked without snow data" and is never the top pick.</p>
-      <h2>How we correct tomorrow's temperature</h2>
-      <p>The normal forecast sees the land in squares miles wide, so it misses cold air settling in valleys. We trained a model on three winters of forecasts and real readings from 40 mountain stations. It guesses how far off tomorrow's forecast will be, and we adjust for that. The normal forecast is always shown too.</p>
-      <h2>Does it work?</h2>
-      <p>Yes, by a little. We tested it once on winter 2025-26, from 8am to 4pm, at places it had never seen:</p>
-      <table>
-        <thead><tr><th>Average miss</th><th>Normal</th><th>Ours</th></tr></thead>
-        <tbody>
-          <tr><th>11 mountain stations</th><td>2.8°F</td><td>2.5°F</td></tr>
-          <tr><th>8 valley airports</th><td>4.2°F</td><td>3.6°F</td></tr>
-          <tr><th>6 ridges and passes</th><td>2.6°F</td><td>2.2°F</td></tr>
-        </tbody>
-      </table>
-      <p>It is not better everywhere. It did worse at 1 of the 14 airports and passes, and at 4 of our 40 stations. It can also run a little warm, so frostbite warnings use whichever forecast is colder. Other days show the normal forecast, because we have not tested a correction for them yet.</p>
-      <h2>This winter, live</h2>
-      <p id="live-score"></p>
-      <h2>What to be careful about</h2>
-      <p>Exposed ridges are often windier than shown. Forecasts can be wrong, so check with the resort before you go. <span data-name="short"></span> is not a tool for avalanche decisions.</p>
-    </article>
-    <footer>Weather from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Snow from USDA NRCS SNOTEL stations and Copper Mountain's snow report. Lifts and runs from Copper Mountain. Mountains from <a href="https://openskimap.org/">OpenSkiMap</a>. Map from <a href="https://openfreemap.org/">OpenFreeMap</a>, © OpenMapTiles, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Terrain from <a href="https://mapterhorn.com/attribution">Mapterhorn</a>. Forecasts can be wrong, and exposed ridges are often windier than shown.<br><br><span data-name="full"></span>. Not affiliated with Upslope Brewing Company, Ikon, Epic or any ski resort.</footer>
+    <div id="list"><!-- build:list -->
+<ul class="plain"><li><a href="mountains/arapahoe-basin-co/">Arapahoe Basin</a>, 10,791 ft to 12,477 ft</li><li><a href="mountains/aspen-highlands-co/">Aspen Highlands</a>, 8,071 ft to 11,572 ft</li><li><a href="mountains/aspen-mountain-co/">Aspen Mountain</a>, 7,956 ft to 11,257 ft</li><li><a href="mountains/buttermilk-co/">Buttermilk</a>, 7,871 ft to 9,882 ft</li><li><a href="mountains/copper-mountain-co/">Copper Mountain</a>, 9,708 ft to 12,323 ft</li><li><a href="mountains/eldora-co/">Eldora</a>, 9,255 ft to 10,607 ft</li><li><a href="mountains/snowmass-co/">Snowmass</a>, 8,117 ft to 12,530 ft</li><li><a href="mountains/steamboat-co/">Steamboat</a>, 6,811 ft to 10,541 ft</li><li><a href="mountains/winter-park-co/">Winter Park</a>, 9,091 ft to 11,988 ft</li></ul>
+<!-- /build --></div>
+    <article id="how-page"><!-- build:how -->
+
+<!-- /build --></article>
+    <section id="about"><!-- build:about -->
+<h2>Colorado ski weather, from village to summit</h2>
+<p>A normal forecast gives one number for a whole mountain. Upslope gives three, because the village and the summit can feel like different days. Tomorrow’s temperatures are corrected with a model trained on real mountain stations. <a href="how-it-works/">See how it works and how accurate it is</a>.</p>
+<!-- /build --></section>
+    <footer>Weather from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Snow from USDA NRCS SNOTEL stations and Copper Mountain's snow report. Lifts and runs from Copper Mountain. Mountains from <a href="https://openskimap.org/">OpenSkiMap</a>. Map from <a href="https://openfreemap.org/">OpenFreeMap</a>, © OpenMapTiles, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Terrain from <a href="https://mapterhorn.com/attribution">Mapterhorn</a>. Forecasts can be wrong, and exposed ridges are often windier than shown.<br><br><span data-name="full">Upslope Snow</span>. Not affiliated with Upslope Brewing Company, Ikon, Epic or any ski resort.</footer>
   </main>
 </div>
+<noscript><p class="note">The live numbers need JavaScript. Everything else on this page is above.</p></noscript>
 <!-- Order matters: the forecast and list first. app.js adds the map afterwards. -->
 <script src="weather.js"></script>
 <script src="map-config.js"></script>
+<script src="pages/text.js"></script>
 <script src="pages/shared.js"></script>
 <script src="pages/home.js"></script>
 <script src="pages/mountains.js"></script>

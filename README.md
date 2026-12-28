@@ -21,7 +21,7 @@ npm test
 ```
 Needs Node 22 or newer and Chrome, with nothing to install. The tests check the wind chill, snow, clothing, warning and ranking rules, then open every page in Chrome with made-up weather. GitHub runs them on every push. `npm run format` tidies the code.
 
-To add a mountain, add an entry to `mountains.json`, then run `python ml/live.py places` for the model, `python tools/snow_stations.py` to find its nearby snow stations, `python tools/drive_times.py` for drive times, `python tools/map_points.py` to place its village and summit on the 3D map, and `node tools/stills.mjs` to take its pictures. `data/all_us_mountains.json` has the rest of the US ready to copy from.
+To add a mountain, add an entry to `mountains.json`, then run `python ml/live.py places` for the model, `python tools/snow_stations.py` to find its nearby snow stations, `python tools/drive_times.py` for drive times, `python tools/map_points.py` to place its village and summit on the 3D map, `node tools/stills.mjs` to take its pictures, `node tools/preview.mjs` for its link preview, and `npm run build` to write its page. `data/all_us_mountains.json` has the rest of the US ready to copy from.
 
 ## Credits
 - Weather: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)

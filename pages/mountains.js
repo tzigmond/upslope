@@ -15,11 +15,11 @@ function drawMountains() {
         .sort((a, b) => a.name.localeCompare(b.name))
         .map(m => {
           const d = skiDay(m, day),
-            img = el('img', { src: picture(m), alt: '', loading: 'lazy', onerror: () => img.remove() });
+            img = el('img', { src: picture(m), alt: describe(m), loading: 'lazy', onerror: () => img.remove() });
           return el(
             'article',
             { className: 'tile' },
-            el('a', { href: linkOf(m) }, img, el('h2', {}, m.name)),
+            el('a', { href: pathOf(m) }, img, el('h2', {}, m.name)),
             star(m),
             el('p', {}, d ? `Summit ${degU(d.top[1].f)}, village ${degU(d.base[1].f)}` : 'Loading…'),
             el(

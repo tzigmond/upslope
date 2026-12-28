@@ -288,8 +288,8 @@ function drawPins() {
       const d = ready(m);
       if (!d) continue;
       const b = el(
-        'button',
-        { className: 'pin', onclick: () => go(m) },
+        'a',
+        { className: 'pin', href: pathOf(m) },
         tag(d.top[1].f),
         el('span', {}, SHORT[m.name] || m.name),
       );

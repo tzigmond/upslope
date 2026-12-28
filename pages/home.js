@@ -98,7 +98,7 @@ const isOld = m => hoursOld(m.status.checked) > OLD_STATUS;
 // Our own plain labels. The real pass logos are trademarks, and using them could look
 // like Ikon or Epic had approved this site.
 const passes = m =>
-  el('span', { className: 'passes' }, ...m.pass.map(p => el('span', { className: 'pass' }, PASSES[p] || p)));
+  el('span', { className: 'passes' }, ...m.pass.map(p => el('span', { className: 'pass' }, PASS_NAMES[p] || p)));
 
 /* One small bar per day, then the total. Every bar in the table shares one scale, so a
    taller bar always means more snow, whichever mountain it belongs to. */
@@ -158,7 +158,7 @@ function table() {
     el(
       'tr',
       {},
-      role(el('td', { className: 'c-star' }), 'cell'),
+      role(el('th', { scope: 'col', className: 'c-star', ariaLabel: 'Favorite' }), 'columnheader'),
       ...COLUMNS.map(c => {
         const on = c.key === sorted.by,
           th = role(
@@ -193,7 +193,7 @@ function table() {
           'tr',
           { className: fav(m) ? 'fav' : '' },
           role(el('td', { className: 'c-star' }, star(m)), 'cell'),
-          role(el('th', { scope: 'row', className: 'c-name' }, el('a', { href: linkOf(m) }, m.name)), 'rowheader'),
+          role(el('th', { scope: 'row', className: 'c-name' }, el('a', { href: pathOf(m) }, m.name)), 'rowheader'),
           ...COLUMNS.slice(1).map(c => {
             const v = c.cell(m, d),
               wait = !d || !snowDone,
@@ -246,13 +246,13 @@ function preview() {
   const m = eligible(M).filter(x => x !== pick)[0];
   if (!m) return '';
   const d = skiDay(m, day),
-    spots = SPOTS[linkOf(m).slice(1)];
+    spots = SPOTS[slugOf(m)];
   const shot = el(
     'div',
     { className: 'shot' },
     el('img', {
       src: picture(m),
-      alt: `3D view of ${m.name}`,
+      alt: describe(m),
       loading: 'lazy',
       onerror: () => shot.classList.add('bare'),
     }),
@@ -276,7 +276,7 @@ function preview() {
     el('h2', {}, `See ${m.name} in 3D`),
     el(
       'a',
-      { className: 'peek', href: linkOf(m) },
+      { className: 'peek', href: pathOf(m) },
       shot,
       el('p', {}, `${m.name}: ${reason(m, d)}. `, el('span', { className: 'link' }, 'Open the full page')),
     ),

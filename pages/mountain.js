@@ -6,7 +6,7 @@ function drawMountain(m) {
   const d = skiDay(m, day),
     title = el('h1', { tabIndex: -1 }, m.name);
   const top = [
-    el('button', { className: 'back', onclick: () => go(null) }, 'All mountains'),
+    el('a', { className: 'back', href: PATHS.mountains }, 'All mountains'),
     el('div', { className: 'name' }, title, star(m)),
   ];
   if (!d) {

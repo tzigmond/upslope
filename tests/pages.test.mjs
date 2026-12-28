@@ -16,13 +16,13 @@ after(async () => {
 });
 
 /* Opens one page. The map library is blocked, which also proves the site works without it. */
-async function visit(hash = '', { width = 390, extra = '' } = {}) {
+async function visit(path = '', { width = 390, extra = '' } = {}) {
   const page = await chrome.page(width, 844, 1, width < 800);
   await page.cmd('Emulation.setTimezoneOverride', { timezoneId: 'America/Denver' });
   await page.cmd('Page.addScriptToEvaluateOnNewDocument', { source: `(${fakeInternet})();${extra}` });
   await page.cmd('Network.enable');
   await page.cmd('Network.setBlockedURLs', { urls: ['*unpkg.com*', '*fonts.googleapis.com*'] });
-  await page.go(site.url + hash);
+  await page.go(site.url + path);
   const ready = await page.until(
     "typeof snowDone !== 'undefined' && (snowDone || trouble) && !!document.querySelector('#lead').innerText",
     10000,
@@ -39,7 +39,7 @@ const noErrors = () =>
 test('home shows a pick, its reason, and all the mountains', async () => {
   const page = await visit();
   const seen =
-    await page.eval(`({ pick: document.querySelector('#lead h1').textContent, best: pick.name, why: document.querySelector('.why').textContent,
+    await page.eval(`({ pick: document.querySelector('#lead h1 a').textContent, best: pick.name, why: document.querySelector('.why').textContent,
     rows: document.querySelectorAll('.all tbody tr').length, mountains: M.length, wide: document.documentElement.scrollWidth - innerWidth })`);
   assert.equal(seen.pick, seen.best);
   assert.match(seen.why, /^(Beats|Nearly tied with) /);
@@ -48,14 +48,42 @@ test('home shows a pick, its reason, and all the mountains', async () => {
   noErrors();
 });
 
-test('every page and every mountain opens without an error', async () => {
+test('every page and every mountain has its own address, title and heading', async () => {
   const page = await visit();
-  const titles =
-    await page.eval(`(async () => { const out = []; for (const x of ['map', 'mountains', 'how', ...M.map(m => linkOf(m).slice(1))]) {
-    location.hash = x; await new Promise(r => setTimeout(r, 60)); out.push(document.querySelector(x === 'how' ? '#how-page h1' : '#lead h1')?.textContent); } return out })()`);
-  assert.equal(titles.length, 12);
-  assert.ok(titles.every(Boolean), 'a page has no heading: ' + titles);
+  const paths = await page.eval('[...Object.values(PATHS), ...M.map(pathOf)]');
+  const seen = [];
+  for (const path of paths) {
+    await page.go(site.url + path);
+    await page.until(
+      `location.pathname === '/${path}' && typeof M !== 'undefined' && M.length && !!document.querySelector('.now, .tile, #how-page h1, .plot svg')`,
+      8000,
+    );
+    seen.push(
+      await page.eval(`({ title: document.title, address: document.querySelector('link[rel=canonical]').href,
+      headings: [...document.querySelectorAll('h1')].filter(h => h.offsetParent).length, words: document.body.innerText.split(/\\s+/).length })`),
+    );
+  }
+  assert.equal(new Set(seen.map(s => s.title)).size, paths.length, 'two pages share a title');
+  seen.forEach((s, i) => {
+    assert.ok(s.address.endsWith('/upslope/' + paths[i]), s.address);
+    assert.equal(s.headings, 1, paths[i] + ' needs exactly one main heading');
+    assert.ok(s.words > 100, paths[i] + ' has almost no text');
+  });
   noErrors();
+});
+
+test('links move between pages without reloading, and the back button works', async () => {
+  const page = await visit('mountains/');
+  await page.eval("window.same = true; document.querySelector('.tile a').click()");
+  assert.equal(await page.eval('same && location.pathname'), '/mountains/arapahoe-basin-co/');
+  assert.match(await page.eval('document.title'), /^Arapahoe Basin weather/);
+  await page.eval('history.back()');
+  assert.ok((await page.until("same && location.pathname === '/mountains/' && view === 'mountains'", 3000)) >= 0);
+});
+
+test('links from before the pages had addresses still work', async () => {
+  const page = await visit('#eldora-co');
+  assert.equal(await page.eval('location.pathname + open.name'), '/mountains/eldora-co/Eldora');
 });
 
 test('favorites move to the top and survive a reload', async () => {

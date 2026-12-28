@@ -12,16 +12,14 @@ function draw() {
     py = $('panel').scrollTop;
   pick = eligible(M)[0] || null;
   document.body.dataset.view = view;
-  document.title =
-    (open ? open.name + ' | ' : { map: 'Map | ', mountains: 'Mountains | ', how: 'How it works | ' }[view] || '') +
-    NAMES.full;
+  setMeta();
   document
     .querySelectorAll('#menu a')
     .forEach(a => (a.dataset.to === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   document.querySelectorAll('#days button').forEach((b, i) => b.setAttribute('aria-pressed', i === day));
   document.querySelectorAll('#units span').forEach(s => s.classList.toggle('on', s.dataset.u === S.unit));
   $('units').ariaLabel =
-    S.unit === 'F' ? 'Temperatures in Fahrenheit. Switch to Celsius' : 'Temperatures in Celsius. Switch to Fahrenheit';
+    S.unit === 'F' ? '°F °C: showing Fahrenheit. Switch to Celsius' : '°F °C: showing Celsius. Switch to Fahrenheit';
   document.querySelectorAll('#passes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === S.pass));
   $('tools').hidden = view !== 'map';
   $('how-page').hidden = view !== 'how';
@@ -37,6 +35,7 @@ function draw() {
     src = m ? picture(m, phoneSize()) : '';
   $('still').hidden = !m || lost.has(src);
   if (m && $('still').getAttribute('src') !== src) $('still').src = src;
+  if (m) $('still').alt = describe(m);
   $('credit').textContent = m ? MAP_CONFIG.credit : '';
   if (typeof drawPins === 'function') drawPins();
   scrollTo(0, y);
@@ -50,14 +49,33 @@ function draw() {
   else if (cls === 'star') $('lead').querySelector('.star')?.focus({ preventScroll: true });
 }
 
-// The address bar holds the page, so the back button works and any page can be
-// shared as a link.
+/* Keeps the title, description and address tags right as people move around, so a
+   shared or saved link always describes the page it came from. */
+function setMeta() {
+  const { title, description } = metaOf(view, open, M, NAMES.full),
+    address = document.querySelector('[name=site-address]').content + (open ? pathOf(open) : PATHS[view]);
+  if (document.title === title) return;
+  document.title = title;
+  for (const [tag, text] of [
+    ['name=description', description],
+    ['property="og:title"', title],
+    ['property="og:description"', description],
+    ['property="og:url"', address],
+  ])
+    document.querySelector(`meta[${tag}]`).content = text;
+  document.querySelector('link[rel=canonical]').href = address;
+}
+
+/* ---------- Moving between pages ----------
+   Every page has a real address and works when opened directly. Once our code is running,
+   a click only swaps the words and moves the map we already have, which is much faster
+   than loading a new page. The address bar still changes, so back and sharing work. */
 function route(move) {
-  const was = location.hash,
-    name = was.slice(1),
+  const path = location.href.split(/[?#]/)[0].slice(ROOT.length).replace('index.html', ''),
     before = open ? keyOf(open) : view;
-  open = M.find(m => linkOf(m) === was) || null;
-  view = open ? 'mountain' : PAGES.includes(name) ? name : 'home';
+  open = M.find(m => pathOf(m) === path) || null;
+  view = open ? 'mountain' : Object.keys(PATHS).find(v => PATHS[v] === path) || 'home';
+  $('about').innerHTML = open ? aboutHtml(open, M) : view === 'home' ? homeAbout(M, NAMES.short) : '';
   draw();
   if (move && before !== (open ? keyOf(open) : view)) {
     scrollTo(0, 0);
@@ -67,7 +85,35 @@ function route(move) {
   if (typeof camera === 'function') camera(move);
   getMap();
 }
-addEventListener('hashchange', () => route(true));
+function visit(address) {
+  // Only the How it works page carries its long text, so going there is a normal page load.
+  if (address === ROOT + PATHS.how && !document.querySelector('#how-page h1')) return location.assign(address);
+  if (address !== location.href) history.pushState(null, '', address);
+  route(true);
+}
+addEventListener('click', e => {
+  const a = e.target.closest?.('a[href]');
+  // Leave new tabs, downloads and other websites to the browser.
+  if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || a.target || !M.length)
+    return;
+  const path = a.href.startsWith(ROOT) ? a.href.slice(ROOT.length) : null;
+  if (path == null || !(Object.values(PATHS).includes(path) || M.some(m => pathOf(m) === path))) return;
+  e.preventDefault();
+  visit(a.href);
+});
+addEventListener('popstate', () => route(true));
+
+/* Links from before December 27, 2026 looked like #copper-mountain-co. They still work. */
+function oldLink() {
+  const name = location.hash.slice(1),
+    m = M.find(m => slugOf(m) === name),
+    path = m ? pathOf(m) : { map: PATHS.map, mountains: PATHS.mountains, how: PATHS.how }[name];
+  if (path == null) return false;
+  if (name === 'how') location.replace(ROOT + path);
+  else history.replaceState(null, '', ROOT + path);
+  return true;
+}
+addEventListener('hashchange', () => oldLink() && route(true));
 let sizing;
 addEventListener('resize', () => {
   clearTimeout(sizing);
@@ -118,7 +164,7 @@ $('still').onerror = () => {
    never hide mountains with no visible way to undo it. */
 function filters() {
   const states = [...new Set(M.map(m => m.st))].sort(),
-    passes = Object.keys(PASSES).filter(p => M.some(m => m.pass.includes(p)));
+    passes = Object.keys(PASS_NAMES).filter(p => M.some(m => m.pass.includes(p)));
   const pickPass = passes.length > 1,
     pickState = states.length > 1;
   $('passes').hidden = !pickPass;
@@ -127,7 +173,7 @@ function filters() {
   if (!pickPass || !['all', 'both', ...passes].includes(S.pass)) S.pass = 'all';
   if (!pickState || !states.includes(S.state)) S.state = 'US';
   if (pickPass)
-    for (const [p, name] of [...passes.map(p => [p, PASSES[p]]), ['both', 'Any pass'], ['all', 'All']]) {
+    for (const [p, name] of [...passes.map(p => [p, PASS_NAMES[p]]), ['both', 'Any pass'], ['all', 'All']]) {
       const b = el('button', {
         textContent: name,
         onclick: () => {
@@ -193,5 +239,6 @@ let SPOTS = {}; // where the summit and village sit in each still picture
     })
     .catch(() => {});
   filters();
+  oldLink();
   route(false);
 })();

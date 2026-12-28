@@ -16,12 +16,13 @@ All three should be easy to see on a phone in a few seconds.
 ## Scope
 - **Now:** the 9 Colorado Ikon mountains: Arapahoe Basin, Copper, Eldora, Steamboat, Winter Park, Aspen Mountain, Aspen Highlands, Buttermilk, Snowmass.
 - **Next:** all Ikon mountains, then Epic and the rest of the US.
-- One mountain = one entry in `mountains.json`. Adding one should never need code changes. Afterwards run `python ml/live.py places` for the model, `tools/snow_stations.py` for its nearby snow stations, `tools/drive_times.py` for its drive times, `tools/map_points.py` for its 3D labels, and `tools/stills.mjs` for its pictures.
+- One mountain = one entry in `mountains.json`. Adding one should never need code changes. Afterwards run `python ml/live.py places` for the model, `tools/snow_stations.py` for its nearby snow stations, `tools/drive_times.py` for its drive times, `tools/map_points.py` for its 3D labels, `tools/stills.mjs` for its pictures, `tools/preview.mjs` for its link preview, and `npm run build` for its page.
 - **Later, do not build yet:** too cold / good / too hot buttons, AI written morning report, I-70 traffic, crowds, phone app.
 
 ## Rules
 - Free to host on GitHub Pages. No server, no paid APIs, no secret keys. Open-Meteo is free for non-commercial use only, so no ads or charging.
-- Python for data and ML, plain HTML/CSS/JS for the site. One file per page in `pages/`, with the shared pieces in `pages/shared.js`. No build step.
+- Python for data and ML, plain HTML/CSS/JS for the site. One file per page in `pages/`, with the shared pieces in `pages/shared.js`.
+- **Every page has a real address** (`mountains/copper-mountain-co/`), saved as its own file so search engines can read it. After changing `index.html`, `pages/text.js`, `tools/how.html` or `mountains.json`, run `npm run build`. The tests fail if you forget. Visitors' browsers still need no build.
 - Run `npm test` and `npm run format` before every commit.
 - Never show an accuracy claim that did not come from the held-out test.
 - Credit Open-Meteo, USDA NRCS and OpenStreetMap. Say the site is not affiliated with Upslope Brewing Company, Ikon, Epic or any ski resort.

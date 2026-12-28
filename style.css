@@ -71,6 +71,13 @@ small {
   font-weight: 600;
 }
 
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-weight: 400 800;
+  font-display: swap;
+  src: url(fonts/bricolage-grotesque.woff2) format('woff2');
+}
+
 /* Top bar */
 header {
   display: flex;
@@ -120,7 +127,11 @@ header {
 #units:focus-visible {
   border-radius: 99px;
 }
-.pick {
+#lead h1 .pick {
+  display: block;
+  font-size: 16px;
+  line-height: 1.45;
+  letter-spacing: 0;
   font-weight: 600;
   color: var(--glow);
 }
@@ -206,7 +217,63 @@ header {
   letter-spacing: -0.04em;
   color: var(--ink);
 }
+.hello {
+  text-wrap: balance;
+}
+#lead h1 a {
+  text-decoration: none;
+}
+/* Room for the words before they arrive, so nothing jumps when they do. */
+#days {
+  min-height: 47px;
+}
+[data-view='how'] :is(#dayrow, #lead, #stage) {
+  display: none;
+}
+[data-view='mountain'] #list {
+  min-height: 100vh;
+}
+@media (max-width: 799px) {
+  [data-view='mountain'] #lead {
+    min-height: 250px;
+  }
+  :is([data-view='home'], [data-view='map']) #lead {
+    min-height: 474px;
+  }
+}
+@media (min-width: 800px) {
+  [data-view='home'] #lead {
+    min-height: 438px;
+  }
+  [data-view='map'] #lead {
+    min-height: 458px;
+  }
+}
+/* The plain list of links that is sent with the page, until the live one replaces it. */
+.plain {
+  list-style: none;
+  margin: 0;
+  padding: 14px 18px;
+  line-height: 2.2;
+}
+#about {
+  padding: 24px 18px 0;
+  max-width: calc(68ch + 36px);
+}
+#about:not(:has(h2)) {
+  display: none;
+}
+#about h2 {
+  font-size: 20px;
+  margin-bottom: 6px;
+}
+#about p + p {
+  margin-top: 10px;
+}
 .back {
+  display: inline-block;
+  line-height: 44px;
+  text-decoration: none;
   color: var(--soft);
   font-weight: 600;
   min-height: 44px;
@@ -730,7 +797,7 @@ header {
     text-align: left;
   }
   .all .unit,
-  .all thead td {
+  .all thead .c-star {
     display: none;
   }
   .all thead tr {
@@ -953,6 +1020,8 @@ input {
   align-self: start;
 }
 .item .open {
+  display: block;
+  text-decoration: none;
   font-size: 19px;
   font-weight: 700;
   line-height: 1.15;
@@ -1360,5 +1429,16 @@ footer {
 @media (prefers-reduced-motion: reduce) {
   #map-box {
     transition: none;
+  }
+}
+
+/* Labels on the map are links now, but they should still look like labels. */
+.pin {
+  text-decoration: none;
+}
+@media (min-width: 1181px) {
+  .all thead .c-name {
+    text-align: left;
+    padding-left: 0;
   }
 }

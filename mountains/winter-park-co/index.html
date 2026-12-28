@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- THE SITE'S NAMES. Change them here and nowhere else in the code.
+     application-name is the everyday name, for the logo and the text on the page.
+     og:site_name is the official name, for titles, the footer, search and link previews.
+     They are written out here because search engines and link previews do not run our code.
+     tools/build_pages.mjs and pages/shared.js fill in every other place. -->
+<meta name="application-name" content="Upslope">
+<meta property="og:site_name" content="Upslope Snow">
+<!-- The site's full address. If it ever moves, change it here and run "npm run build". -->
+<meta name="site-address" content="https://tzigmond.github.io/upslope/">
+<!-- Everything between "build" marks is written by tools/build_pages.mjs. Don't edit it here:
+     change pages/text.js or tools/how.html, then run "npm run build". -->
+<!-- build:head -->
+<base href="../../">
+<title>Winter Park weather tomorrow: summit and village | Upslope Snow</title>
+<meta name="description" content="How cold Winter Park, Colorado will feel tomorrow at the summit (11,988 ft), mid-mountain and village (9,091 ft), hour by hour, with wind, snow and what to wear.">
+<link rel="canonical" href="https://tzigmond.github.io/upslope/mountains/winter-park-co/">
+<meta property="og:title" content="Winter Park weather tomorrow: summit and village | Upslope Snow">
+<meta property="og:description" content="How cold Winter Park, Colorado will feel tomorrow at the summit (11,988 ft), mid-mountain and village (9,091 ft), hour by hour, with wind, snow and what to wear.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tzigmond.github.io/upslope/mountains/winter-park-co/">
+<meta property="og:image" content="https://tzigmond.github.io/upslope/img/preview/winter-park-co.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Winter Park at sunrise, drawn in 3D, with the words: What will tomorrow feel like up there?">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://tzigmond.github.io/upslope/#site","name":"Upslope Snow","alternateName":"Upslope","url":"https://tzigmond.github.io/upslope/"},{"@type":"WebPage","@id":"https://tzigmond.github.io/upslope/mountains/winter-park-co/","url":"https://tzigmond.github.io/upslope/mountains/winter-park-co/","name":"Winter Park weather tomorrow: summit and village | Upslope Snow","description":"How cold Winter Park, Colorado will feel tomorrow at the summit (11,988 ft), mid-mountain and village (9,091 ft), hour by hour, with wind, snow and what to wear.","inLanguage":"en-US","isPartOf":{"@id":"https://tzigmond.github.io/upslope/#site"},"about":{"@type":"SkiResort","name":"Winter Park","address":{"@type":"PostalAddress","addressRegion":"CO","addressCountry":"US"},"geo":{"@type":"GeoCoordinates","latitude":39.8639,"longitude":-105.778}},"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://tzigmond.github.io/upslope/"},{"@type":"ListItem","position":2,"name":"Mountains","item":"https://tzigmond.github.io/upslope/mountains/"},{"@type":"ListItem","position":3,"name":"Winter Park","item":"https://tzigmond.github.io/upslope/mountains/winter-park-co/"}]}}]}</script>
+<!-- /build -->
+<meta name="theme-color" content="#131838">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
+<link rel="preload" href="mountains.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="mountain">
+<div id="app">
+  <header>
+    <a class="brand" href="./"><span data-name="short">Upslope</span></a>
+    <nav id="menu" aria-label="Main">
+      <a href="./" data-to="home">Home</a><a href="map/" data-to="map">Map</a><a href="mountains/" data-to="mountains">Mountains</a><a href="how-it-works/" data-to="how">How it works</a>
+    </nav>
+    <!-- "Sign in" will go here, at the right end. -->
+  </header>
+  <!-- This row stays at the top while scrolling. The switch has its own space at the right
+       end, so it can never cover the page or be cut off. One button, so any tap switches. -->
+  <div id="dayrow"><nav id="days" aria-label="Day"></nav><button id="units"><span data-u="F">°F</span><span data-u="C">°C</span></button></div>
+  <section id="lead" aria-live="polite"><!-- build:lead -->
+<a class="back" href="mountains/">All mountains</a><div class="name"><h1>Winter Park</h1></div><p class="soft">Getting the forecast…</p>
+<!-- /build --></section>
+  <section id="stage" aria-label="Map"><img id="still" alt="" hidden><div id="map-box"></div><div id="pins"></div><p id="credit"></p></section>
+  <main id="panel">
+    <div id="tools" hidden>
+      <div id="passes" class="row" hidden></div>
+      <div class="row">
+        <input id="find" type="search" placeholder="Find a mountain" aria-label="Find a mountain" hidden>
+        <select id="state" aria-label="State" hidden></select>
+      </div>
+    </div>
+    <div id="list"><!-- build:list -->
+
+<!-- /build --></div>
+    <article id="how-page"><!-- build:how -->
+
+<!-- /build --></article>
+    <section id="about"><!-- build:about -->
+<h2>About Winter Park</h2>
+<p>Winter Park is a ski mountain in Colorado. The village sits at 9,091 ft and the summit at 11,988 ft, a rise of 2,897 ft. It is on the Ikon Pass.</p>
+<p>Air usually cools about 3 to 5°F for every 1,000 ft you climb. Here that makes the summit roughly 9 to 14°F colder than the village before any wind. On calm, clear mornings it can flip, because cold air sinks into the valley.</p>
+<p>New snow here is an estimate from government snow stations nearby: Berthoud Summit (4.2 miles), Fool Creek (4.8 miles) and Jones Pass (9.7 miles).</p>
+<p>The drive on dry roads with no traffic: 1.5 hrs from Silverthorne, 1.5 hrs from Denver, 2 hrs from Boulder, 3 hrs from Fort Collins, 3 hrs from Colorado Springs, 3 hrs from Glenwood Springs and 4.5 hrs from Grand Junction.</p>
+<p>Close by: <a href="mountains/eldora-co/">Eldora</a> (11 miles), <a href="mountains/arapahoe-basin-co/">Arapahoe Basin</a> (17 miles) and <a href="mountains/copper-mountain-co/">Copper Mountain</a> (33 miles), measured in a straight line.</p>
+<!-- /build --></section>
+    <footer>Weather from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Snow from USDA NRCS SNOTEL stations and Copper Mountain's snow report. Lifts and runs from Copper Mountain. Mountains from <a href="https://openskimap.org/">OpenSkiMap</a>. Map from <a href="https://openfreemap.org/">OpenFreeMap</a>, © OpenMapTiles, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Terrain from <a href="https://mapterhorn.com/attribution">Mapterhorn</a>. Forecasts can be wrong, and exposed ridges are often windier than shown.<br><br><span data-name="full">Upslope Snow</span>. Not affiliated with Upslope Brewing Company, Ikon, Epic or any ski resort.</footer>
+  </main>
+</div>
+<noscript><p class="note">The live numbers need JavaScript. Everything else on this page is above.</p></noscript>
+<!-- Order matters: the forecast and list first. app.js adds the map afterwards. -->
+<script src="weather.js"></script>
+<script src="map-config.js"></script>
+<script src="pages/text.js"></script>
+<script src="pages/shared.js"></script>
+<script src="pages/home.js"></script>
+<script src="pages/mountains.js"></script>
+<script src="pages/map-list.js"></script>
+<script src="pages/mountain.js"></script>
+<script src="pages/how.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

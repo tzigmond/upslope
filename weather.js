@@ -35,6 +35,7 @@ const toMountain = (r, id) => ({
   // Where the 3D labels go, as [latitude, longitude]. See tools/map_points.py.
   village: r.village || null,
   summit: r.summit || null,
+  feed: !!r.feed, // true if we may read the resort's own report
   drive: r.drive || {},
 }); // minutes from each city. See tools/drive_times.py.
 

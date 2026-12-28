@@ -139,3 +139,14 @@ The big cooling was right. Cold air really does pool there.
 
 **Interview question.** *Your model does well on the test set. What else do you check before shipping?*
 Whether the test set looks like the place it will be used. Ours was all mountainside stations, but half our predictions are for valley towns. So we found separate data for valleys and checked there too. This difference between training and real use is called distribution shift.
+
+## 8. Why search engines could not see our mountains
+
+**What we did.** Every mountain used to live at an address like `/#copper-mountain-co`. Now each has a real page, `/mountains/copper-mountain-co/`, with its own title, description and facts already in the file. Clicking around still swaps the words without reloading, so the 3D map is only made once.
+
+**Why.** Browsers never send the part after a `#` to the server, and search engines ignore it. To Google, all our mountains were one page. That page also arrived nearly empty, because our code filled it in later. Google can run code, but it does so later and not always, and most link previews never do.
+
+**What could go wrong.** The saved pages can fall out of step with the code. One file of text feeds both, and a test fails if the saved pages are old. A page can also be technically perfect and still not rank: new sites with few links often wait months.
+
+**Interview question.** *What is the difference between rendering on the server, in the browser, and ahead of time?*
+In the browser, the server sends an empty shell and code fills it in: simple hosting, but slow to first words and weak for search. On the server, every visit builds a full page: always fresh, but you need a server. Ahead of time, you build the pages once and save them: fast and free to host, but only good for things that rarely change. We mix them. Facts about a mountain are saved ahead of time, and tomorrow's numbers are filled in by the browser.

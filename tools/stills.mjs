@@ -30,7 +30,7 @@ try {
       const b = await browser(),
         p = await b.page(s.w, s.h, s.scale);
       for (const m of all) {
-        await p.go(`${site.url}?${m.id}#${m.id}`);
+        await p.go(`${site.url}mountains/${m.id}/`);
         if ((await p.until("document.querySelector('#stage.ready')", 30000)) < 0) {
           failed++;
           console.log('no map for', m.id);

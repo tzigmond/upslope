@@ -1,0 +1,26 @@
+      <h1 tabindex="-1">How it works</h1>
+      <h2>The forecast</h2>
+      <p><span data-name="short"></span> asks a free weather service, Open-Meteo, for the forecast at three exact heights on each mountain: the village, halfway up, and the summit. Cold and wind are combined into one "feels like" number with the National Weather Service wind chill formula.</p>
+      <h2>The snow</h2>
+      <p>If a resort lets us read its snow report, we show its number. Otherwise we estimate. Government stations weigh the snow, and about 10 inches of new snow adds 1 inch of water. We average up to three stations within 10 miles and mark the answer "estimate".</p>
+      <h2>Lifts and runs</h2>
+      <p>These come from the resort's own report, and we check it about every half hour. We only use resorts whose rules allow it, which right now is just Copper. Everywhere else says "no data". We never guess what is open.</p>
+      <h2>The ranking</h2>
+      <p>New snow counts the most, then how the season's snowpack compares with normal, then warmth and light wind. The drive counts too, starting from Denver unless you change it. Up to 2 hours it hardly matters, and after that a mountain needs clearly better snow to win. How much each thing counts is our own judgment. A mountain with no snow reading is marked "ranked without snow data" and is never the top pick.</p>
+      <h2>How we correct tomorrow's temperature</h2>
+      <p>The normal forecast sees the land in squares miles wide, so it misses cold air settling in valleys. We trained a model on three winters of forecasts and real readings from 40 mountain stations. It guesses how far off tomorrow's forecast will be, and we adjust for that. The normal forecast is always shown too.</p>
+      <h2>Does it work?</h2>
+      <p>Yes, by a little. We tested it once on winter 2025-26, from 8am to 4pm, at places it had never seen:</p>
+      <table>
+        <thead><tr><th>Average miss</th><th>Normal</th><th>Ours</th></tr></thead>
+        <tbody>
+          <tr><th>11 mountain stations</th><td>2.8°F</td><td>2.5°F</td></tr>
+          <tr><th>8 valley airports</th><td>4.2°F</td><td>3.6°F</td></tr>
+          <tr><th>6 ridges and passes</th><td>2.6°F</td><td>2.2°F</td></tr>
+        </tbody>
+      </table>
+      <p>It is not better everywhere. It did worse at 1 of the 14 airports and passes, and at 4 of our 40 stations. It can also run a little warm, so frostbite warnings use whichever forecast is colder. Other days show the normal forecast, because we have not tested a correction for them yet.</p>
+      <h2>This winter, live</h2>
+      <p id="live-score"></p>
+      <h2>What to be careful about</h2>
+      <p>Exposed ridges are often windier than shown. Forecasts can be wrong, so check with the resort before you go. <span data-name="short"></span> is not a tool for avalanche decisions.</p>

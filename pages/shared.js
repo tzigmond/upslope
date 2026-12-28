@@ -7,7 +7,11 @@ const el = (tag, props = {}, ...kids) => {
   n.append(...kids);
   return n;
 };
-const PASSES = { ikon: 'Ikon', epic: 'Epic' };
+/* Where the site lives, such as https://tzigmond.github.io/upslope/. Each page's <base> tag
+   says how far up that is. Pinning it to the full address keeps every short link working
+   after the address bar changes. */
+const ROOT = document.baseURI;
+document.querySelector('base').href = ROOT;
 // The site's names are set once, at the top of index.html. This fills in the rest.
 const NAMES = {
   short: document.querySelector('[name=application-name]').content,
@@ -42,11 +46,9 @@ const dayName = (d, long) =>
 const when = () => (day < 2 ? dayName(day).toLowerCase() : 'on ' + dayName(day, true));
 const hour = h => (h % 12 || 12) + (h < 12 ? 'am' : 'pm');
 const cap = s => s[0].toUpperCase() + s.slice(1);
-const linkOf = m => '#' + (m.name + ' ' + m.st).toLowerCase().replace(/[^a-z0-9]+/g, '-');
-const go = m => {
-  location.hash = m ? linkOf(m) : 'mountains';
-};
-const picture = (m, tall) => `img/${linkOf(m).slice(1)}${tall ? '-tall' : ''}.webp`;
+const go = m => visit(ROOT + pathOf(m));
+const picture = (m, tall) => `img/${slugOf(m)}${tall ? '-tall' : ''}.webp`;
+const describe = m => `3D view of ${m.name}, drawn from height data`;
 
 /* ---------- Pieces used on several pages ---------- */
 function star(m) {
@@ -66,7 +68,7 @@ function star(m) {
 }
 function item(m) {
   const d = skiDay(m, day),
-    info = el('div', {}, el('button', { className: 'open', onclick: () => go(m) }, m.name));
+    info = el('div', {}, el('a', { className: 'open', href: pathOf(m) }, m.name));
   const row = el('article', { className: 'item' }, star(m), info);
   row.dataset.id = m.id;
   if (!d) {
@@ -141,7 +143,7 @@ function farther() {
     'p',
     { className: 'drive' },
     'Worth a longer drive: ',
-    el('a', { href: linkOf(m) }, m.name),
+    el('a', { href: pathOf(m) }, m.name),
     `, ${lasts(m.drive[S.from])}.`,
   );
 }
@@ -150,25 +152,27 @@ function farther() {
 function headline() {
   const d = pick && skiDay(pick, day),
     loaded = M.some(m => skiDay(m, day));
-  if (!d)
-    return [
-      el(
-        loaded ? 'h1' : 'p',
-        { className: trouble ? 'warn' : loaded ? '' : 'soft' },
-        trouble ||
-          (!loaded
-            ? M.some(m => m.wx)
-              ? 'No forecast for this day yet.'
-              : 'Getting the forecast…'
-            : snowDone
-              ? 'No top pick right now, because no snow station is answering.'
-              : 'Checking the snow stations…'),
-      ),
-    ];
+  if (!d) {
+    const hello = view === 'map' ? 'Colorado ski weather map' : `Tomorrow at ${M.length} Colorado ski mountains`;
+    const why =
+      trouble ||
+      (!loaded
+        ? M.some(m => m.wx)
+          ? 'No forecast for this day yet.'
+          : 'Getting the forecast…'
+        : snowDone
+          ? 'No top pick right now, because no snow station is answering.'
+          : 'Checking the snow stations…');
+    return [el('h1', { className: 'hello' }, hello), el('p', { className: trouble ? 'warn' : 'soft' }, why)];
+  }
   // Just the name, with a small label. The next lines say why.
   return [
-    el('p', { className: 'pick' }, dayName(day, true) + '’s pick'),
-    el('button', { onclick: () => go(pick) }, el('h1', {}, pick.name)),
+    el(
+      'h1',
+      {},
+      el('span', { className: 'pick' }, dayName(day, true) + '’s pick '),
+      el('a', { href: pathOf(pick) }, pick.name),
+    ),
     temps(d),
     coldNote(d),
     el('p', {}, cap(reason(pick, d)).replace(' and ', ', ').replace(' up top', '') + '.'),
