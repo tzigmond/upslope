@@ -173,9 +173,22 @@ function snowText(m, d) {
 }
 const windText = d => d.gust >= 45 ? `${Math.round(d.gust)} mph gusts, lifts may hold` : d.gust >= 30 ? `gusty up top, ${Math.round(d.gust)} mph` : d.gust >= 20 ? `breezy up top, ${Math.round(d.gust)} mph gusts` : 'light wind';
 
-/* Snow and wind in a few words, for the headline. */
+/* A snow total as the table writes it. The headline uses this too, so the two always agree.
+   least is the smallest amount worth claiming: 2" for the stations, 1" for a forecast. */
+function amount(days, least) {
+  const total = totalSnow(days);
+  return total >= least - .05 ? Math.round(total) + '"' : total >= .1 || days.some(x => x.maybe) ? `<${least}"` : '0"';
+}
+
+/* Snow and wind in a few words, for the headline. Today and tomorrow use the same 3 days
+   as the table. Later days are mostly forecast, so they use the total expected by 8am. */
 function reason(m, d) {
-  const snow = d.fresh >= 1 ? `about ${Math.round(d.fresh)}" of new snow` : 'little new snow';
+  let snow = d.fresh >= 1 ? `about ${Math.round(d.fresh)}" of new snow` : 'little new snow';
+  if (day <= 1 && m.recent) {
+    const n = amount(m.recent.days, SMALL), about = m.recent.from === 'estimate' ? 'about ' : '';
+    snow = (n === '0"' ? 'no new snow' : (n[0] === '<' ? 'under ' + n.slice(1) : about + n) + ' of snow') + ' in the last 3 days';
+    if (d.coming >= .5) snow += `, ${d.coming.toFixed(1)}" more by 8am`;
+  }
   return (d.falling >= .5 ? `${snow}, ${d.falling.toFixed(1)}" more during the day` : snow) + (d.gust >= 30 ? ', but ' : ' and ') + windText(d);
 }
 
@@ -194,8 +207,10 @@ function dangers(d) {
    one, so missing data neither helps nor hurts it. A fixed guess would push it
    to the top in a dry year. The 70 is only used when nobody has a reading. */
 const typicalPack = () => { const p = M.filter(m => m.snow).map(m => m.snow.pct); return p.length ? p.reduce((a, x) => a + x, 0) / p.length : 70; };
-const score = (m, d) => 3 * Math.min(12, d.fresh + d.falling) + .3 * Math.min(130, m.snow ? m.snow.pct : typicalPack())
-  + .5 * Math.max(-20, Math.min(30, d.cold)) - .8 * Math.max(0, d.gust - 30);
+// Kept as separate parts so whyPick can say which one decided it.
+const parts = (m, d) => ({ snow: 3 * Math.min(12, d.fresh + d.falling), pack: .3 * Math.min(130, m.snow ? m.snow.pct : typicalPack()),
+  warm: .5 * Math.max(-20, Math.min(30, d.cold)), wind: -.8 * Math.max(0, d.gust - 30) });
+const score = (m, d) => Object.values(parts(m, d)).reduce((a, x) => a + x, 0);
 
 /* The headline pick must have a real snow reading behind it. A mountain without
    one is still listed, marked "ranked without snow data", but never recommended. */
@@ -209,6 +224,32 @@ const tooFar = m => { const t = m.drive[S.from]; return t ? .05 * Math.min(t, DA
 const best = a => rank(a, (m, d) => score(m, d) - tooFar(m));
 const bestAnywhere = a => rank(a, score).filter(m => m.recent && skiDay(m, day));   // conditions only
 const eligible = a => best(a).filter(m => m.recent && skiDay(m, day));
+
+/* Why the pick beat the runner-up: the one or two parts of the score that put it furthest
+   ahead, with both numbers. It reads the real score, so it can't drift from the ranking. */
+function whyPick() {
+  const [a, b] = eligible(M); if (!b) return '';
+  const da = skiDay(a, day), db = skiDay(b, day), pa = { ...parts(a, da), drive: -tooFar(a) }, pb = { ...parts(b, db), drive: -tooFar(b) };
+  const inches = d => Math.round(d.fresh + d.falling) + '"';
+  const say = {
+    snow: ['more fresh snow', inches(da), inches(db)],
+    pack: ['a better snowpack', a.snow && a.snow.pct + '%', b.snow && b.snow.pct + '% of normal'],
+    warm: ['a milder summit', degU(da.cold), degU(db.cold) + ' at its coldest'],
+    wind: ['less wind', Math.round(da.gust) + ' mph', Math.round(db.gust) + ' mph'],
+    drive: ['a shorter drive', lasts(a.drive[S.from] || 0), lasts(b.drive[S.from] || 0)],
+  };
+  // Skip anything too small to matter, unknown, or that looks the same once rounded.
+  const won = Object.keys(say).filter(k => pa[k] - pb[k] >= 1 && say[k][1] && say[k][2] && !say[k][2].startsWith(say[k][1])).sort((x, y) => (pa[y] - pb[y]) - (pa[x] - pb[x])).slice(0, 2);
+  return won.length ? `Beats ${b.name} with ${won.map(k => `${say[k][0]} (${say[k][1]} vs ${say[k][2]})`).join(' and ')}.` : `Nearly tied with ${b.name}.`;
+}
+
+/* A village that feels colder than the summit looks like a mistake, so say why. There are two
+   causes: the air itself is colder down there, or only the wind is stronger. Never guess. */
+function coldVillage(d) {
+  const low = d.base[1], high = d.top[1];
+  if (low.f >= high.f - 3) return '';
+  return low.t < high.t - 1 ? 'Colder at the bottom: cold air can settle in valleys overnight.' : 'The village feels colder because more wind is forecast there.';
+}
 
 /* ---------- From our scheduled job ----------
    Every file carries the time it was made, and anything too old is ignored. */

@@ -64,7 +64,7 @@ header{display:flex;align-items:center;gap:16px;padding:8px 18px 0}
 [data-view=home] #app{display:grid;grid-template:auto auto minmax(400px,auto) auto/minmax(0,1fr)}
 [data-view=home] :is(header,#dayrow,#lead){z-index:3}
 [data-view=home] #stage{grid-area:1/1/4/2;height:auto}
-[data-view=home] #lead{grid-area:3/1;justify-self:start;padding-top:8px}[data-view=home] #dayrow{grid-area:2/1}[data-view=home] header{grid-area:1/1}
+[data-view=home] #lead{grid-area:3/1;justify-self:start;padding-top:8px;padding-bottom:34px}[data-view=home] #dayrow{grid-area:2/1}[data-view=home] header{grid-area:1/1}
 [data-view=home] :is(#days button,#menu a,.now){color:var(--ink)}
 [data-view=home] #lead h1{font-size:36px;line-height:1.1}
 [data-view=home] #stage::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(#131838e0,#131838cc 66%,#13183800 94%);pointer-events:none}
@@ -99,12 +99,14 @@ header{display:flex;align-items:center;gap:16px;padding:8px 18px 0}
   .all tbody tr{display:grid;grid-template-columns:34px repeat(12,minmax(0,1fr));align-items:start;row-gap:6px;border-top:1px solid var(--line);padding:10px 8px 12px 0;margin:0 -8px}
   .all tbody td:not(.c-star,.c-pass,.c-drive)::before{content:attr(data-label);display:block;font-size:12px;font-weight:400;line-height:1.35;color:var(--soft);white-space:normal}
   .c-star{grid-area:1/1/3/2}.c-name{grid-area:1/2/2/8;align-self:center}.c-summit{grid-area:1/8/3/10}.c-village{grid-area:1/10/3/12}.c-wind{grid-area:1/12/3/14}.c-pass{grid-area:2/2/3/4}.c-drive{grid-area:2/4/3/8;align-self:center}
-  .c-last{grid-area:3/2/4/6}.c-next{grid-area:3/6/4/12}.c-depth{grid-area:3/12/4/14}.c-pack{grid-area:4/2/5/7}.c-lifts{grid-area:4/7/5/10}.c-runs{grid-area:4/10/5/14}
+  .c-last{grid-area:3/2/4/6}.c-next{grid-area:3/6/4/12}.c-depth{grid-area:3/12/4/14}.c-pack{grid-area:4/2/5/14}
   .all .snow{height:auto;align-items:flex-end;gap:6px}.sum{min-width:0}.noted>small{line-height:1.2}
   .all tbody .c-drive{font-size:14px;font-weight:400;color:var(--soft);padding-left:10px}.all tbody .c-drive:not(.none)::after{content:" drive"}
   .all tbody th a{padding:0}.all .star{height:36px;width:34px}.pass{font-size:12px;padding:0 8px}.all td b{margin-left:-4px;padding:1px 7px}
 }
-@media(max-width:380px){.brand{font-size:21px}header{gap:9px}#menu{gap:6px}#menu a{font-size:13px}.all{font-size:15px}.all tbody td::before{font-size:11px!important}.c-pass{grid-column:2/5}.c-drive{grid-column:5/8;padding-left:4px!important}}
+@media(max-width:380px){.brand{font-size:21px}header{gap:9px}#menu{gap:6px}#menu a{font-size:13px}.all{font-size:15px}.all tbody td::before{font-size:11px!important}.c-pass{grid-column:2/4}.all tbody .c-drive{grid-column:4/8;padding-left:4px;font-size:13px}}
+/* The very narrowest phones have no room for the word "drive" beside the summit number. */
+@media(max-width:350px){.all tbody .c-drive:not(.none)::after{content:none}}
 @media(min-width:600px) and (max-width:1180px){.all tbody tr{column-gap:6px}}
 
 /* List */

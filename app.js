@@ -88,9 +88,10 @@ function headline() {
   return [
     el('p', { className: 'pick' }, dayName(day, true) + '’s pick'),
     el('button', { onclick: () => go(pick) }, el('h1', {}, pick.name)),
-    temps(d), el('p', {}, cap(reason(pick, d)).replace(' and ', ', ').replace(' up top', '') + '.'), el('p', {}, wear(d).short + '.'), corrected(d), ...dangers(d).map(r => el('p', { className: 'warn' }, '⚠ ' + r.short)), fromWhere(pick), farther()];
+    temps(d), coldNote(d), el('p', {}, cap(reason(pick, d)).replace(' and ', ', ').replace(' up top', '') + '.'), el('p', {}, wear(d).short + '.'), el('p', { className: 'why' }, whyPick()), corrected(d), ...dangers(d).map(r => el('p', { className: 'warn' }, '⚠ ' + r.short)), fromWhere(pick), farther()];
 }
 const temps = d => el('div', { className: 'temps' }, el('div', { className: 'now' }, ...[['Summit', d.top], ['Mid-mountain', d.mid], ['Village', d.base]].map(([name, a]) => el('div', {}, el('b', {}, degU(a[1].f)), name))), el('small', {}, 'Feels like at 9am'));
+const coldNote = d => coldVillage(d) ? el('p', { className: 'soft fixed' }, coldVillage(d)) : '';
 // Our number is the big one, and the normal forecast is always beside it.
 const corrected = d => d.fixed ? el('p', { className: 'soft fixed' }, `Corrected by our model. Normal forecast: summit ${degU(d.top[1].f0)}, middle ${degU(d.mid[1].f0)}, village ${degU(d.base[1].f0)}.`) : '';
 const retry = () => el('button', { className: 'again', textContent: 'Try again', onclick: () => { trouble = ''; draw(); } });
@@ -109,16 +110,13 @@ const COLUMNS = [
   { key: 'depth', name: 'Snow depth', short: 'Depth', of: m => depthOf(m)?.inches ?? null, cell: m => { const x = depthOf(m); return x && noted(Math.round(x.inches) + '"', x.from); } },
   { key: 'pack', name: 'Snowpack, % of normal', of: m => m.snow ? m.snow.pct : null, cell: m => m.snow ? m.snow.pct + '%' : null },
   { key: 'wind', name: 'Wind', short: 'Gusts', of: (m, d) => d && d.gust, cell: (m, d) => d && (d.gust >= LIFT_WIND ? '⚠ ' : '') + Math.round(d.gust), up: true },
-  { key: 'lifts', name: 'Lifts open', of: m => m.status ? m.status.lifts.open : null, cell: m => openCount(m, 'lifts') },
-  { key: 'runs', name: 'Runs open', of: m => m.status ? m.status.runs.open : null, cell: m => openCount(m, 'runs') },
 ];
 // A small word under a number saying where it came from.
-const noted = (main, note, old) => el('span', { className: 'noted' }, main, el('small', { className: old ? 'warn' : '' }, note));
+const noted = (main, note) => el('span', { className: 'noted' }, main, el('small', {}, note));
 // The resort measures its own snow. Failing that, the nearest station within 10 miles.
 const depthOf = m => m.recent && m.recent.from !== 'estimate' ? { inches: m.status.snow.depth, from: 'resort' } : m.deep ? { inches: m.deep.inches, from: 'station' } : null;
 const clock = t => { const d = new Date(t), today = d.toDateString() === new Date().toDateString(); return d.toLocaleString('en-US', { ...today ? {} : { weekday: 'short' }, hour: 'numeric', minute: '2-digit' }).replace(' AM', 'am').replace(' PM', 'pm'); };
 const isOld = m => hoursOld(m.status.checked) > OLD_STATUS;
-const openCount = (m, what) => m.status ? noted(`${m.status[what].open} of ${m.status[what].total}`, (isOld(m) ? 'old, ' : '') + clock(m.status.checked), isOld(m)) : null;
 // Our own plain labels. The real pass logos are trademarks, and using them could look
 // like Ikon or Epic had approved this site.
 const passes = m => el('span', { className: 'passes' }, ...m.pass.map(p => el('span', { className: 'pass' }, PASSES[p] || p)));
@@ -127,16 +125,15 @@ const passes = m => el('span', { className: 'passes' }, ...m.pass.map(p => el('s
    taller bar always means more snow, whichever mountain it belongs to. */
 const TALL = 26;                             // pixels
 let mostSnow = 6;                            // inches at full height, more in a big storm
-// least is the smallest amount worth claiming: 2" for the stations, 1" for a forecast.
 function bars(days, least, range) {
   if (!days) return null;
   const inches = x => x.snow >= least - .05 ? Math.round(x.snow) + '"' : x.snow >= .1 || x.maybe ? `under ${least}"` : 'none';
-  const total = totalSnow(days), box = el('span', { className: 'bars' }, ...days.map(x => {
+  const box = el('span', { className: 'bars' }, ...days.map(x => {
     const some = x.snow >= .1, i = el('i', { className: some ? 'some' : '', title: `${new Date(x.date + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}: ${inches(x)}` });
     i.style.height = (some ? Math.max(4, Math.round(TALL * x.snow / mostSnow)) : 2) + 'px'; return i;
   }));
   box.ariaHidden = 'true';                   // the total beside it says what matters
-  return el('span', { className: 'snow' }, box, el('span', { className: 'sum' }, range ? `${Math.round(range[0])} to ${Math.round(range[1])}"` : total >= least - .05 ? Math.round(total) + '"' : total >= .1 || days.some(x => x.maybe) ? `<${least}"` : '0"'));
+  return el('span', { className: 'snow' }, box, el('span', { className: 'sum' }, range ? `${Math.round(range[0])} to ${Math.round(range[1])}"` : amount(days, least)));
 }
 function table() {
   const col = COLUMNS.find(c => c.key === sorted.by), value = m => col.of(m, skiDay(m, day)), fav = m => S.fav.includes(keyOf(m));
@@ -173,8 +170,7 @@ function table() {
     role(el('table', { className: 'all' }, role(el('thead', {}, head), 'rowgroup'), role(el('tbody', {}, ...body), 'rowgroup')), 'table'),
     el('div', { className: 'soft fine notes' },
       el('p', {}, `Summit and village: feels like at 9am, in °${S.unit}${M.some(m => skiDay(m, day)?.fixed) ? ', corrected by our model' : ''}. Wind: strongest gust up top, in mph. Drive: dry roads and no traffic.`),
-      el('p', {}, 'Snow, last 3 days: the resort’s own report where we have one. "Estimate" means worked out from the water in the snow at nearby stations. Next 7 days: today and the 6 after it, at the summit. Two numbers mean the weather models disagree a lot.'),
-      el('p', {}, 'Lifts and runs: ' + (M.filter(m => m.status).map(m => `${m.status.source}, updated ${clock(m.status.checked)}`).join('; ') || 'no report right now') + '. "No data" means we have no source we are allowed to use yet, not that it is closed.')));
+      el('p', {}, 'Snow, last 3 days: the resort’s own report where we have one. "Estimate" means worked out from the water in the snow at nearby stations. Next 7 days: today and the 6 after it, at the summit. Two numbers mean the weather models disagree a lot. "No data" means no station or report is close enough.')));
 }
 
 function preview() {
@@ -243,7 +239,7 @@ function drawMountain(m) {
     return;
   }
   const gap = Math.round(shown(d.base[1].f)) - Math.round(shown(d.top[1].f)), much = S.unit === 'C' ? 1 : 3, sec = (name, ...kids) => el('section', { className: 'sec' }, el('h2', {}, name), ...kids);
-  $('lead').replaceChildren(...top, el('p', {}, gap > much ? `The summit feels ${gap}°${S.unit} colder than the village at 9am ${when()}.` : gap < -much ? `The village feels ${-gap}°${S.unit} colder than the summit at 9am ${when()}.` : `The village and summit feel about the same at 9am ${when()}.`),
+  $('lead').replaceChildren(...top, el('p', {}, gap > much ? `The summit feels ${gap}°${S.unit} colder than the village at 9am ${when()}.` : gap < -much ? `The village feels ${-gap}°${S.unit} colder than the summit at 9am ${when()}.` : `The village and summit feel about the same at 9am ${when()}.`), coldNote(d),
     // The flags on the map show these numbers. Without a map they still need a home.
     ...document.body.classList.contains('nomap') || !m.village ? [temps(d)] : [el('p', {}, `Mid-mountain feels like ${degU(d.mid[1].f)}.`)], corrected(d));
 
