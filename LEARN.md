@@ -183,3 +183,25 @@ Compare what each kind of mistake costs. Here a false match is a safety problem 
 
 **Interview question.** *How do you test a machine learning pipeline when you don't know the right answer?*
 Make small fake data where you do know it. Test the parts that can be exact: time zones, joins, cleaning rules and the score itself. Then break the code on purpose, and see if a test fails.
+
+## 12. Why the model runs warm
+
+**What we did.** We asked why its predictions come out too warm. We only used the two winters before 2025-26, because that one was already spent as the test. We wrote down four ideas before looking at any result (`ml/lean.py`).
+
+**What we found.** The model is not broken. The forecast it corrects changed. In early 2024 the plain forecast ran 0.5 to 2.0 F too cold, depending on the month. In 2024-25 it was mostly neutral. The model learned "add a bit of warmth" from the first winter and kept doing it in the next, so it ended 0.9 F too warm. In the other direction it ended 1.2 F too cold. So the lean is last winter's average, carried into a winter where it no longer fits.
+
+| Idea | Lean 2023-24 | Lean 2024-25 | Error 2023-24 | Error 2024-25 |
+|---|---|---|---|---|
+| As it is | +1.22 | -0.94 | 2.82 | 2.75 |
+| No time of year | +1.46 | -0.86 | 2.92 | 2.76 |
+| Learn the average, not the middle | +1.26 | -0.94 | 2.82 | 2.77 |
+| Remove each winter's average first | +1.19 | +0.37 | 2.80 | 2.67 |
+| Add the last 30 days' average miss | +0.17 | -0.04 | 2.68 | 2.72 |
+| Last two together | +0.17 | +0.04 | 2.66 | 2.68 |
+
+Below 0 means too warm. The last two ideas together nearly remove the lean. They cut the error by 0.16 F in one winter and 0.07 F in the other, which is a small gain.
+
+**What could go wrong.** We compared six versions on the same two winters, so the best one probably looks a little better than it really is. Two winters is also very few when the problem is "winters differ". And the 30 day idea needs fresh station readings every day, so it does nothing in the first weeks of a season. The locked model has not changed. This becomes version 2, and only new days can judge it.
+
+**Interview question.** *Your model was fine last year and is biased this year. What do you check first?*
+Check whether the inputs changed, before blaming the model. Here the forecast itself had shifted. This is called drift. Ways to handle it are to learn patterns that do not depend on the yearly average, to correct with recent errors, and to keep watching the live score.

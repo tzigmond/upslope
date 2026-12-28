@@ -1,0 +1,122 @@
+[
+ {
+  "idea": "as it is",
+  "season": "2023-24",
+  "lean": 1.223,
+  "plain": 3.269,
+  "error": 2.818,
+  "better_by": 0.451,
+  "low": 0.38,
+  "high": 0.521
+ },
+ {
+  "idea": "as it is",
+  "season": "2024-25",
+  "lean": -0.942,
+  "plain": 2.934,
+  "error": 2.751,
+  "better_by": 0.183,
+  "low": 0.097,
+  "high": 0.271
+ },
+ {
+  "idea": "1. no time of year",
+  "season": "2023-24",
+  "lean": 1.46,
+  "plain": 3.269,
+  "error": 2.92,
+  "better_by": 0.349,
+  "low": 0.283,
+  "high": 0.411
+ },
+ {
+  "idea": "1. no time of year",
+  "season": "2024-25",
+  "lean": -0.864,
+  "plain": 2.934,
+  "error": 2.762,
+  "better_by": 0.172,
+  "low": 0.09,
+  "high": 0.259
+ },
+ {
+  "idea": "2. learn the average, not the middle",
+  "season": "2023-24",
+  "lean": 1.261,
+  "plain": 3.269,
+  "error": 2.823,
+  "better_by": 0.445,
+  "low": 0.369,
+  "high": 0.519
+ },
+ {
+  "idea": "2. learn the average, not the middle",
+  "season": "2024-25",
+  "lean": -0.942,
+  "plain": 2.934,
+  "error": 2.772,
+  "better_by": 0.162,
+  "low": 0.072,
+  "high": 0.257
+ },
+ {
+  "idea": "3. each winter's average removed",
+  "season": "2023-24",
+  "lean": 1.19,
+  "plain": 3.269,
+  "error": 2.798,
+  "better_by": 0.47,
+  "low": 0.397,
+  "high": 0.541
+ },
+ {
+  "idea": "3. each winter's average removed",
+  "season": "2024-25",
+  "lean": 0.365,
+  "plain": 2.934,
+  "error": 2.67,
+  "better_by": 0.264,
+  "low": 0.204,
+  "high": 0.327
+ },
+ {
+  "idea": "4. as it is + last 30 days",
+  "season": "2023-24",
+  "lean": 0.173,
+  "plain": 3.269,
+  "error": 2.677,
+  "better_by": 0.592,
+  "low": 0.511,
+  "high": 0.684
+ },
+ {
+  "idea": "4. as it is + last 30 days",
+  "season": "2024-25",
+  "lean": -0.044,
+  "plain": 2.934,
+  "error": 2.719,
+  "better_by": 0.215,
+  "low": 0.14,
+  "high": 0.289
+ },
+ {
+  "idea": "3 and 4 together",
+  "season": "2023-24",
+  "lean": 0.166,
+  "plain": 3.269,
+  "error": 2.655,
+  "better_by": 0.614,
+  "low": 0.527,
+  "high": 0.705
+ },
+ {
+  "idea": "3 and 4 together",
+  "season": "2024-25",
+  "lean": 0.042,
+  "plain": 2.934,
+  "error": 2.68,
+  "better_by": 0.255,
+  "low": 0.19,
+  "high": 0.321
+ }
+]

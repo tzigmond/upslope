@@ -66,7 +66,7 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 - [ ] Repeat for days 2 to 7, judging each day on its own
 - [x] Retrain on everything through 2025-26, then lock the model (tomorrow only)
 - [x] Add a `LEARN.md` entry for each step so far
-- [ ] Look into why the model runs warm, using only winters before 2025-26. The next fair test is new data
+- [x] Look into why the model runs warm, using only winters before 2025-26 (`ml/lean.py`). The forecast itself changed between winters. Adding the last 30 days' average miss fixes most of it. That becomes version 2, judged on new data only
 
 ## 4. Put it on the site
 - [x] GitHub Action that runs the model and saves a small JSON file
@@ -82,7 +82,7 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 - [x] Split the page code into one file per page, and format it
 - [x] Preview picture for shared links
 - [ ] Confirm the tests pass on GitHub after the first push
-- [ ] Tests for the Python side: lining up hours, cleaning, and scoring
+- [x] Tests for the Python side: lining up hours, cleaning, and scoring
 
 ## Resort data
 Checked December 27, 2026. Each site's robots.txt and terms were read.
