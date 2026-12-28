@@ -69,10 +69,13 @@ const lasts = t => {
 };
 
 /* ---------- Weather math ---------- */
-// National Weather Service wind chill. It only applies at 50F or colder with at
-// least 3 mph of wind; outside that range the plain temperature is used.
-const feels = (t, w) =>
-  t > 50 || w < 3 ? t : Math.min(t, 35.74 + 0.6215 * t - 35.75 * w ** 0.16 + 0.4275 * t * w ** 0.16);
+/* National Weather Service wind chill. The formula is meant for 50°F or colder and at least
+   3 mph of wind. Cutting it off at 3 mph made the number jump: at 10°F, a breeze going from
+   2.9 to 3 mph would suddenly feel several degrees colder. So below 3 mph we phase it in
+   evenly instead, from nothing in still air to the full 3 mph chill. That part is our own
+   choice, not the Weather Service's. It can only make a number colder, never warmer. */
+const chill = (t, w) => Math.min(t, 35.74 + 0.6215 * t - 35.75 * w ** 0.16 + 0.4275 * t * w ** 0.16);
+const feels = (t, w) => (t > 50 ? t : w < 3 ? t - ((t - chill(t, 3)) * w) / 3 : chill(t, w));
 const PAST = 3,
   HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16];
 
@@ -117,12 +120,17 @@ function skiDay(m, d) {
   let coming = 0;
   for (let i = Math.max(since, open - 72); i < open; i++) coming += m.wx[1].snowfall[i] || 0;
   const fresh = measured + coming;
+  // The big numbers: the average from 9am to noon, when most people are out. One hour alone
+  // could be a fluke of the forecast. Warnings and clothes still use the coldest hour.
+  const morning = a =>
+    Object.fromEntries(['t', 'w', 'f', 'f0'].map(k => [k, a.slice(1, 5).reduce((sum, x) => sum + x[k], 0) / 4]));
   const all = f => Math.min(...top.map(f)),
     max = (a, f) => Math.max(...a.map(f));
   return {
     base,
     mid,
     top,
+    am: { base: morning(base), mid: morning(mid), top: morning(top) },
     fixed: !!add,
     give: giveOrTake(d, !!add),
     fresh,
@@ -432,8 +440,8 @@ function whyPick() {
 /* A village that feels colder than the summit looks like a mistake, so say why. There are two
    causes: the air itself is colder down there, or only the wind is stronger. Never guess. */
 function coldVillage(d) {
-  const low = d.base[1],
-    high = d.top[1];
+  const low = d.am.base,
+    high = d.am.top;
   if (low.f >= high.f - 3) return '';
   return low.t < high.t - 1
     ? 'Colder at the bottom: cold air can settle in valleys overnight.'

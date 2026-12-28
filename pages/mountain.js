@@ -34,7 +34,7 @@ function drawMountain(m) {
     );
     return;
   }
-  const gap = Math.round(shown(d.base[1].f)) - Math.round(shown(d.top[1].f)),
+  const gap = Math.round(shown(d.am.base.f)) - Math.round(shown(d.am.top.f)),
     much = S.unit === 'C' ? 1 : 3,
     sec = (name, ...kids) => el('section', { className: 'sec' }, el('h2', {}, name), ...kids);
   $('lead').replaceChildren(
@@ -43,16 +43,16 @@ function drawMountain(m) {
       'p',
       {},
       gap > much
-        ? `The summit feels ${gap}°${S.unit} colder than the village at 9am ${when()}.`
+        ? `The summit feels ${gap}°${S.unit} colder than the village from 9am to noon ${when()}.`
         : gap < -much
-          ? `The village feels ${-gap}°${S.unit} colder than the summit at 9am ${when()}.`
-          : `The village and summit feel about the same at 9am ${when()}.`,
+          ? `The village feels ${-gap}°${S.unit} colder than the summit from 9am to noon ${when()}.`
+          : `The village and summit feel about the same from 9am to noon ${when()}.`,
     ),
     coldNote(d),
     // The flags on the map show these numbers. Without a map they still need a home.
     ...(document.body.classList.contains('nomap') || !m.village
       ? [temps(d)]
-      : [el('p', {}, `Mid-mountain feels like ${degU(d.mid[1].f)}.`)]),
+      : [el('p', {}, `Mid-mountain feels like ${degU(d.am.mid.f)}.`)]),
     corrected(d),
   );
 

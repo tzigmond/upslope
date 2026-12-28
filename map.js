@@ -270,8 +270,8 @@ function drawPins() {
     const d = ready(m);
     if (d && m.village && m.summit)
       for (const [name, spot, f, ft] of [
-        ['Summit', m.summit, d.top[1].f, m.top],
-        ['Village', m.village, d.base[1].f, m.base],
+        ['Summit', m.summit, d.am.top.f, m.top],
+        ['Village', m.village, d.am.base.f, m.base],
       ]) {
         box.append(
           el(
@@ -290,10 +290,10 @@ function drawPins() {
       const b = el(
         'a',
         { className: 'pin', href: pathOf(m) },
-        tag(d.top[1].f),
+        tag(d.am.top.f),
         el('span', {}, SHORT[m.name] || m.name),
       );
-      b.setAttribute('aria-label', `${m.name}, summit feels like ${degU(d.top[1].f)} at 9am`);
+      b.setAttribute('aria-label', `${m.name}, summit feels like ${degU(d.am.top.f)} from 9am to noon`);
       box.append(b);
       box.at.push([m.lon, m.lat]);
     }

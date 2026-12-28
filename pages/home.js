@@ -22,11 +22,11 @@ const COLUMNS = [
     key: 'summit',
     name: 'Summit',
     unit: true,
-    of: (m, d) => d && d.top[1].f,
+    of: (m, d) => d && d.am.top.f,
     cell: (m, d) => {
       if (!d) return null;
-      const chip = el('b', {}, deg(d.top[1].f));
-      chip.style.background = heat(d.top[1].f);
+      const chip = el('b', {}, deg(d.am.top.f));
+      chip.style.background = heat(d.am.top.f);
       return chip;
     },
   },
@@ -34,8 +34,8 @@ const COLUMNS = [
     key: 'village',
     name: 'Village',
     unit: true,
-    of: (m, d) => d && d.base[1].f,
-    cell: (m, d) => d && deg(d.base[1].f),
+    of: (m, d) => d && d.am.base.f,
+    cell: (m, d) => d && deg(d.am.base.f),
   },
   {
     key: 'last',
@@ -230,7 +230,7 @@ function table() {
       el(
         'p',
         {},
-        `Summit and village: feels like at 9am, in °${S.unit}${M.some(m => skiDay(m, day)?.fixed) ? ', corrected by our model' : ''}. Wind: strongest gust up top, in mph. Drive: dry roads and no traffic.`,
+        `Summit and village: feels like, 9am to noon, in °${S.unit}${M.some(m => skiDay(m, day)?.fixed) ? ', corrected by our model' : ''}. Wind: strongest gust up top, in mph. Drive: dry roads and no traffic.`,
       ),
       el(
         'p',
@@ -258,8 +258,8 @@ function preview() {
     }),
   );
   for (const [name, f, at] of [
-    ['Summit', d.top[1].f, spots?.summit],
-    ['Village', d.base[1].f, spots?.village],
+    ['Summit', d.am.top.f, spots?.summit],
+    ['Village', d.am.base.f, spots?.village],
   ])
     if (at) {
       const tag = el('b', {}, degU(f)),

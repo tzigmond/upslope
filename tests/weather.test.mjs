@@ -80,10 +80,28 @@ test('wind chill matches the National Weather Service chart', () => {
     assert.equal(Math.round(run(`feels(${t}, ${w})`)), expected);
 });
 
-test('wind chill is not used when it is calm or above 50°F, and never warms the number', () => {
-  assert.equal(run('feels(10, 2)'), 10);
+test('wind chill phases in below 3 mph without a jump, and never warms the number', () => {
+  assert.equal(run('feels(10, 0)'), 10);
   assert.equal(run('feels(55, 20)'), 55);
-  assert.ok(run('feels(50, 3)') <= 50);
+  for (const t of [-20, 0, 10, 30, 49]) {
+    assert.ok(Math.abs(run(`feels(${t}, 2.99) - feels(${t}, 3)`)) < 0.1, 'jump at 3 mph');
+    for (let w = 0; w < 20; w += 0.5)
+      assert.ok(run(`feels(${t}, ${w + 0.5}) <= feels(${t}, ${w}) && feels(${t}, ${w}) <= ${t}`), `${t}°F, ${w} mph`);
+  }
+});
+
+test('the big numbers are the average from 9am to noon', () => {
+  const m = mountain('A');
+  for (const [hour, t] of [
+    [8, -30],
+    [9, 0],
+    [10, 4],
+    [11, 8],
+    [12, 12],
+    [13, 40],
+  ])
+    m.wx[1].temperature_2m[96 + hour] = t;
+  assert.equal(tomorrow(m).am.top.f, 6);
 });
 
 test('snow totals never claim more than the stations can tell', () => {
@@ -200,7 +218,7 @@ test('the reason given for the pick is the real one', () => {
 });
 
 test('a village colder than the summit gets its true cause', () => {
-  const note = (low, high) => run('coldVillage(d)', { d: { base: [0, low], top: [0, high] } });
+  const note = (low, high) => run('coldVillage(d)', { d: { am: { base: low, top: high } } });
   assert.match(note({ t: 2, f: 2 }, { t: 10, f: 10 }), /cold air can settle/);
   assert.match(note({ t: 9, f: 1 }, { t: 8, f: 8 }), /more wind/);
   assert.equal(note({ t: 20, f: 20 }, { t: 8, f: -5 }), '');

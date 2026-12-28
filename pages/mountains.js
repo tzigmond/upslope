@@ -4,7 +4,7 @@
 function drawMountains() {
   $('lead').replaceChildren(
     el('h1', { tabIndex: -1 }, 'Mountains'),
-    el('p', {}, `How each one will feel at 9am ${when()}, from A to Z.`),
+    el('p', {}, `How each one will feel from 9am to noon ${when()}.`),
   );
   $('list').replaceChildren(
     ...(trouble ? [el('p', { className: 'note warn' }, trouble), retry()] : []),
@@ -21,7 +21,7 @@ function drawMountains() {
             { className: 'tile' },
             el('a', { href: pathOf(m) }, img, el('h2', {}, m.name)),
             star(m),
-            el('p', {}, d ? `Summit ${degU(d.top[1].f)}, village ${degU(d.base[1].f)}` : 'Loading…'),
+            el('p', {}, d ? `Summit ${degU(d.am.top.f)}, village ${degU(d.am.base.f)}` : 'Loading…'),
             el(
               'small',
               {},

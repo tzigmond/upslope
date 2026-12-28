@@ -84,9 +84,9 @@ function item(m) {
     ...risk.map(r => el('small', { className: 'warn' }, '⚠ ' + r.short)),
     el('small', {}, snow.map(s => cap(s) + '.').join(' ')),
   );
-  const top = el('b', { className: 'top', ariaLabel: 'Summit ' + deg(d.top[1].f) }, deg(d.top[1].f));
-  top.style.background = heat(d.top[1].f);
-  row.append(top, el('b', { ariaLabel: 'Village ' + deg(d.base[1].f) }, deg(d.base[1].f)));
+  const top = el('b', { className: 'top', ariaLabel: 'Summit ' + deg(d.am.top.f) }, deg(d.am.top.f));
+  top.style.background = heat(d.am.top.f);
+  row.append(top, el('b', { ariaLabel: 'Village ' + deg(d.am.base.f) }, deg(d.am.base.f)));
   return row;
 }
 // Long lists only load the mountains you scroll to, which keeps us well under
@@ -192,12 +192,12 @@ const temps = d =>
       'div',
       { className: 'now' },
       ...[
-        ['Summit', d.top],
-        ['Mid-mountain', d.mid],
-        ['Village', d.base],
-      ].map(([name, a]) => el('div', {}, el('b', {}, degU(a[1].f)), name)),
+        ['Summit', d.am.top],
+        ['Mid-mountain', d.am.mid],
+        ['Village', d.am.base],
+      ].map(([name, a]) => el('div', {}, el('b', {}, degU(a.f)), name)),
     ),
-    el('small', {}, 'Feels like at 9am'),
+    el('small', {}, 'Feels like, 9am to noon'),
   );
 const coldNote = d => (coldVillage(d) ? el('p', { className: 'soft fixed' }, coldVillage(d)) : '');
 // Our number is the big one, and the normal forecast is always beside it.
@@ -206,7 +206,7 @@ const corrected = d =>
     ? el(
         'p',
         { className: 'soft fixed' },
-        `Corrected by our model. Normal forecast: summit ${degU(d.top[1].f0)}, middle ${degU(d.mid[1].f0)}, village ${degU(d.base[1].f0)}.`,
+        `Corrected by our model. Normal forecast: summit ${degU(d.am.top.f0)}, middle ${degU(d.am.mid.f0)}, village ${degU(d.am.base.f0)}.`,
       )
     : '';
 const retry = () =>

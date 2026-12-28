@@ -5,7 +5,7 @@ const keys = () =>
   el(
     'div',
     { className: 'keys' },
-    el('span', {}, `Feels like at 9am, °${S.unit}`),
+    el('span', {}, `Feels like, 9am to noon, °${S.unit}`),
     el('span', {}, 'Summit'),
     el('span', {}, 'Village'),
   );
