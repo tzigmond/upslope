@@ -1,10 +1,13 @@
-"""Lifts, runs and reported snow, straight from resorts that allow it.
+"""Lifts, runs and reported snow, from the resorts' own reports.
 
     python tools/status.py        run twice a day by .github/workflows/update.yml
 
 A mountain joins by having a "feed" in mountains.json, so adding one needs no code.
-Before adding a feed, read that resort's terms and robots.txt. Right now only Copper
-qualifies; PLAN.md lists why the others do not.
+There are two kinds:
+- "dor": Copper's own feed, which its website points programs to.
+- "scraper": the file published by the Ski Run Scraper project (MIT license, credited on
+  the site). We read that one public file and never visit those resorts ourselves. If the
+  project stops, or a resort objects, delete the feed and the map still works.
 
 Nothing is guessed. A lift or run is open only if the resort says "open". When a
 feed fails, the last good answer is kept with its own time, and the site shows how
@@ -12,6 +15,7 @@ old it is, then stops showing it.
 """
 import datetime as dt, json, os, re, urllib.request
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).parent.parent
 OUT = ROOT / "live" / "status.json"
@@ -23,6 +27,81 @@ def get(url):
     req = urllib.request.Request(url, headers={"User-Agent": "ski-conditions/1.0 (free, non-commercial; two visits a day)"})
     with urllib.request.urlopen(req, timeout=30) as r:
         return r.read().decode("utf-8")
+
+
+FEED_FILE = "https://raw.githubusercontent.com/jacobschulman/ski-run-scraper/main/data/latest.json"
+_file = {}
+
+
+def hours(text):
+    """"9:00 AM", "09:00", "9A" and "3:30P" all become "9am" or "3:30pm"."""
+    m = re.fullmatch(r"\s*(\d{1,2})(?::(\d\d))?\s*([AaPp])?\.?[Mm]?\.?\s*", text or "")
+    if not m:
+        return ""
+    h, half = int(m[1]), (m[3] or ("p" if int(m[1]) >= 12 else "a")).lower()
+    return f"{h % 12 or 12}{':' + m[2] if m[2] and m[2] != '00' else ''}{half}m"
+
+
+def span(start, end):
+    a, b = hours(start), hours(end)
+    return f"{a} to {b}" if a and b else ""
+
+
+# Each resort has its own words, and a feed can correct one with its own "words" (A-Basin
+# calls a single black "Expert" and a double "Very Difficult": 89 of 91 runs on the map agree). These are the four levels the site draws. Words not here,
+# such as "Unknown" and "Snowshoe", are not downhill runs, so they are left out.
+LEVEL_WORDS = {
+    "Green": "easiest", "Easy": "easiest", "easiest": "easiest", "advanced_novice": "easiest",
+    "Blue": "more_difficult", "Intermediate": "more_difficult", "Advanced Intermediate": "more_difficult", "advanced_intermediate": "more_difficult",
+    "Black": "most_difficult", "Advanced": "most_difficult", "Very Difficult": "most_difficult",
+    "DoubleBlack": "extreme", "Double Black": "extreme", "Expert": "extreme", "Extreme": "extreme", "extreme": "extreme",
+    "TerrainPark": "park", "Terrain Park": "park",
+}
+
+
+def scraper(feed):
+    """One mountain out of the Ski Run Scraper project's file. The file is fetched once."""
+    if "all" not in _file:
+        _file["all"] = json.loads(get(FEED_FILE))
+    got = _file["all"][feed["key"]]
+    d = got["data"]
+    # Some mountains in the file stopped months ago. Old news must never look like today's.
+    seen = d.get("sourceLastUpdated") or d.get("scrapedAt")
+    if not seen:
+        raise ValueError(f"no time on the report, last dated {got['date']}")
+    seen = dt.datetime.fromisoformat(seen)
+    if now - seen > dt.timedelta(hours=20):
+        raise ValueError(f"the report is old: {seen}")
+    today = now.astimezone(ZoneInfo("America/Denver")).strftime("%A")
+
+    def open_hours(x):
+        h = x.get("Hours")
+        if isinstance(h, dict):
+            h = h.get(today) or {}
+            return span(h.get("Open"), h.get("Close"))
+        return span(x.get("OpenTime"), x.get("CloseTime"))
+
+    lifts = [[x["Name"].strip(), x.get("LiftType") or x.get("Type") or "", x["Status"].lower(), open_hours(x)] for x in d["Lifts"]]
+    runs, names = [], set()
+    for x in (r for g in d["GroomingAreas"] for r in g["Trails"]):
+        level, name = {**LEVEL_WORDS, **feed.get("words", {})}.get(x.get("Difficulty")), x["Name"].strip()
+        if not level or re.search(r"\buphill\b", name, re.I) or name in names:
+            continue
+        names.add(name)         # a run listed under two areas is still one run
+        runs.append([name, level, "open" if x["IsOpen"] is True else "closed", "groomed" if x.get("IsGroomed") is True else ""])
+    if not lifts or not runs:
+        raise ValueError("the report is empty")
+    # Most resorts say which lifts will run. A few, such as Telluride, only say what is turning
+    # this minute, so before 9 and after 3:30 "closed" may just mean "not started yet".
+    clock = now.astimezone(ZoneInfo("America/Denver")).strftime("%H:%M")
+    asleep = not any(x[2] == "scheduled" or x[3] for x in lifts) and not "09:15" <= clock <= "15:30"
+    if asleep:
+        for x in lifts:
+            x[2] = "resting" if x[2] != "open" else "open"
+    # In the evening a resort says "scheduled" for lifts that will run next.
+    count = lambda a, words: {"open": sum(x[2] in words for x in a), "total": len(a)}
+    return {"lifts": None if asleep else count(lifts, ("open", "scheduled")), "runs": count([r for r in runs if r[1] != "park"], ("open",)),
+            "checked": stamp(min(seen, now)), "lift_list": lifts, "run_list": runs}
 
 
 def dor(feed):
@@ -37,7 +116,7 @@ def dor(feed):
     count = lambda a: {"open": sum(x["status"] == "open" for x in a), "total": len(a)}
     changed = max(x["updated"] for x in lifts + runs)
     out = {"lifts": count(lifts), "runs": count(runs), "changed": stamp(dt.datetime.fromtimestamp(changed, dt.timezone.utc)),
-           "lift_list": [[x["name"], x["type"], x["status"], x.get("hours") or ""] for x in lifts],
+           "lift_list": [[x["name"], x["type"], x["status"], span(*(x.get("hours") or "").split("-")) if (x.get("hours") or "").count("-") == 1 else ""] for x in lifts],
            "run_list": [[x["name"], x["difficulty"], x["status"], x["groom_status"]] for x in d["trail"] if x["season"] != "summer" and x["type"] in ("alpine_trail", "terrain_park_trail")]}
     # The snow report is a page of text. Copper's website points programs to it.
     text = get(feed["url"] + "agent-friendly/snow-reports")
@@ -50,7 +129,7 @@ def dor(feed):
     return out
 
 
-KINDS = {"dor": dor}
+KINDS = {"dor": dor, "scraper": scraper}
 
 if __name__ == "__main__":
     old = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {"mountains": {}}
