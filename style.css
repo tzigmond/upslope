@@ -238,15 +238,15 @@ header {
     min-height: 250px;
   }
   :is([data-view='home'], [data-view='map']) #lead {
-    min-height: 474px;
+    min-height: 400px;
   }
 }
 @media (min-width: 800px) {
   [data-view='home'] #lead {
-    min-height: 438px;
+    min-height: 412px;
   }
   [data-view='map'] #lead {
-    min-height: 458px;
+    min-height: 400px;
   }
 }
 /* The plain list of links that is sent with the page, until the live one replaces it. */
@@ -453,7 +453,7 @@ header {
   display: grid;
   grid-template: auto auto minmax(400px, auto) auto/minmax(0, 1fr);
 }
-[data-view='home'] :is(header, #dayrow, #lead) {
+[data-view='home'] :is(header, #lead) {
   z-index: 3;
 }
 [data-view='home'] #stage {
@@ -567,72 +567,6 @@ header {
 .pad {
   padding: 10px 18px;
 }
-.all {
-  font-size: 16px;
-}
-.all thead button {
-  min-height: 44px;
-  font-size: 13px;
-  color: var(--soft);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.all [aria-sort] button {
-  color: var(--ink);
-}
-.arrow {
-  font-size: 9px;
-  margin-left: 2px;
-}
-.all td {
-  white-space: nowrap;
-}
-.all .c-star {
-  text-align: left;
-}
-.all .star {
-  width: 40px;
-  font-size: 20px;
-}
-.all tbody th {
-  font-weight: 700;
-  line-height: 1.2;
-}
-.all tbody th a {
-  display: block;
-  padding: 10px 0;
-  text-decoration: none;
-}
-.all tbody a:hover {
-  text-decoration: underline;
-}
-.all td b {
-  display: inline-block;
-  color: #10142f;
-  border-radius: 99px;
-  padding: 2px 9px;
-  font-weight: 700;
-}
-.all .none {
-  color: var(--soft);
-  font-weight: 400;
-  font-size: 14px;
-}
-.all thead td {
-  border: 0;
-}
-.pass {
-  display: inline-block;
-  border: 1px solid #5a64a8;
-  border-radius: 99px;
-  padding: 1px 9px;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.5;
-}
-.pass + .pass {
-  margin-left: 4px;
-}
 .snow {
   display: inline-flex;
   align-items: flex-end;
@@ -657,43 +591,6 @@ header {
 }
 .bars .some {
   background: #9adcf5;
-}
-.peek {
-  display: block;
-  text-decoration: none;
-}
-.peek .link {
-  display: inline;
-  line-height: inherit;
-}
-.shot {
-  position: relative;
-  aspect-ratio: 16/9;
-  border-radius: 14px;
-  overflow: hidden;
-  background: var(--dusk);
-  margin-bottom: 10px;
-}
-.shot img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.shot .flag {
-  transform: translate(-50%, -115%);
-}
-.shot.bare {
-  display: none;
-}
-.shot .credit {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  padding: 2px 6px;
-  font-size: 10px;
-  color: var(--ink);
-  background: #131838d9;
 }
 .gallery {
   display: grid;
@@ -766,15 +663,6 @@ header {
   [data-view='mountains'] #lead h1 {
     margin-bottom: 12px;
   }
-  .shot .flag {
-    font-size: 13px;
-    padding: 3px 10px 3px 3px;
-  }
-  .shot .flag b {
-    font-size: 18px;
-    height: 32px;
-    min-width: 44px;
-  }
   [data-view='home'] :is(#map-box, #pins) {
     display: none;
   }
@@ -783,133 +671,6 @@ header {
   }
 }
 
-/* On phones and tablets each mountain becomes a small block of labeled numbers, and the
-   column names turn into a row of sort buttons. */
-@media (max-width: 1180px) {
-  .all,
-  .all thead,
-  .all tbody {
-    display: block;
-  }
-  .all :is(th, td) {
-    border: 0;
-    padding: 0;
-    text-align: left;
-  }
-  .all .unit,
-  .all thead .c-star {
-    display: none;
-  }
-  .all thead tr {
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin: 0 -18px;
-    padding: 2px 18px 12px;
-  }
-  .all thead th {
-    flex: none;
-  }
-  .all thead button {
-    min-height: 40px;
-    padding: 0 12px;
-    border: 1px solid var(--line);
-    border-radius: 99px;
-    font-size: 13px;
-  }
-  .all thead [aria-sort] button {
-    border-color: var(--glow);
-  }
-  .all tbody tr {
-    display: grid;
-    grid-template-columns: 34px repeat(12, minmax(0, 1fr));
-    align-items: start;
-    row-gap: 6px;
-    border-top: 1px solid var(--line);
-    padding: 10px 8px 12px 0;
-    margin: 0 -8px;
-  }
-  .all tbody td:not(.c-star, .c-pass, .c-drive)::before {
-    content: attr(data-label);
-    display: block;
-    font-size: 12px;
-    font-weight: 400;
-    line-height: 1.35;
-    color: var(--soft);
-    white-space: normal;
-  }
-  .c-star {
-    grid-area: 1/1/3/2;
-  }
-  .c-name {
-    grid-area: 1/2/2/8;
-    align-self: center;
-  }
-  .c-summit {
-    grid-area: 1/8/3/10;
-  }
-  .c-village {
-    grid-area: 1/10/3/12;
-  }
-  .c-wind {
-    grid-area: 1/12/3/14;
-  }
-  .c-pass {
-    grid-area: 2/2/3/4;
-  }
-  .c-drive {
-    grid-area: 2/4/3/8;
-    align-self: center;
-  }
-  .c-last {
-    grid-area: 3/2/4/6;
-  }
-  .c-next {
-    grid-area: 3/6/4/12;
-  }
-  .c-depth {
-    grid-area: 3/12/4/14;
-  }
-  .c-pack {
-    grid-area: 4/2/5/14;
-  }
-  .all .snow {
-    height: auto;
-    align-items: flex-end;
-    gap: 6px;
-  }
-  .sum {
-    min-width: 0;
-  }
-  .noted > small {
-    line-height: 1.2;
-  }
-  .all tbody .c-drive {
-    font-size: 14px;
-    font-weight: 400;
-    color: var(--soft);
-    padding-left: 10px;
-  }
-  .all tbody .c-drive:not(.none)::after {
-    content: ' drive';
-  }
-  .all tbody th a {
-    padding: 0;
-  }
-  .all .star {
-    height: 36px;
-    width: 34px;
-  }
-  .pass {
-    font-size: 12px;
-    padding: 0 8px;
-  }
-  .all td b {
-    margin-left: -4px;
-    padding: 1px 7px;
-  }
-}
 @media (max-width: 380px) {
   .brand {
     font-size: 21px;
@@ -923,33 +684,7 @@ header {
   #menu a {
     font-size: 13px;
   }
-  .all {
-    font-size: 15px;
-  }
-  .all tbody td::before {
-    font-size: 11px !important;
-  }
-  .c-pass {
-    grid-column: 2/4;
-  }
-  .all tbody .c-drive {
-    grid-column: 4/8;
-    padding-left: 4px;
-    font-size: 13px;
-  }
 }
-/* The very narrowest phones have no room for the word "drive" beside the summit number. */
-@media (max-width: 350px) {
-  .all tbody .c-drive:not(.none)::after {
-    content: none;
-  }
-}
-@media (min-width: 600px) and (max-width: 1180px) {
-  .all tbody tr {
-    column-gap: 6px;
-  }
-}
-
 /* List */
 .row {
   display: flex;
@@ -1392,40 +1127,6 @@ footer {
   }
 }
 /* Wide screens get a real table. Headings wrap onto two lines to save width. */
-@media (min-width: 1181px) {
-  .all thead button {
-    font-size: 13px;
-    white-space: normal;
-    text-align: right;
-    line-height: 1.2;
-  }
-  .all thead :is(.c-name, .c-pass) button {
-    text-align: left;
-  }
-  .all thead th {
-    vertical-align: bottom;
-  }
-  .all td {
-    padding: 7px 0 7px 14px;
-  }
-  .all thead th + th {
-    padding-left: 14px;
-    max-width: 96px;
-  }
-  .all .c-star {
-    padding-left: 0;
-    width: 44px;
-  }
-  .all .c-pass {
-    text-align: left;
-  }
-  .bars i {
-    width: 9px;
-  }
-  .noted > small {
-    text-align: right;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   #map-box {
     transition: none;
@@ -1436,13 +1137,6 @@ footer {
 .pin {
   text-decoration: none;
 }
-@media (min-width: 1181px) {
-  .all thead .c-name {
-    text-align: left;
-    padding-left: 0;
-  }
-}
-
 /* Packing list */
 .pack {
   margin-top: 16px;
@@ -1519,4 +1213,131 @@ footer {
   border: 1px solid #6a73b5;
   border-radius: 8px;
   font-weight: 600;
+}
+
+/* The table on Home. Six things per mountain, and a tap for the rest. */
+.all {
+  font-size: 16px;
+}
+.all :is(th, td) {
+  white-space: nowrap;
+  padding: 0 0 0 8px;
+  text-align: right;
+  vertical-align: middle;
+}
+.all .c-name {
+  text-align: left;
+  padding-left: 0;
+}
+.all thead th {
+  vertical-align: bottom;
+}
+.all thead button {
+  min-height: 44px;
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 600;
+  text-align: inherit;
+  white-space: normal;
+  color: var(--soft);
+}
+.all [aria-sort] button {
+  color: var(--ink);
+}
+.arrow {
+  font-size: 9px;
+  margin-left: 2px;
+}
+.all tbody tr:not(.rest) {
+  cursor: pointer;
+}
+.all .more {
+  width: 100%;
+  min-height: 54px;
+  padding: 6px 0;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: normal;
+}
+.all .more small {
+  font-weight: 400;
+}
+.all .more:focus-visible {
+  outline-offset: -3px;
+}
+.faved {
+  color: var(--glow);
+}
+.all td b {
+  display: inline-block;
+  color: #10142f;
+  border-radius: 99px;
+  padding: 2px 9px;
+}
+.all .none {
+  color: var(--soft);
+  font-size: 13px;
+}
+.all .rest td {
+  text-align: left;
+  white-space: normal;
+  padding: 4px 0 12px;
+}
+.all dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 14px 18px;
+  margin: 0;
+}
+.all dt {
+  font-size: 13px;
+  color: var(--soft);
+}
+.all dd {
+  margin: 0;
+  font-weight: 600;
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 24px;
+  margin-top: 8px;
+}
+.acts .star {
+  width: auto;
+  font-size: 16px;
+  font-weight: 600;
+}
+.about-pick summary {
+  min-height: 40px;
+  line-height: 40px;
+  font-size: 15px;
+}
+.about-pick p {
+  margin-bottom: 6px;
+}
+@media (max-width: 699px) {
+  .all .c-drive {
+    display: none;
+  }
+  .all :is(th, td) {
+    padding-left: 6px;
+  }
+  .all thead button {
+    font-size: 12px;
+  }
+}
+@media (min-width: 700px) {
+  .all .more small {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  .all {
+    font-size: 15px;
+  }
+  .all td b {
+    padding: 2px 6px;
+  }
 }

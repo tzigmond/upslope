@@ -134,9 +134,9 @@ test('a station with a missing day, an old reading or a glitch is not used', () 
 
 test('the headline and the table show the same 3 day snow number', () => {
   for (const [snow, words] of [
-    [[2, 0, 1], 'about 3" of snow in the last 3 days'],
-    [[1, 0, 0], 'under 2" of snow in the last 3 days'],
-    [[0, 0, 0], 'no new snow in the last 3 days'],
+    [[2, 0, 1], 'about 3" of snow in 3 days'],
+    [[1, 0, 0], 'under 2" of snow in 3 days'],
+    [[0, 0, 0], 'no new snow in 3 days'],
   ]) {
     const m = mountain('A', { snow });
     const d = tomorrow(m);

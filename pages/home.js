@@ -1,27 +1,14 @@
 /* ---------------------------------------------------------------------------
-   Home: the headline, the sortable table and a 3D preview.
+   Home: the headline and the sortable table.
    ------------------------------------------------------------------------- */
 let sorted = { by: 'name', up: true }; // A to Z until someone taps a column
+const opened = new Set(); // rows someone has tapped open
+/* Only what people need to choose. Everything else is one tap away, in rowDetails. */
 const COLUMNS = [
   { key: 'name', name: 'Mountain', of: m => m.name, up: true },
   {
-    key: 'pass',
-    name: 'Pass',
-    of: m => m.pass.join() || null,
-    cell: m => (m.pass.length ? passes(m) : null),
-    up: true,
-  },
-  {
-    key: 'drive',
-    name: 'Drive',
-    of: m => m.drive[S.from] ?? null,
-    cell: m => (m.drive[S.from] ? lasts(m.drive[S.from]) : null),
-    up: true,
-  },
-  {
     key: 'summit',
     name: 'Summit',
-    unit: true,
     of: (m, d) => d && d.am.top.f,
     cell: (m, d) => {
       if (!d) return null;
@@ -30,50 +17,32 @@ const COLUMNS = [
       return chip;
     },
   },
-  {
-    key: 'village',
-    name: 'Village',
-    unit: true,
-    of: (m, d) => d && d.am.base.f,
-    cell: (m, d) => d && deg(d.am.base.f),
-  },
+  { key: 'village', name: 'Village', of: (m, d) => d && d.am.base.f, cell: (m, d) => d && deg(d.am.base.f) },
   {
     key: 'last',
-    name: 'Snow, last 3 days',
-    short: 'Last 3 days',
+    name: 'New snow',
     of: m => totalSnow(measuredDays(m)),
-    cell: m =>
-      m.recent ? noted(bars(measuredDays(m), 2), m.recent.from === 'estimate' ? 'estimate' : 'resort') : null,
-  },
-  {
-    key: 'next',
-    name: 'Snow, next 7 days',
-    short: 'Next 7 days',
-    of: m => totalSnow(forecastDays(m)),
-    cell: m => bars(forecastDays(m), 1, snowRange(m)),
-  },
-  {
-    key: 'depth',
-    name: 'Snow depth',
-    short: 'Depth',
-    of: m => depthOf(m)?.inches ?? null,
+    // ~ marks our own estimate. A resort's report is shown as it is.
     cell: m => {
-      const x = depthOf(m);
-      return x && noted(Math.round(x.inches) + '"', x.from);
+      if (!m.recent) return null;
+      const n = amount(measuredDays(m), SMALL);
+      return (m.recent.from === 'estimate' && /^[1-9]/.test(n) ? '~' : '') + n;
     },
   },
   {
-    key: 'pack',
-    name: 'Snowpack, % of normal',
-    of: m => (m.snow ? m.snow.pct : null),
-    cell: m => (m.snow ? m.snow.pct + '%' : null),
+    key: 'next',
+    name: 'Next 7 days',
+    of: m => totalSnow(forecastDays(m)),
+    cell: m => {
+      const r = snowRange(m);
+      return r ? `${Math.round(r[0])}\u2013${Math.round(r[1])}"` : m.wx && amount(forecastDays(m), 1);
+    },
   },
   {
-    key: 'wind',
-    name: 'Wind',
-    short: 'Gusts',
-    of: (m, d) => d && d.gust,
-    cell: (m, d) => d && (d.gust >= LIFT_WIND ? '⚠ ' : '') + Math.round(d.gust),
+    key: 'drive',
+    name: 'Drive',
+    of: m => m.drive[S.from] ?? null,
+    cell: m => (m.drive[S.from] ? lasts(m.drive[S.from]) : null),
     up: true,
   },
 ];
@@ -95,11 +64,6 @@ const clock = t => {
     .replace(' PM', 'pm');
 };
 const isOld = m => hoursOld(m.status.checked) > OLD_STATUS;
-// Our own plain labels. The real pass logos are trademarks, and using them could look
-// like Ikon or Epic had approved this site.
-const passes = m =>
-  el('span', { className: 'passes' }, ...m.pass.map(p => el('span', { className: 'pass' }, PASS_NAMES[p] || p)));
-
 /* One small bar per day, then the total. Every bar in the table shares one scale, so a
    taller bar always means more snow, whichever mountain it belongs to. */
 const TALL = 26; // pixels
@@ -133,6 +97,26 @@ function bars(days, least, range) {
     ),
   );
 }
+/* What a tapped row shows: the numbers that help once you are choosing between two. */
+function rowDetails(m, d) {
+  const depth = depthOf(m),
+    fact = (name, ...value) => el('div', {}, el('dt', {}, name), el('dd', {}, ...value));
+  const from = m.recent && (m.recent.from === 'estimate' ? 'estimate' : 'resort');
+  return [
+    el(
+      'dl',
+      {},
+      fact('Snow, last 3 days', m.recent ? noted(bars(measuredDays(m), SMALL), from) : 'no data'),
+      fact('Snow, next 7 days', bars(forecastDays(m), 1, snowRange(m)) || 'no data'),
+      fact('Mid-mountain', d ? degU(d.am.mid.f) : 'no data'),
+      fact('Gusts up top', d ? (d.gust >= LIFT_WIND ? '⚠ ' : '') + Math.round(d.gust) + ' mph' : 'no data'),
+      fact('Snow depth', depth ? noted(Math.round(depth.inches) + '"', depth.from) : 'no data'),
+      fact('Snowpack', m.snow ? m.snow.pct + '% of normal' : 'no data'),
+      ...(m.pass.length ? [fact('Pass', listed(m.pass.map(p => PASS_NAMES[p] || p)))] : []),
+    ),
+    el('p', { className: 'acts' }, el('a', { className: 'link', href: pathOf(m) }, `Open ${m.name}`), star(m, true)),
+  ];
+}
 function table() {
   const col = COLUMNS.find(c => c.key === sorted.by),
     value = m => col.of(m, skiDay(m, day)),
@@ -148,137 +132,67 @@ function table() {
     if (x == null || y == null) return (x == null) - (y == null) || tie;
     return x === y ? tie : (x < y ? -1 : 1) * (sorted.up ? 1 : -1);
   });
-  // A phone shows each mountain on two lines, which stops some browsers seeing a
-  // table. The roles say it still is one, for people using a screen reader.
-  const role = (node, r) => {
-    node.setAttribute('role', r);
-    return node;
-  };
-  const head = role(
-    el(
-      'tr',
-      {},
-      role(el('th', { scope: 'col', className: 'c-star', ariaLabel: 'Favorite' }), 'columnheader'),
-      ...COLUMNS.map(c => {
-        const on = c.key === sorted.by,
-          th = role(
-            el(
-              'th',
-              { scope: 'col', className: 'c-' + c.key },
-              el(
-                'button',
-                {
-                  onclick: () => {
-                    sorted = { by: c.key, up: on ? !sorted.up : !!c.up };
-                    draw();
-                  },
-                },
-                c.name,
-                c.unit ? el('span', { className: 'unit' }, ' °' + S.unit) : '',
-                el('span', { className: 'arrow' }, on ? (sorted.up ? '▲' : '▼') : ''),
-              ),
-            ),
-            'columnheader',
-          );
-        if (on) th.setAttribute('aria-sort', sorted.up ? 'ascending' : 'descending');
-        return th;
-      }),
-    ),
-    'row',
+  const head = el(
+    'tr',
+    {},
+    ...COLUMNS.map(c => {
+      const on = c.key === sorted.by;
+      const sort = () => {
+        sorted = { by: c.key, up: on ? !sorted.up : !!c.up };
+        draw();
+      };
+      const arrow = el('span', { className: 'arrow' }, on ? (sorted.up ? '▲' : '▼') : '');
+      const th = el('th', { scope: 'col', className: 'c-' + c.key }, el('button', { onclick: sort }, c.name, arrow));
+      if (on) th.setAttribute('aria-sort', sorted.up ? 'ascending' : 'descending');
+      return th;
+    }),
   );
-  const body = rows.map(m => {
+  const body = rows.flatMap(m => {
     const d = skiDay(m, day),
-      row = role(
-        el(
-          'tr',
-          { className: fav(m) ? 'fav' : '' },
-          role(el('td', { className: 'c-star' }, star(m)), 'cell'),
-          role(el('th', { scope: 'row', className: 'c-name' }, el('a', { href: pathOf(m) }, m.name)), 'rowheader'),
-          ...COLUMNS.slice(1).map(c => {
-            const v = c.cell(m, d),
-              wait = !d || !snowDone,
-              td = role(el('td', { className: 'c-' + c.key }, v || (wait ? '–' : 'no data')), 'cell');
-            td.dataset.label = c.short || c.name;
-            if (!v) {
-              td.classList.add('none');
-              if (wait) td.ariaLabel = 'loading';
-            }
-            return td;
-          }),
-        ),
-        'row',
-      );
-    row.dataset.id = m.id;
-    return row;
+      wait = !d || !snowDone,
+      isOpen = opened.has(m.id);
+    const name = el(
+      'button',
+      { className: 'more', id: 'row-' + m.id },
+      el('span', {}, m.name, fav(m) ? el('span', { className: 'faved', ariaLabel: ', favorite' }, ' ★') : ''),
+      // On a phone the drive sits under the name instead of in its own column.
+      m.drive[S.from] ? el('small', {}, lasts(m.drive[S.from]) + ' drive') : '',
+    );
+    name.setAttribute('aria-expanded', isOpen);
+    name.setAttribute('aria-controls', 'more-' + m.id);
+    const row = el(
+      'tr',
+      { className: fav(m) ? 'fav' : '' },
+      el('th', { scope: 'row', className: 'c-name' }, name),
+      ...COLUMNS.slice(1).map(c => {
+        const v = c.cell(m, d),
+          td = el('td', { className: 'c-' + c.key }, v || (wait ? '–' : 'no data'));
+        if (!v) {
+          td.classList.add('none');
+          if (wait) td.ariaLabel = 'loading';
+        }
+        return td;
+      }),
+    );
+    const rest = el('tr', { id: 'more-' + m.id, className: 'rest', hidden: !isOpen });
+    rest.append(el('td', { colSpan: COLUMNS.length }, ...rowDetails(m, d)));
+    row.dataset.id = rest.dataset.id = m.id;
+    // The whole row can be tapped. The name is the button, for keyboards and screen readers.
+    row.onclick = () => {
+      isOpen ? opened.delete(m.id) : opened.add(m.id);
+      draw();
+    };
+    return [row, rest];
   });
   return el(
     'section',
     { className: 'block' },
     el('h2', {}, `All ${M.length} mountains ${when()}`),
-    role(
-      el(
-        'table',
-        { className: 'all' },
-        role(el('thead', {}, head), 'rowgroup'),
-        role(el('tbody', {}, ...body), 'rowgroup'),
-      ),
-      'table',
-    ),
+    el('table', { className: 'all' }, el('thead', {}, head), el('tbody', {}, ...body)),
     el(
-      'div',
-      { className: 'soft fine notes' },
-      el(
-        'p',
-        {},
-        `Summit and village: feels like, 9am to noon, in °${S.unit}${M.some(m => skiDay(m, day)?.fixed) ? ', corrected by our model' : ''}. Wind: strongest gust up top, in mph. Drive: dry roads and no traffic.`,
-      ),
-      el(
-        'p',
-        {},
-        'Snow, last 3 days: the resort’s own report where we have one. "Estimate" means worked out from the water in the snow at nearby stations. Next 7 days: today and the 6 after it, at the summit. Two numbers mean the weather models disagree a lot. "No data" means no station or report is close enough.',
-      ),
-    ),
-  );
-}
-
-function preview() {
-  // The headline mountain is already at the top, so show the next one we can stand behind.
-  const m = eligible(M).filter(x => x !== pick)[0];
-  if (!m) return '';
-  const d = skiDay(m, day),
-    spots = SPOTS[slugOf(m)];
-  const shot = el(
-    'div',
-    { className: 'shot' },
-    el('img', {
-      src: picture(m),
-      alt: describe(m),
-      loading: 'lazy',
-      onerror: () => shot.classList.add('bare'),
-    }),
-  );
-  for (const [name, f, at] of [
-    ['Summit', d.am.top.f, spots?.summit],
-    ['Village', d.am.base.f, spots?.village],
-  ])
-    if (at) {
-      const tag = el('b', {}, degU(f)),
-        flag = el('div', { className: 'flag' }, tag, el('span', {}, name));
-      tag.style.background = heat(f);
-      flag.style.left = at[0] + '%';
-      flag.style.top = at[1] + '%';
-      shot.append(flag);
-    }
-  shot.append(el('small', { className: 'credit' }, MAP_CONFIG.credit));
-  return el(
-    'section',
-    { className: 'block' },
-    el('h2', {}, `See ${m.name} in 3D`),
-    el(
-      'a',
-      { className: 'peek', href: pathOf(m) },
-      shot,
-      el('p', {}, `${m.name}: ${reason(m, d)}. `, el('span', { className: 'link' }, 'Open the full page')),
+      'p',
+      { className: 'soft fine' },
+      'Feels like, 9am to noon. New snow is the last 3 days, and ~ means our estimate. Tap a mountain for more.',
     ),
   );
 }
@@ -286,7 +200,7 @@ function preview() {
 function drawHome() {
   $('lead').replaceChildren(...headline());
   const out = trouble ? [retry()] : [];
-  out.push(table(), preview());
+  out.push(table());
   $('list').replaceChildren(...out);
   load(M);
 }

@@ -331,20 +331,17 @@ function amount(days, least) {
 /* Snow and wind in a few words, for the headline. Today and tomorrow use the same 3 days
    as the table. Later days are mostly forecast, so they use the total expected by 8am. */
 function reason(m, d) {
-  let snow = d.fresh >= 1 ? `about ${Math.round(d.fresh)}" of new snow` : 'little new snow';
+  let snow = d.fresh >= 1 ? `about ${Math.round(d.fresh)}" of new snow` : 'little new snow',
+    more = d.falling;
   if (day <= 1 && m.recent) {
     const n = amount(m.recent.days, SMALL),
       about = m.recent.from === 'estimate' ? 'about ' : '';
     snow =
-      (n === '0"' ? 'no new snow' : (n[0] === '<' ? 'under ' + n.slice(1) : about + n) + ' of snow') +
-      ' in the last 3 days';
-    if (d.coming >= 0.5) snow += `, ${d.coming.toFixed(1)}" more by 8am`;
+      (n === '0"' ? 'no new snow' : (n[0] === '<' ? 'under ' + n.slice(1) : about + n) + ' of snow') + ' in 3 days';
+    more += d.coming;
   }
-  return (
-    (d.falling >= 0.5 ? `${snow}, ${d.falling.toFixed(1)}" more during the day` : snow) +
-    (d.gust >= 30 ? ', but ' : ' and ') +
-    windText(d)
-  );
+  if (more >= 0.5) snow += `, ${more.toFixed(1)}" more on the way`;
+  return snow + (d.gust >= 30 ? ', but ' : ' and ') + windText(d);
 }
 
 /* Things that can hurt someone. These use the forecast as it is and never soften it.
@@ -407,8 +404,8 @@ const bestAnywhere = a => rank(a, score).filter(m => m.recent && skiDay(m, day))
 const eligible = a => best(a).filter(m => m.recent && skiDay(m, day));
 
 /* Why the pick beat the runner-up: the one or two parts of the score that put it furthest
-   ahead, with both numbers. It reads the real score, so it can't drift from the ranking. */
-function whyPick() {
+   ahead, with both numbers unless it should be short. It reads the real score, so it can't drift from the ranking. */
+function whyPick(short) {
   const [a, b] = eligible(M);
   if (!b) return '';
   const da = skiDay(a, day),
@@ -428,6 +425,7 @@ function whyPick() {
     .filter(k => pa[k] - pb[k] >= 1 && say[k][1] && say[k][2] && !say[k][2].startsWith(say[k][1]))
     .sort((x, y) => pa[y] - pb[y] - (pa[x] - pb[x]))
     .slice(0, 2);
+  if (short && won.length) return `Beats ${b.name}: ${won.map(k => say[k][0].replace(/^a /, '')).join(', ')}.`;
   return won.length
     ? `Beats ${b.name} with ${won.map(k => `${say[k][0]} (${say[k][1]} vs ${say[k][2]})`).join(' and ')}.`
     : `Nearly tied with ${b.name}.`;

@@ -227,7 +227,6 @@ async function getMap() {
 }
 
 const lost = new Set(); // still pictures that failed to load
-let SPOTS = {}; // where the summit and village sit in each still picture
 (async () => {
   try {
     const r = await fetch('mountains.json');
@@ -239,13 +238,6 @@ let SPOTS = {}; // where the summit and village sit in each still picture
     );
     return;
   }
-  fetch('img/spots.json')
-    .then(r => r.json())
-    .then(s => {
-      SPOTS = s;
-      draw();
-    })
-    .catch(() => {});
   filters();
   oldLink();
   route(false);

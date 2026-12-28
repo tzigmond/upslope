@@ -51,11 +51,11 @@ const picture = (m, tall) => `img/${slugOf(m)}${tall ? '-tall' : ''}.webp`;
 const describe = m => `3D view of ${m.name}, drawn from height data`;
 
 /* ---------- Pieces used on several pages ---------- */
-function star(m) {
+function star(m, words) {
   const fav = S.fav.includes(keyOf(m));
   const b = el('button', {
     className: 'star',
-    textContent: fav ? '★' : '☆',
+    textContent: (fav ? '★' : '☆') + (words ? (fav ? ' Favorite' : ' Add to favorites') : ''),
     onclick: () => {
       S.fav = fav ? S.fav.filter(k => k !== keyOf(m)) : [...S.fav, keyOf(m)];
       save();
@@ -63,7 +63,7 @@ function star(m) {
     },
   });
   b.setAttribute('aria-pressed', fav);
-  b.setAttribute('aria-label', 'Favorite ' + m.name);
+  if (!words) b.setAttribute('aria-label', 'Favorite ' + m.name);
   return b;
 }
 function item(m) {
@@ -174,15 +174,28 @@ function headline() {
       el('a', { href: pathOf(pick) }, pick.name),
     ),
     temps(d),
-    coldNote(d),
     el('p', {}, cap(reason(pick, d)).replace(' and ', ', ').replace(' up top', '') + '.'),
     el('p', {}, wear(d).short + '.'),
-    el('p', { className: 'why' }, whyPick()),
-    corrected(d),
+    el('p', { className: 'why' }, whyPick(true)),
     ...dangers(d).map(r => el('p', { className: 'warn' }, '⚠ ' + r.short)),
     fromWhere(pick),
-    farther(),
+    moreAbout(d),
   ];
+}
+/* The numbers behind the pick, for anyone who wants them. */
+let moreOpen = false;
+function moreAbout(d) {
+  const box = el(
+    'details',
+    { className: 'about-pick', open: moreOpen },
+    el('summary', {}, 'More about this pick'),
+    el('p', {}, whyPick()),
+    coldNote(d),
+    corrected(d),
+    farther(),
+  );
+  box.ontoggle = () => (moreOpen = box.isConnected ? box.open : moreOpen);
+  return box;
 }
 const temps = d =>
   el(

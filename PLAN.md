@@ -49,7 +49,7 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 - [x] Name only as the headline, A to Z table, °F / °C switch, no dragging pictures
 - [x] "Tomorrow's pick" label, and a °F / °C switch that stays in the corner
 - [x] Say why the pick won, explain a village colder than the summit, use one 3 day snow number, and move lifts and runs off the table
-- [ ] Fine tune: everything people need at a quick look
+- [x] Declutter: six columns, tap a row for the rest, and shorter words up top
 - [x] Table: stars with favorites on top, pass, last 3 days and next 7 days of snow as bars
 
 ## 3. Train the temperature fixer

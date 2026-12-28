@@ -40,7 +40,7 @@ test('home shows a pick, its reason, and all the mountains', async () => {
   const page = await visit();
   const seen =
     await page.eval(`({ pick: document.querySelector('#lead h1 a').textContent, best: pick.name, why: document.querySelector('.why').textContent,
-    rows: document.querySelectorAll('.all tbody tr').length, mountains: M.length, wide: document.documentElement.scrollWidth - innerWidth })`);
+    rows: document.querySelectorAll('.all tbody tr:not(.rest)').length, mountains: M.length, wide: document.documentElement.scrollWidth - innerWidth })`);
   assert.equal(seen.pick, seen.best);
   assert.match(seen.why, /^(Beats|Nearly tied with) /);
   assert.equal(seen.rows, seen.mountains);
@@ -86,18 +86,29 @@ test('links from before the pages had addresses still work', async () => {
   assert.equal(await page.eval('location.pathname + open.name'), '/mountains/eldora-co/Eldora');
 });
 
-test('favorites move to the top and survive a reload', async () => {
+test('tapping a mountain shows the rest, and favorites move up and survive a reload', async () => {
   const page = await visit();
-  await page.eval(
-    "localStorage.clear(); [...document.querySelectorAll('.all tbody tr')].at(-1).querySelector('.star').click()",
-  );
-  const first = "document.querySelector('.all tbody th a').textContent";
-  const name = await page.eval(first);
+  const names = "[...document.querySelectorAll('.all .more')].map(b => b.querySelector('span').firstChild.data)";
+  const before = await page.eval(names);
+  assert.equal(await page.eval("document.querySelectorAll('.all .rest:not([hidden])').length"), 0);
+  await page.eval("[...document.querySelectorAll('.all .more')].at(-1).click()");
+  const rest = await page.eval("document.querySelector('.all .rest:not([hidden])').innerText");
+  assert.match(rest, /Gusts up top[\s\S]*Snowpack[\s\S]*Open Winter Park/);
+  await page.eval("document.querySelector('.all .rest:not([hidden]) .star').click()");
+  assert.equal((await page.eval(names))[0], before.at(-1));
   await page.go(site.url + '?again');
   await page.until("location.search && typeof snowDone !== 'undefined' && snowDone");
-  assert.equal(await page.eval(first), name);
+  assert.equal((await page.eval(names))[0], before.at(-1));
   assert.equal(await page.eval('S.fav.length'), 1);
   await page.eval('localStorage.clear()');
+});
+
+test('the headline and the table never disagree about new snow', async () => {
+  const page = await visit();
+  const [words, cell] = await page.eval(
+    '[document.querySelector(\'#lead\').innerText, document.querySelector(`tr[data-id="${pick.id}"] .c-last`).textContent]',
+  );
+  assert.ok(words.includes(`About ${cell.slice(1)} of snow in 3 days`), `${cell} is not in: ${words}`);
 });
 
 test('if the weather service fails, people get a message and a way to try again', async () => {
