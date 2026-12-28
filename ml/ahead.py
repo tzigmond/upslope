@@ -1,6 +1,6 @@
-"""Days 2 to 7: does a correction help there too? One day at a time.
+"""Days 2 to 6: does a correction help there too? One day at a time.
 
-    python ml/ahead.py compare     training winters only: pick one recipe for all six days
+    python ml/ahead.py compare     training winters only: pick one recipe for all five days
     python ml/ahead.py test        winter 2025-26, each day opened once
 
 Decided before any result:
@@ -10,6 +10,9 @@ Decided before any result:
             training winters. The same recipe is then used for every day
   passes if the whole 95% range of the gain at the 11 never-seen stations is above zero,
             against the normal forecast made the same number of days ahead
+
+Day 7 is left out because the site shows today and the 6 days after it. That was decided
+before any result was seen.
 
 A day that does not pass keeps the normal forecast. Nothing here goes on the site by itself.
 """
@@ -21,7 +24,7 @@ from config import INPUTS, RAW, ROOT, SEASONS, TRAIN_SEASONS
 from train import D1, RECIPES, gain, load, trees
 
 COLS = RECIPES[CHOSEN][1]
-DAYS = range(2, 8)
+DAYS = range(2, 7)
 NAMES = {"v1": "version 1's recipe", "v2": "each winter's average removed"}
 
 
@@ -35,8 +38,8 @@ def swap(p, n, seasons):
     q = p.drop(columns=old).merge(w.rename(columns={f"{v}_previous_day{n}": f"{v}_previous_day1" for v in INPUTS}), on=["station", "date"], how="inner")
     q[D1] = p.set_index(["station", "date"])[f"temperature_2m_previous_day{n}"].reindex(pd.MultiIndex.from_frame(q[["station", "date"]])).to_numpy()
     q["miss"] = q["value"] - q[D1]
-    # How much the forecast moved since the day before. Day 7 has nothing older to compare.
-    q["changed"] = q[D1] - q[f"temperature_2m_previous_day{n + 1}"] if n < 7 else 0.0
+    # How much the forecast moved since the day before.
+    q["changed"] = q[D1] - q[f"temperature_2m_previous_day{n + 1}"]
     q["clear_calm"] = (1 - q["cloud_cover_previous_day1"] / 100) * np.exp(-q["wind_speed_10m_previous_day1"] / 5)
     return q.dropna(subset=COLS + ["miss"]).reset_index(drop=True)
 

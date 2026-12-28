@@ -1,0 +1,225 @@
+{
+ "chosen": "v2",
+ "rows": [
+  {
+   "day": 2,
+   "season": "2023-24",
+   "recipe": "v1",
+   "raw": 3.05,
+   "error": 2.914,
+   "better_by": 0.136,
+   "low": 0.069,
+   "high": 0.206,
+   "lean": 0.892
+  },
+  {
+   "day": 2,
+   "season": "2023-24",
+   "recipe": "v2",
+   "raw": 3.05,
+   "error": 2.883,
+   "better_by": 0.167,
+   "low": 0.096,
+   "high": 0.24,
+   "lean": 0.733
+  },
+  {
+   "day": 2,
+   "season": "2024-25",
+   "recipe": "v1",
+   "raw": 3.23,
+   "error": 3.253,
+   "better_by": -0.023,
+   "low": -0.093,
+   "high": 0.044,
+   "lean": -0.851
+  },
+  {
+   "day": 2,
+   "season": "2024-25",
+   "recipe": "v2",
+   "raw": 3.23,
+   "error": 3.166,
+   "better_by": 0.064,
+   "low": 0.009,
+   "high": 0.117,
+   "lean": 0.082
+  },
+  {
+   "day": 3,
+   "season": "2023-24",
+   "recipe": "v1",
+   "raw": 3.238,
+   "error": 3.182,
+   "better_by": 0.056,
+   "low": -0.057,
+   "high": 0.17,
+   "lean": 0.863
+  },
+  {
+   "day": 3,
+   "season": "2023-24",
+   "recipe": "v2",
+   "raw": 3.238,
+   "error": 3.146,
+   "better_by": 0.092,
+   "low": -0.016,
+   "high": 0.204,
+   "lean": 0.657
+  },
+  {
+   "day": 3,
+   "season": "2024-25",
+   "recipe": "v1",
+   "raw": 3.58,
+   "error": 3.581,
+   "better_by": -0.001,
+   "low": -0.092,
+   "high": 0.088,
+   "lean": -0.927
+  },
+  {
+   "day": 3,
+   "season": "2024-25",
+   "recipe": "v2",
+   "raw": 3.58,
+   "error": 3.509,
+   "better_by": 0.071,
+   "low": -0.004,
+   "high": 0.138,
+   "lean": -0.121
+  },
+  {
+   "day": 4,
+   "season": "2023-24",
+   "recipe": "v1",
+   "raw": 3.465,
+   "error": 3.408,
+   "better_by": 0.058,
+   "low": -0.078,
+   "high": 0.188,
+   "lean": 0.74
+  },
+  {
+   "day": 4,
+   "season": "2023-24",
+   "recipe": "v2",
+   "raw": 3.465,
+   "error": 3.373,
+   "better_by": 0.092,
+   "low": -0.039,
+   "high": 0.223,
+   "lean": 0.451
+  },
+  {
+   "day": 4,
+   "season": "2024-25",
+   "recipe": "v1",
+   "raw": 3.954,
+   "error": 4.02,
+   "better_by": -0.065,
+   "low": -0.179,
+   "high": 0.05,
+   "lean": -1.443
+  },
+  {
+   "day": 4,
+   "season": "2024-25",
+   "recipe": "v2",
+   "raw": 3.954,
+   "error": 3.893,
+   "better_by": 0.062,
+   "low": -0.015,
+   "high": 0.136,
+   "lean": -0.462
+  },
+  {
+   "day": 5,
+   "season": "2023-24",
+   "recipe": "v1",
+   "raw": 4.011,
+   "error": 3.893,
+   "better_by": 0.117,
+   "low": -0.057,
+   "high": 0.302,
+   "lean": 0.349
+  },
+  {
+   "day": 5,
+   "season": "2023-24",
+   "recipe": "v2",
+   "raw": 4.011,
+   "error": 3.898,
+   "better_by": 0.112,
+   "low": -0.065,
+   "high": 0.295,
+   "lean": 0.428
+  },
+  {
+   "day": 5,
+   "season": "2024-25",
+   "recipe": "v1",
+   "raw": 4.46,
+   "error": 4.629,
+   "better_by": -0.169,
+   "low": -0.384,
+   "high": 0.03,
+   "lean": -1.701
+  },
+  {
+   "day": 5,
+   "season": "2024-25",
+   "recipe": "v2",
+   "raw": 4.46,
+   "error": 4.518,
+   "better_by": -0.058,
+   "low": -0.233,
+   "high": 0.108,
+   "lean": -0.796
+  },
+  {
+   "day": 6,
+   "season": "2023-24",
+   "recipe": "v1",
+   "raw": 4.564,
+   "error": 4.943,
+   "better_by": -0.379,
+   "low": -0.784,
+   "high": 0.021,
+   "lean": 0.312
+  },
+  {
+   "day": 6,
+   "season": "2023-24",
+   "recipe": "v2",
+   "raw": 4.564,
+   "error": 4.96,
+   "better_by": -0.396,
+   "low": -0.806,
+   "high": -0.0,
+   "lean": 0.565
+  },
+  {
+   "day": 6,
+   "season": "2024-25",
+   "recipe": "v1",
+   "raw": 4.934,
+   "error": 5.207,
+   "better_by": -0.273,
+   "low": -0.568,
+   "high": -0.008,
+   "lean": -1.968
+  },
+  {
+   "day": 6,
+   "season": "2024-25",
+   "recipe": "v2",
+   "raw": 4.934,
+   "error": 5.066,
+   "better_by": -0.132,
+   "low": -0.374,
+   "high": 0.095,
+   "lean": -1.002
+  }
+ ]
+}
