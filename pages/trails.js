@@ -106,10 +106,10 @@ function trailShapes(m, trails) {
 /* Names that sit on one spot: villages, lodges, bowls and peaks, and each lift's name in the
    middle of its cable. A lift drawn in several pieces gets one name, on the longest. */
 function placeShapes(m, trails) {
-  const at = (kind, name, spot, state = '') => ({
+  const at = (kind, name, [lon, lat, feet], state = '') => ({
     type: 'Feature',
-    geometry: { type: 'Point', coordinates: spot },
-    properties: { kind, name, state },
+    geometry: { type: 'Point', coordinates: [lon, lat] },
+    properties: { kind, name: feet ? `${name}\n${feet.toLocaleString('en-US')} ft` : name, state },
   });
   const longest = {},
     size = l => Math.hypot(l.at(-1)[0] - l[0][0], l.at(-1)[1] - l[0][1]);
@@ -145,7 +145,9 @@ function trailLayers() {
   const color = ['match', ['get', 'level'], ...LEVELS.flatMap((l, i) => [i, l.color]), '#6d74a3'];
   // The resort has a report, but this run is not in it. Paler, so it never looks open.
   const sure = ['case', ['==', ['get', 'state'], 'unknown'], 0.45, 1];
-  const wide = (a, b) => ['interpolate', ['linear'], ['zoom'], 11, a, 15, b];
+  // Thinner too, so a slope full of them doesn't look like the main thing on the map.
+  const by = w => ['case', ['==', ['get', 'state'], 'unknown'], w * 0.55, w];
+  const wide = (a, b) => ['interpolate', ['linear'], ['zoom'], 11, by(a), 15, by(b)];
   const round = { 'line-cap': 'round', 'line-join': 'round' };
   const layer = (id, filter, paint, layout = round, source = 'trails') => ({
     id: 'trail-' + id,
@@ -638,6 +640,9 @@ function fullTrails(on) {
       for (const l of nameLayers()) map.addLayer(l);
     }
     camera(false);
+    // Save this map once it is drawn, so saving never slows down what is on screen.
+    const m = open;
+    map.once('idle', () => checkSaved().then(() => saveMaps([m])));
   } else {
     for (const t of trailTools) map.removeControl(t);
     camera(false);
@@ -648,6 +653,31 @@ function fullTrails(on) {
 /* ---------- Find a run or lift ----------
    Beside the map on a computer. On a phone it is a drawer at the bottom. */
 let onlyOpen = true;
+/* The day at a glance: lifts, runs, and the resort's own snow. Only what the resort reported,
+   so a mountain without a report shows fewer boxes, never a guess. */
+function panelFacts(m) {
+  const s = m.status,
+    snow = m.recent && m.recent.from !== 'estimate' ? m.report : null,
+    fact = (big, small, words) =>
+      el('div', {}, el('dt', {}, words), el('dd', {}, big, small ? el('small', {}, small) : ''));
+  const facts = [
+    s?.lifts &&
+      fact(
+        s.lifts.open,
+        '/' + s.lifts.total,
+        s.lift_list.some(x => x[2] === 'scheduled') ? 'lifts set to run' : 'lifts open',
+      ),
+    s && fact(s.runs.open, '/' + s.runs.total, 'runs open'),
+    snow && fact(+snow.h24.toFixed(1) + '"', '', 'new in 24 hours'),
+    snow?.depth != null && fact(Math.round(snow.depth) + '"', '', 'base depth'),
+  ].filter(Boolean);
+  const source = statusLines(m).at(-1); // who said so, and when
+  return [
+    ...(facts.length ? [el('dl', { className: 'facts' }, ...facts)] : []),
+    ...(s && !s.lifts ? [el('small', {}, 'This resort only reports its lifts while they run.')] : []),
+    source,
+  ];
+}
 function trailPanel() {
   const typed = $('trail-find')?.value || '',
     up = $('trail-panel')?.classList.contains('up');
@@ -681,10 +711,11 @@ function trailPanel() {
         textContent: 'Runs and lifts',
         onclick: () => panel.classList.toggle('up'),
       }),
-      ...statusLines(open),
+      ...panelFacts(open),
       ...(known ? [el('small', {}, 'Pale runs on the map have no report.')] : []),
       el('div', { className: 'finder' }, find, ...(known ? [el('div', { className: 'two' }, ...switches)] : [])),
       list,
+      ...(canSave() ? [el('p', { id: 'keep' })] : []),
     );
   const all = trailNames();
   function fill() {
@@ -731,6 +762,7 @@ function trailPanel() {
   };
   fill();
   $('stage').append(panel);
+  tellSaving();
 }
 /* Each name once, from the map and from the resort's report. */
 function trailNames() {

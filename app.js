@@ -240,6 +240,7 @@ async function getMap() {
   document.body.append(
     // Scripts added this way run in any order unless told otherwise.
     el('script', { src: 'pages/trails.js', async: false }),
+    el('script', { src: 'pages/save-maps.js', async: false }),
     el('script', {
       src: 'map.js',
       async: false,

@@ -222,6 +222,36 @@ test('the label under the mouse says what a run is and whether it is open', asyn
   noErrors();
 });
 
+test('one trail map can be worked out as a short list of pieces, and saving says when it is done', async () => {
+  const page = await visit('mountains/copper-mountain-co/');
+  await page.until("typeof tilesFor === 'function'");
+  const got = await page.eval(`fetch('data/trails/copper-mountain-co.json').then(r => r.json()).then(async t => {
+    trailData = trailShapes(open, t);
+    const tiles = tilesFor(t), words = () => document.querySelector('#keep').innerText;
+    // Stand in for the map services, which tests must not reach.
+    const list = piecesFor, real = fetch;
+    piecesFor = async () => ['https://example.test/a', 'https://example.test/b'];
+    globalThis.fetch = async (u, o) => (String(u).includes('example.test') ? new Response(u.endsWith('b') && broken ? null : 'x', { status: u.endsWith('b') && broken ? 500 : 200 }) : real(u, o));
+    let broken = true;
+    trailPanel();
+    await saveMaps([open]);
+    const out = { tiles, once: new Set(tiles).size, failed: words() };
+    broken = false;
+    await saveMaps([open]);
+    out.saved = words();
+    out.facts = document.querySelector('.facts').innerText;
+    piecesFor = list;
+    globalThis.fetch = real;
+    await caches.delete('upslope-trails-1');
+    return out;
+  })`);
+  assert.ok(got.tiles.includes('12/840/1558'), 'the tile Copper is in');
+  assert.ok(got.once === got.tiles.length && got.once < 80, `${got.once} tiles`);
+  assert.match(got.failed, /could not be saved/); // half a map is never called saved
+  assert.match(got.saved, /This map is saved/);
+  assert.match(got.facts, /20\/24[\s\S]*100\/157[\s\S]*1"[\s\S]*41"/);
+});
+
 test('the trail list finds runs and lifts, and its switch hides what is closed', async () => {
   const page = await visit('mountains/copper-mountain-co/');
   await page.until("typeof trailPanel === 'function'");

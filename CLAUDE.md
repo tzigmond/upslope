@@ -107,7 +107,7 @@ The Aspen mountains have no station within 10 miles. Castle Peak (1326:CO:SNTL) 
 
 ## Recent snow
 Do not use Open-Meteo's past snowfall. It showed under 0.5" at Steamboat when the snow report said 4" in 3 days.
-- Use the resort's own number first. Without one, estimate from the water gained at SNOTEL stations (`WTEQ`), 10" of snow per 1" of water, averaged over up to three stations within 10 miles, and label it "estimate". Never say 0" if a station gained water. The ranking uses the same number.
+- Use the resort's own number first. 12 mountains have one: Copper from its own feed, 11 from Ski Run Scraper's `latest-snow.json`. Resorts report 24 and 48 hours, so the third day is that resort's own report from two days earlier. `tools/status.py` refuses a report when the days don't add up, is older than 36 hours, or has a day missing. Aspen's three report no depth. Without a report, estimate from the water gained at SNOTEL stations (`WTEQ`), 10" of snow per 1" of water, averaged over up to three stations within 10 miles, and label it "estimate". Never say 0" if a station gained water. The ranking uses the same number.
 - Name the stations.
 - Never say "no new snow" unless the stations support it. With no good station, say "no snow reading nearby".
 
@@ -123,6 +123,9 @@ Do not train wind on these USDA stations. At Berthoud Summit the forecast averag
 - Never guess lift or run status. Show the source name and the time, mark it old after 14 hours (the job runs twice a day), and drop it after a day. Telluride only reports lifts while they turn, so before 9:15am its lifts are "not running now", not closed.
 - **Names on the map** come from `tools/trail_places.py`: villages at the foot of a lift, lodges and peaks from OpenStreetMap, bowls from the middle of their own runs. The snow and forest picture comes from `tools/forest.py` (ESA WorldCover). Never place anything by eye.
 - **Without signal:** `sw.js` keeps the pages, and any trail map someone has opened. `weather.js` keeps the last forecast, moves it up to today's date, and says when it was saved. Never show a saved forecast without saying so.
+- **Saving trail maps:** `pages/save-maps.js` saves a map when it is opened, and all 24 with one button. Say "saved" only when every piece is there. After adding mountains, run `node tools/map_size.mjs` and update the size on the button.
+- With a mouse, pointing at a run shows its label. Phones tap.
+- Whereweskiing.com is a good source of ideas. Its code is public but has no license, so never copy its code, map data, words or logo.
 - The "where am I" button only asks when tapped. The spot stays on the phone.
 
 ## Safety

@@ -119,8 +119,9 @@ Do not build these yet. The packing list comes first, after the design pass.
 - [x] Works without signal: the last forecast, and any trail map someone has opened
 - [x] The week on each mountain's page: temperature, snow and gusts
 - [x] With a mouse, pointing at a run or lift shows its name, difficulty and status
-- [ ] Resorts' own snow numbers (last 24 hours, 48 hours, base depth) for the 8 Ski Run Scraper mountains, from its `data/latest-snow.json`. Replaces our estimate there, so it changes the ranking
-- [ ] Say when a mountain's data is saved for use without signal, and offer to save all trail maps at once
+- [x] Resorts' own snow numbers for 11 more mountains, Aspen's three included, from Ski Run Scraper's `data/latest-snow.json`
+- [x] Say when a trail map is saved for use without signal, and save all 24 with one button
+- [x] Lifts, runs, new snow and base at the top of the trail map's list, and heights on the peaks
 - [ ] Share button, and how to add the site to a phone's home screen
 - [ ] On the mountain: name the nearest run or lift next to the "where am I" dot
 - [ ] Whereweskiing's code is public but has no license (checked December 27, 2026), so take ideas only, never code or map data
@@ -128,6 +129,13 @@ Do not build these yet. The packing list comes first, after the design pass.
 - [ ] Best hours to ski. Needs a real source for crowds or traffic first, so the reason is not a guess
 - [ ] Drive times to far mountains (Crested Butte, Telluride) look up to an hour too long. Check them against another source
 - [ ] The rest of the Ikon mountains, then Epic and the rest of the US. The other 41 are prepared on the local branch `ikon-mountains`; its `IKON.md` lists what to decide first
+
+## Later: a real app
+Wanted on the App Store and Google Play, not started.
+- [ ] First: a web manifest, so phones can install the site from the browser. Free, and Google Play's route needs it
+- [ ] Google Play: wrap the site as it is
+- [ ] App Store: needs a Mac build and more than a wrapped website, or Apple can refuse it
+- [ ] Before either: a privacy page, and check that Open-Meteo's free plan and Ski Run Scraper's data are fine in a store app
 
 ## Not doing for now
 Live lift lines and user video clips. Both need lots of users and a server.

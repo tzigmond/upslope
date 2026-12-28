@@ -116,8 +116,11 @@ if __name__ == "__main__":
         for x in near:
             name = x["tags"]["name"]
             # Breckenridge's Peak 8 and Vail's Lionshead are already there as something else.
-            if x["tags"].get("natural") == "peak" and not any(plain(name) in plain(p[1]) or plain(p[1]) in plain(name) for p in places):
+            if x["tags"].get("natural") == "peak" and not any(plain(name) in plain(p[1]) or p[0] != "base" and plain(p[1]) in plain(name) for p in places):
                 add("area" if "Bowl" in name else "peak", name, spot(x))
+                # Its height in feet, if OpenStreetMap has it. It is written there in meters.
+                if places[-1][0] == "peak" and re.fullmatch(r"\d{4}(\.\d+)?", x["tags"].get("ele", "")):
+                    places[-1].append(round(float(x["tags"]["ele"]) * 3.28084))
         rings = [[(round(g["lon"], 5), round(g["lat"], 5)) for g in x["geometry"]] for x in found if "geometry" in x and x["tags"].get("name") == OUTLINES.get(m["name"], m["name"])]
         rings = rings or [r for x in found if "geometry" in x and inside((m["lon"], m["lat"]), r := [(round(g["lon"], 5), round(g["lat"], 5)) for g in x["geometry"]])]
         t["places"], t["edge"] = places, [simpler(r[:len(r) // 2 + 1], 8)[:-1] + simpler(r[len(r) // 2:], 8) for r in rings]

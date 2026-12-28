@@ -1530,6 +1530,43 @@ body:has(#trail-card):not(.trails-full) #trail-open {
 #trail-panel > p {
   font-size: 15px;
 }
+/* Lifts, runs, new snow and base, as four small boxes. */
+.facts {
+  display: flex;
+  margin: 4px 0 8px;
+}
+.facts div {
+  flex: 1;
+  display: flex;
+  flex-direction: column-reverse; /* the number on top, but read out after its name */
+  justify-content: flex-end;
+  padding: 0 6px;
+  text-align: center;
+}
+.facts div + div {
+  border-left: 1px solid #6a73b5;
+}
+.facts dt {
+  font-size: 13px;
+  line-height: 1.2;
+}
+.facts dd {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 700;
+}
+.facts dd small {
+  display: inline;
+  font-size: 14px;
+}
+#trail-panel > #keep {
+  flex: none;
+  margin: 0;
+  padding: 8px 0 2px;
+  border-top: 1px solid #6a73b5;
+  font-size: 14px;
+  line-height: 1.4;
+}
 .finder {
   display: flex;
   gap: 8px;
@@ -1626,6 +1663,7 @@ body:has(#trail-panel.up) #trail-card {
   #trail-panel:not(.up) > :not(.pull) {
     display: revert;
   }
+  #trail-panel:not(.up) > .facts,
   #trail-panel:not(.up) > .finder {
     display: flex;
   }
