@@ -3,6 +3,14 @@
    then goes to get the map. Loaded last, after everything in pages/.
    ------------------------------------------------------------------------- */
 function draw() {
+  worked = new Map();
+  try {
+    drawPage();
+  } finally {
+    worked = null;
+  }
+}
+function drawPage() {
   // Redrawing replaces the buttons, so keyboard focus and scroll are put back.
   const at = document.activeElement,
     row = at?.closest?.('.item, .all tbody tr')?.dataset.id,

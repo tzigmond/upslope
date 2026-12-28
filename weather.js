@@ -80,8 +80,18 @@ const feels = (t, w) => (t > 50 ? t : w < 3 ? t - ((t - chill(t, 3)) * w) / 3 : 
 const PAST = 3,
   HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16];
 
-/* Pulls one ski day (8am to 4pm) out of the raw forecast for a mountain. */
+/* One drawing of Home asks for the same mountain and day dozens of times, so while a page is
+   being drawn each answer is kept. draw() in app.js starts a new list every time, because new
+   weather, snow or corrections may have arrived since. */
+let worked = null;
 function skiDay(m, d) {
+  if (!worked) return workOut(m, d);
+  const key = m.id + '|' + d;
+  if (!worked.has(key)) worked.set(key, workOut(m, d));
+  return worked.get(key);
+}
+/* Pulls one ski day (8am to 4pm) out of the raw forecast for a mountain. */
+function workOut(m, d) {
   if (!m.wx) return null;
   const start = (PAST + d) * 24; // the data begins three days ago
   const add = correctionFor(m, d, m.wx[1].time[start]?.slice(0, 10));

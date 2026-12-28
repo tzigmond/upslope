@@ -175,7 +175,7 @@ function table() {
       }),
     );
     const rest = el('tr', { id: 'more-' + m.id, className: 'rest', hidden: !isOpen });
-    rest.append(el('td', { colSpan: COLUMNS.length }, ...rowDetails(m, d)));
+    rest.append(el('td', { colSpan: COLUMNS.length }, ...(isOpen ? rowDetails(m, d) : [])));
     row.dataset.id = rest.dataset.id = m.id;
     // The whole row can be tapped. The name is the button, for keyboards and screen readers.
     row.onclick = () => {
