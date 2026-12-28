@@ -161,3 +161,14 @@ In the browser, the server sends an empty shell and code fills it in: simple hos
 
 **Interview question.** *How do you safely show text that came from a stranger?*
 Treat it as text, never as code. Put it in with `textContent` instead of `innerHTML`, accept only what you expect, and limit the length. Test it with something nasty, such as `<b>hi</b>`, and check that it shows up as those exact letters.
+
+## 10. Matching names from two sources
+
+**What we did.** The trail map joins two lists. OpenStreetMap knows where each run is. Copper's report knows if it is open. The only link between them is the name, and the names differ: "Oh No (U)" and "Upper Oh No", or "Marvin Garden" and "Marvin Gardens". We clean both names the same way, then look for an exact match. 153 of 171 runs and 23 of 24 lifts matched.
+
+**Why not match names that are only close?** A computer can score how alike two names are, and that would match a few more. But "Upper Far West" and "Lower Far West" are very alike and are different places. A wrong match could send someone to a closed run. A missing match only says "the resort does not list its status". So we choose to miss some.
+
+**What could go wrong.** The resort can rename a run at any time, and it would quietly lose its status. `node tools/trail_names.mjs` lists every name that doesn't match, so a person can look.
+
+**Interview question.** *You are joining two datasets with no shared ID. How do you decide how strict the match should be?*
+Compare what each kind of mistake costs. Here a false match is a safety problem and a missed match is a small gap, so we want high precision and accept lower recall. Then measure both, and keep a list of what did not match.

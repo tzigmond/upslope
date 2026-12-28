@@ -5,13 +5,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const code = ['weather.js', 'pages/text.js', 'pages/pack.js']
+const code = ['weather.js', 'pages/text.js', 'pages/pack.js', 'pages/trails.js']
   .map(f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'))
   .join('\n');
 let run; // runs a line of code inside a fresh copy of weather.js
 
 beforeEach(() => {
   const box = vm.createContext({
+    addEventListener() {},
+    cap: s => s[0].toUpperCase() + s.slice(1), // from pages/shared.js
     localStorage: {},
     draw() {},
     console,
@@ -270,4 +272,25 @@ test('a broken or nasty packing link does no harm', () => {
   const long = read('#pack=2027-01-16._' + 'x'.repeat(500) + '._%E0%A4%A' + '._y'.repeat(99));
   assert.equal(long.own[0].length, 60);
   assert.equal(long.own.length, 2);
+});
+
+test('a run only gets a status the resort gave to that run', () => {
+  const rows = [
+    ['Oh No (U)', 'more_difficult', 'closed'],
+    ['Oh No (L)', 'more_difficult', 'open'],
+    ['Drain Pipe', 'extreme', 'open'],
+    ['Marvin Garden', 'most_difficult', 'hold'],
+    ['Far West (U)', 'easiest', 'open'],
+  ];
+  const at = name => run('statusOf(name, rows)', { name, rows });
+  assert.equal(at('Upper Oh No').state, 'closed');
+  assert.equal(at('Lower Oh No').state, 'open');
+  assert.equal(at('Oh No').state, 'part');
+  assert.equal(at('Oh No').say, 'Upper part closed, lower part open');
+  assert.equal(at('Drain Pipe').state, 'open');
+  assert.equal(at('Drain Pipe').level, 3);
+  assert.equal(at('Marvin Gardens').state, 'closed'); // on hold is not open
+  assert.equal(at('Far West').say, 'Upper part open'); // says only what was reported
+  for (const n of ['Lower Far West', 'Drain', 'Nowhere', '']) assert.equal(at(n).state, 'unknown', n);
+  assert.match(run('statusOf("Drain Pipe", undefined)').say, /not available/);
 });

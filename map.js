@@ -11,7 +11,8 @@ const SHORT = {
   'Aspen Mountain': 'Aspen Mtn',
   'Aspen Highlands': 'Highlands',
 };
-let map = null;
+let map = null,
+  mapLibrary = null;
 // The mountain the 3D view is about: the open one, or the headline pick on Home.
 const subject = () => open || (view === 'home' ? pick : null);
 
@@ -119,7 +120,7 @@ async function startMap() {
   document.head.append(
     Object.assign(document.createElement('link'), { rel: 'stylesheet', href: MAP_CONFIG.libraryCss }),
   );
-  const lib = await import(MAP_CONFIG.library);
+  const lib = (mapLibrary = await import(MAP_CONFIG.library));
   const made = new lib.Map({
     container: 'map-box',
     style: mapStyle(),
@@ -174,6 +175,7 @@ async function startMap() {
   });
   $('stage').classList.add('ready');
   camera(false);
+  showTrails();
 }
 
 const toKm = (a, b) => {
@@ -213,17 +215,21 @@ function camera(move) {
     }
     // Home's picture is shorter, so step back a little to keep the village in it.
     if (view === 'home') look.zoom -= 0.3;
+    if (trailsFull) look.zoom += 0.35;
     const to = {
       ...look,
-      pitch: 66,
-      padding: phone()
-        ? { top: 60, bottom: 0, left: 0, right: 0 }
-        : {
-            top: 120,
-            bottom: view === 'home' ? 40 : 0,
-            left: view === 'home' ? innerWidth * 0.42 : Math.min(320, innerWidth * 0.22),
-            right: 0,
-          },
+      pitch: trailsFull ? 55 : 66,
+      // The full screen trail map has nothing beside it, so it sits in the middle.
+      padding: trailsFull
+        ? { top: 130, bottom: 40, left: 20, right: 20 }
+        : phone()
+          ? { top: 60, bottom: 0, left: 0, right: 0 }
+          : {
+              top: 120,
+              bottom: view === 'home' ? 40 : 0,
+              left: view === 'home' ? innerWidth * 0.42 : Math.min(320, innerWidth * 0.22),
+              right: 0,
+            },
     };
     if (move && !calm()) {
       map.flyTo({ ...to, duration: 3200 });
@@ -298,6 +304,7 @@ function drawPins() {
       box.at.push([m.lon, m.lat]);
     }
   pins();
+  showTrails();
   // On Home a new day can bring a new pick, and the camera follows it.
   if (map && view === 'home' && m !== flownTo) camera(true);
 }

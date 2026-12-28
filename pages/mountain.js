@@ -148,10 +148,23 @@ function sure(d) {
   );
 }
 
+const statusTable = rows =>
+  el(
+    'table',
+    {},
+    el('tbody', {}, ...rows.map(([name, , state]) => el('tr', {}, el('th', {}, name), el('td', {}, cap(state))))),
+  );
 function openSection(m) {
   const s = m.status,
     out = [];
-  if (!s) out.push(el('p', {}, 'No data. We don’t have a source we are allowed to use for this mountain yet.'));
+  if (!s)
+    out.push(
+      el(
+        'p',
+        {},
+        'Status not available. We don’t have a source we are allowed to use for this mountain yet. The map at the top shows where they are.',
+      ),
+    );
   else
     out.push(
       el('p', {}, `${s.lifts.open} of ${s.lifts.total} lifts and ${s.runs.open} of ${s.runs.total} runs are open.`),
@@ -160,20 +173,9 @@ function openSection(m) {
         { className: isOld(m) ? 'warn' : '' },
         `Source: ${s.source}. ${isOld(m) ? 'This is old: updated' : 'Updated'} ${clock(s.checked)}.`,
       ),
-      el(
-        'details',
-        {},
-        el('summary', {}, 'See every lift'),
-        el(
-          'table',
-          {},
-          el(
-            'tbody',
-            {},
-            ...s.lift_list.map(([name, , state]) => el('tr', {}, el('th', {}, name), el('td', {}, cap(state)))),
-          ),
-        ),
-      ),
+      el('details', {}, el('summary', {}, 'See every lift'), statusTable(s.lift_list)),
+      // The same list the trail map draws, for anyone who can't use the map.
+      s.run_list ? el('details', {}, el('summary', {}, 'See every run'), statusTable(s.run_list)) : '',
     );
   return el('section', { className: 'sec' }, el('h2', {}, 'Lifts and runs'), ...out);
 }

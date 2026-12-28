@@ -1341,3 +1341,114 @@ footer {
     padding: 2px 6px;
   }
 }
+
+/* 3D trail map */
+#trail-open {
+  position: absolute;
+  z-index: 3;
+  right: 14px;
+  bottom: 38px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 99px;
+  background: var(--glow);
+  color: #10142f;
+  font-weight: 700;
+}
+#trail-card {
+  position: absolute;
+  z-index: 4;
+  left: 14px;
+  bottom: 38px;
+  width: min(300px, calc(100% - 28px));
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 4px 12px 16px;
+  border-radius: 14px;
+  background: #131838f5;
+  border: 1px solid #6a73b5;
+}
+#trail-card b {
+  font-size: 18px;
+  line-height: 1.2;
+}
+#trail-card button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-top: -8px;
+  font-size: 24px;
+  text-align: center;
+}
+.say-open {
+  font-weight: 700;
+}
+body:has(#trail-card):not(.trails-full) #trail-open {
+  display: none;
+}
+#trail-bar {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 auto;
+  padding: 10px 14px 12px;
+  background: #131838f0;
+}
+#trail-bar > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#trail-bar h2 {
+  font-size: 20px;
+  margin: 0;
+}
+#trail-bar button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid #6a73b5;
+  border-radius: 99px;
+  font-weight: 600;
+}
+#trail-bar p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: 13px;
+}
+#trail-bar i {
+  font-style: normal;
+}
+#trail-bar span:nth-child(1) i {
+  color: #5ad08b;
+}
+#trail-bar span:nth-child(2) i {
+  color: #5aa7ff;
+}
+#trail-bar span:nth-child(5) i {
+  color: var(--glow);
+}
+/* Black on dark blue can't be seen, so black diamonds get a white edge. */
+#trail-bar :is(span:nth-child(3), span:nth-child(4)) i {
+  color: #05060f;
+  -webkit-text-stroke: 1.5px #fff;
+  paint-order: stroke;
+}
+.trails-full {
+  overflow: hidden;
+}
+.trails-full #stage {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  height: auto !important;
+}
+.trails-full #pins,
+.trails-full #stage::before,
+.trails-full #stage::after,
+.trails-full #trail-open {
+  display: none !important;
+}
+.trails-full .maplibregl-ctrl-top-right {
+  top: 126px;
+}

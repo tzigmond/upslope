@@ -73,6 +73,7 @@ function setMeta() {
    a click only swaps the words and moves the map we already have, which is much faster
    than loading a new page. The address bar still changes, so back and sharing work. */
 function route(move) {
+  if (typeof fullTrails === 'function') fullTrails(false);
   const path = location.href.split(/[?#]/)[0].slice(ROOT.length).replace('index.html', ''),
     before = open ? keyOf(open) : view;
   open = M.find(m => pathOf(m) === path) || null;
@@ -215,8 +216,11 @@ async function getMap() {
   const started = Date.now();
   while (!M.some(m => m.wx) && !trouble && Date.now() - started < 5000) await new Promise(r => setTimeout(r, 50));
   document.body.append(
+    // Scripts added this way run in any order unless told otherwise.
+    el('script', { src: 'pages/trails.js', async: false }),
     el('script', {
       src: 'map.js',
+      async: false,
       onerror: () => noMap('map.js did not load'),
       onload: () => {
         drawPins();

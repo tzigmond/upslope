@@ -105,7 +105,7 @@ Optional. The whole site must work without one.
 
 ## Later
 Do not build these yet. The packing list comes first, after the design pass.
-- [ ] 3D trail map, Copper first (put off December 27, 2026): lifts and runs from OpenStreetMap on the 3D terrain, tap one for its name, difficulty and status. The other mountains follow once Copper is approved
+- [x] 3D trail map: lifts and runs from OpenStreetMap on the 3D terrain, tap one for its name, difficulty and status. Copper shows open and closed. The other 8 say the status is not available. Names that don't match are in `data/trails/names-to-check.md`
 - [x] Packing list: basics plus what the mountain, day and weather call for. Check items off, add your own, share a link. Saved on the device only, no accounts or server
 - [ ] I-70 traffic: check whether Colorado's public road data is free to use and works without a server or secret key
 - [ ] Links to each resort's official webcams

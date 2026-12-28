@@ -16,7 +16,7 @@ All three should be easy to see on a phone in a few seconds.
 ## Scope
 - **Now:** the 9 Colorado Ikon mountains: Arapahoe Basin, Copper, Eldora, Steamboat, Winter Park, Aspen Mountain, Aspen Highlands, Buttermilk, Snowmass.
 - **Next:** all Ikon mountains, then Epic and the rest of the US.
-- One mountain = one entry in `mountains.json`. Adding one should never need code changes. Afterwards run `python ml/live.py places` for the model, `tools/snow_stations.py` for its nearby snow stations, `tools/drive_times.py` for its drive times, `tools/map_points.py` for its 3D labels, `tools/stills.mjs` for its pictures, `tools/preview.mjs` for its link preview, and `npm run build` for its page.
+- One mountain = one entry in `mountains.json`. Adding one should never need code changes. Afterwards run `python ml/live.py places` for the model, `tools/snow_stations.py` for its nearby snow stations, `tools/drive_times.py` for its drive times, `tools/map_points.py` for its 3D labels, `tools/trails.py` for its lifts and runs, `tools/stills.mjs` for its pictures, `tools/preview.mjs` for its link preview, and `npm run build` for its page.
 - **Later, do not build yet:** too cold / good / too hot buttons, AI written morning report, I-70 traffic, crowds, phone app.
 
 ## Rules
@@ -112,6 +112,7 @@ Do not train wind on these USDA stations. At Berthoud Summit the forecast averag
 ## Lifts, runs and resort reports
 - Only use a resort's feed after reading its terms and robots.txt. Add it as `feed` in `mountains.json`. Today only Copper qualifies. Never get around a block, use someone else's token, or scrape OnTheSnow.
 - `.github/workflows/update.yml` fetches on a schedule and saves to the `data` branch. Visitors' browsers never contact a resort.
+- **Trail map:** OpenStreetMap says where a run is, only the resort says if it is open. Closed is faded and dashed, never color alone. After a resort renames runs, `node tools/trail_names.mjs` lists the ones that no longer match. Do not match them by guessing.
 - Never guess lift or run status. Show the source name and the time, mark it old after 3 hours, and drop it after a day.
 
 ## Safety

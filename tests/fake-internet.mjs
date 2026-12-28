@@ -93,6 +93,11 @@ export function fakeInternet() {
             ['American Eagle', '', 'open'],
             ['Storm King', '', 'closed'],
           ],
+          run_list: [
+            ['Far East', 'most_difficult', 'open', ''],
+            ['Oh No (U)', 'more_difficult', 'closed', ''],
+            ['Oh No (L)', 'more_difficult', 'open', ''],
+          ],
           snow: { published: '2027-01-15 05:00', h24: 1, h48: 3, h72: 4, depth: 41 },
         },
       },
