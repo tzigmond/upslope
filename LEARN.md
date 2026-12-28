@@ -216,3 +216,26 @@ Check whether the inputs changed, before blaming the model. Here the forecast it
 
 **Interview question.** *You have a new model that might be better than the one in use. How do you find out without risking users?*
 Run it in the shadows. It makes a prediction every day, the predictions are saved before the answer is known, and nobody sees them. After enough days, compare both on the same cases. This is called shadow testing.
+
+## 14. Correcting days further ahead
+
+**What we did.** We trained a separate correction for each day from 2 to 6 days ahead. Each one learned only from forecasts made that many days early. We chose the recipe on the two training winters, saved the choice, then opened winter 2025-26 once.
+
+**Why separate models.** A forecast made five days early misses in a different way than one made the night before. Training on the wrong kind would teach the wrong lesson.
+
+**What we found,** at the 11 stations the model never saw:
+
+| Days ahead | Normal forecast | Ours | Gain | 95% range | Passes |
+|---|---|---|---|---|---|
+| 2 | 2.99 | 2.80 | 0.20 | 0.13 to 0.27 | yes |
+| 3 | 3.23 | 3.06 | 0.17 | 0.09 to 0.25 | yes |
+| 4 | 3.54 | 3.42 | 0.12 | 0.01 to 0.24 | barely |
+| 5 | 4.21 | 4.19 | 0.02 | -0.16 to 0.20 | no |
+| 6 | 5.11 | 4.87 | 0.24 | 0.05 to 0.46 | yes, but see below |
+
+The gains are small. Most of the miss that far ahead comes from the weather itself being uncertain, and no correction can fix that.
+
+**What could go wrong.** Day 6 passed the test but got worse in both practice winters, so its pass may be luck. With five tests, one lucky or unlucky result is not surprising. The correction also came out warmer than the measurements, by 0.3 to 0.8 F, which was more than the normal forecast on every day. That is the same warm lean as in entry 12.
+
+**Interview question.** *A model passes its final test but failed in practice runs. Do you ship it?*
+Not on that alone. One pass can be chance, more so when several models are tested. I would keep it out of sight, score it on new days, and ship it if it keeps winning.

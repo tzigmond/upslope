@@ -63,7 +63,8 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 - [x] Run the 2025-26 test once, and report unseen stations separately (never-seen: 2.79 F down to 2.51 F)
 - [x] Ship tomorrow's correction (also checked at 14 airports and passes: valleys 4.19 F down to 3.63 F, ridges 2.59 F down to 2.16 F)
 - [x] Lock the final model (`ml/model_lock.json`, December 27, 2026)
-- [ ] Repeat for days 2 to 7, judging each day on its own. `ml/ahead.py` is written but has not run: the download (`python ml/download.py ahead`) is waiting on a slow archive
+- [x] Repeat for days 2 to 6, judging each day on its own (`ml/ahead.py`, `ml/ahead_test.json`). Days 2, 3, 4 and 6 passed, day 5 did not. Day 7 is skipped because the site never shows it
+- [ ] Decide which of those days go on the site. Day 6 got worse in both practice winters, so its pass may be luck
 - [x] Retrain on everything through 2025-26, then lock the model (tomorrow only)
 - [x] Add a `LEARN.md` entry for each step so far
 - [x] Look into why the model runs warm, using only winters before 2025-26 (`ml/lean.py`). The forecast itself changed between winters. Adding the last 30 days' average miss fixes most of it. That is now version 2 (`ml/final2.py`), scored live beside the locked model and not shown to visitors
