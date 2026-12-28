@@ -63,7 +63,7 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 - [x] Run the 2025-26 test once, and report unseen stations separately (never-seen: 2.79 F down to 2.51 F)
 - [x] Ship tomorrow's correction (also checked at 14 airports and passes: valleys 4.19 F down to 3.63 F, ridges 2.59 F down to 2.16 F)
 - [x] Lock the final model (`ml/model_lock.json`, December 27, 2026)
-- [ ] Repeat for days 2 to 7, judging each day on its own
+- [ ] Repeat for days 2 to 7, judging each day on its own. `ml/ahead.py` is written but has not run: the download (`python ml/download.py ahead`) is waiting on a slow archive
 - [x] Retrain on everything through 2025-26, then lock the model (tomorrow only)
 - [x] Add a `LEARN.md` entry for each step so far
 - [x] Look into why the model runs warm, using only winters before 2025-26 (`ml/lean.py`). The forecast itself changed between winters. Adding the last 30 days' average miss fixes most of it. That is now version 2 (`ml/final2.py`), scored live beside the locked model and not shown to visitors
@@ -82,7 +82,7 @@ The checklist. `CLAUDE.md` holds the rules and the reasons behind them.
 - [x] Tests for the math and the rules, plus a browser check of every page (`npm test`)
 - [x] Split the page code into one file per page, and format it
 - [x] Preview picture for shared links
-- [ ] Confirm the tests pass on GitHub after the first push
+- [x] Confirm the tests pass on GitHub after the first push
 - [x] Tests for the Python side: lining up hours, cleaning, and scoring
 
 ## Resort data
@@ -110,7 +110,7 @@ Do not build these yet. The packing list comes first, after the design pass.
 - [x] Packing list: basics plus what the mountain, day and weather call for. Check items off, add your own, share a link. Saved on the device only, no accounts or server
 - [ ] I-70 traffic: check whether Colorado's public road data is free to use and works without a server or secret key
 - [ ] Links to each resort's official webcams
-- [ ] The rest of the Ikon mountains, then Epic and the rest of the US
+- [ ] The rest of the Ikon mountains, then Epic and the rest of the US. The other 41 are prepared on the local branch `ikon-mountains`; its `IKON.md` lists what to decide first
 
 ## Not doing for now
 Live lift lines and user video clips. Both need lots of users and a server.

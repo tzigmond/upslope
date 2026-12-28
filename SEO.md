@@ -29,8 +29,21 @@ The SEO score was 100 before too, while Google could only see one nearly empty p
 10. **Missing descriptions on pictures, no icon, and no "page not found" page.** All added.
 11. **Link previews** show each mountain's own picture and name.
 
+## Checked again after the packing list, simpler home page and trail maps
+
+| Page | Speed | Accessibility | Good practice | SEO | Layout jumps | Biggest item shows |
+|---|---|---|---|---|---|---|
+| Home, phone | 94 | 100 | 100 | 100 | 0 | 2.9 s |
+| Home, computer | 94 | 100 | 100 | 100 | 0.004 | 1.0 s |
+| Copper, phone | 75 | 100 | 100 | 100 | 0 | 1.5 s |
+
+Three things came up, and all were changed:
+1. **Home on a computer sometimes downloaded 15 MB.** The map started before the pick was known, so it loaded all of Colorado and then flew to the mountain. Now it waits for the pick, and downloads 8.8 MB.
+2. **The trail map made a slow phone busier.** Runs are now drawn after the scenery, run names load only when the trail map is opened, and phones skip extra edge smoothing. Measured side by side on this computer, the page keeps a slow phone busy for about 1.35 seconds, against 1.15 without the trail map. The score is within 1 to 2 points.
+3. **Runs and lifts can't be read on the map by a screen reader.** Copper's full list is on the page as text, under "Lifts and runs". The other 8 have no text list yet.
+
 ## What is left
-- **Mountain pages on a phone keep it busy for about 1.5 seconds** while the 3D map starts. The numbers show first, so it is only noticeable if you scroll right away.
+- **Mountain pages on a phone keep it busy for about 1.3 to 1.8 seconds** while the 3D map starts. The numbers show first, so it is only noticeable if you scroll right away.
 - **Home on a computer downloads about 8.8 MB,** nearly all of it the live 3D map. A still picture would be far lighter. That is a design choice, so it was left alone.
 - **No robots.txt.** Search engines only read it at the very top of a website, `tzigmond.github.io/robots.txt`. A file inside `/upslope/` would be ignored. So we can't point to the sitemap from there or set rules for crawlers. Nothing is blocked today, so this does no harm.
 - **Being on github.io** means sharing an address with everything else there. A custom domain would help people remember it, costs about $10 to $15 a year, and is easiest to move to early.
