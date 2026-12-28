@@ -161,10 +161,19 @@ header {
   outline-offset: -3px;
 }
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 0.24em;
   font-size: 26px;
   font-weight: 800;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.015em;
   text-decoration: none;
+}
+/* Sized from the text, so the symbol and the name always keep the same proportions. */
+.brand svg {
+  flex: none;
+  height: 0.96em;
+  aspect-ratio: 234 / 196;
 }
 #days {
   display: flex;
@@ -645,17 +654,18 @@ header {
 /* Two flags on a phone-sized preview need to be smaller to both fit. */
 @media (max-width: 799px) {
   header {
-    gap: 12px;
+    gap: 10px;
   }
+  /* The logo and all four menu links must fit across a 390 px phone. */
   .brand {
-    font-size: 23px;
+    font-size: 20px;
     flex: none;
   }
   #menu {
-    gap: 8px;
+    gap: 7px;
   }
   #menu a {
-    font-size: 14px;
+    font-size: 13px;
   }
   #days {
     gap: 14px;
@@ -671,18 +681,15 @@ header {
   }
 }
 
-@media (max-width: 380px) {
+/* Small phones have no room for the name too, so they show only the symbol. The name is
+   hidden from sight but not from screen readers. */
+@media (max-width: 389px) {
   .brand {
-    font-size: 21px;
+    font-size: 28px;
   }
-  header {
-    gap: 9px;
-  }
-  #menu {
-    gap: 6px;
-  }
-  #menu a {
-    font-size: 13px;
+  .brand span {
+    position: absolute;
+    clip-path: inset(50%);
   }
 }
 /* List */

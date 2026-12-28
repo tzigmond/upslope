@@ -1,5 +1,5 @@
 /* Makes the pictures people see when a link is shared: img/preview/home.jpg and one per
-   mountain. Also makes img/icon.png for phones, from img/icon.svg.
+   mountain. The logo in them is copied from the header in index.html.
    Run again after adding a mountain, or if the name or look changes:  node tools/preview.mjs
    They show no temperatures, because apps keep old copies for weeks. Needs Chrome. */
 import { browser, serve } from './chrome.mjs';
@@ -14,6 +14,7 @@ try {
   await p.eval(`(async () => {
     const box = document.createElement('div');
     box.innerHTML = '<img><h1></h1><p>What will tomorrow feel like up there?</p><b></b><small></small>';
+    box.append(document.querySelector('.brand svg').cloneNode(true));
     box.querySelector('small').textContent = MAP_CONFIG.credit;
     const style = document.createElement('style');
     style.textContent = \`body{margin:0}#preview{position:fixed;inset:0;overflow:hidden;color:#fff;background:#131838}
@@ -22,7 +23,9 @@ try {
       #preview :is(h1,p,b,small){position:absolute;z-index:1;margin:0;color:#fff}
       #preview h1{left:70px;bottom:325px;width:760px;font-size:100px;font-weight:800;letter-spacing:-.04em;line-height:1}
       #preview p{left:74px;top:330px;width:520px;font-size:42px;font-weight:600;line-height:1.2;color:#ffc4b0}
-      #preview b{left:74px;top:52px;font-size:34px;font-weight:700}
+      #preview svg{position:absolute;z-index:1;left:74px;top:46px;height:52px;aspect-ratio:234/196}
+      #preview.home svg{top:66px;height:120px}
+      #preview b{left:150px;top:52px;font-size:34px;font-weight:700}
       #preview small{right:16px;bottom:12px;font-size:16px}\`;
     box.id = 'preview';
     document.head.append(style);
@@ -33,6 +36,7 @@ try {
     await p.eval(`(async () => {
       const m = M.find(m => slugOf(m) === '${name}'), box = document.getElementById('preview'), img = box.querySelector('img');
       box.querySelector('h1').textContent = m ? m.name : NAMES.full;
+      box.className = m ? '' : 'home'; // Home has no small name, so its symbol is bigger
       box.querySelector('b').textContent = m ? NAMES.full : '';
       img.src = picture(m || M.find(m => m.name === 'Winter Park'));
       await img.decode();
@@ -41,12 +45,8 @@ try {
     await new Promise(r => setTimeout(r, 150));
     await p.shot(`img/preview/${name}.jpg`, { format: 'jpeg', quality: 80 });
   }
-  const icon = await b.page(180, 180);
-  await icon.go(site.url + 'img/icon.svg');
-  await new Promise(r => setTimeout(r, 400));
-  await icon.shot('img/icon.png');
   await b.close();
-  console.log('Made', shots.length, 'pictures and the icon');
+  console.log('Made', shots.length, 'pictures');
 } finally {
   site.stop();
 }

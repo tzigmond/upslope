@@ -1,7 +1,7 @@
 # Upslope
 
 **Names.** "Upslope" is the everyday name: logo, headings, menus, text. "Upslope Snow" is the official name: page titles, search and link previews, README title, footer. Both are set once, at the top of `index.html`. The site used to be called Brr. Only mention Brr to say the name changed. Saved favorites use the key `Upslope`; renaming it resets them.
-- The logo is plain text in our own font and colors. Nothing that looks like a beer brand.
+- The logo is a slope with a ski run down it, colored from a warm village to a cold summit, beside the name in our own font. The symbol is drawn in the header of `index.html`, and `img/icon.svg` and `img/icon.png` are the tab and phone icons. Do not stretch, recolor or flip it. Nothing that looks like a beer brand.
 - Footer: "Upslope Snow. Not affiliated with Upslope Brewing Company, Ikon, Epic or any ski resort."
 
 A free website that tells skiers and snowboarders what tomorrow will really feel like on the mountain. It uses machine learning to correct the weather forecast with measurements from real mountain stations.
