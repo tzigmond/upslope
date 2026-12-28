@@ -220,11 +220,12 @@ async function showTrails() {
     data = await (trailFiles[slugOf(m)] ??= fetch(`data/trails/${slugOf(m)}.json`)
       .then(r => (r.ok ? r.json() : null))
       .catch(() => null));
+  // The scenery and the numbers come first. A slow phone would otherwise freeze for longer.
+  if (data && !map.getSource('trails') && !map.loaded()) await new Promise(ok => map.once('idle', ok));
   if (want !== trailsShown) return; // they moved on while it loaded
   if (data && !map.getSource('trails')) {
     map.addSource('trails', { type: 'geojson', data: trailShapes(m, data), attribution: '' });
-    for (const l of [-1, 0, 1, 2, 3, 'lift']) map.addImage('sign-' + l, trailSign(l), { pixelRatio: 2 });
-    for (const l of trailLayers()) map.addLayer(l);
+    for (const l of trailLayers().filter(l => l.type !== 'symbol')) map.addLayer(l);
     map.on('click', tapTrail);
   } else map.getSource('trails')?.setData(data ? trailShapes(m, data) : { type: 'FeatureCollection', features: [] });
   // The map's own thin lift lines would show twice.
@@ -240,9 +241,10 @@ function tapTrail(e) {
       [e.point.x - r, e.point.y - r],
       [e.point.x + r, e.point.y + r],
     ];
-  const layers = ['trail-lift', 'trail-lift-shut', 'trail-run', 'trail-run-shut', 'trail-names', 'trail-area'];
+  const lines = ['trail-lift', 'trail-lift-shut', 'trail-run', 'trail-run-shut'];
+  if (map.getLayer('trail-names')) lines.push('trail-names');
   let hit = null;
-  for (const l of [layers.slice(0, 5), layers.slice(5)])
+  for (const l of [lines, ['trail-area']])
     hit ??= map.queryRenderedFeatures(e.point, { layers: l })[0] ?? map.queryRenderedFeatures(box, { layers: l })[0];
   tellTrail(hit?.properties);
 }
@@ -311,6 +313,11 @@ function fullTrails(on) {
     );
     close.focus({ preventScroll: true });
     camera(false);
+    // Names and signs are the slowest part, so they load the first time someone opens this.
+    if (!map.getLayer('trail-names')) {
+      for (const l of [-1, 0, 1, 2, 3, 'lift']) map.addImage('sign-' + l, trailSign(l), { pixelRatio: 2 });
+      map.addLayer(trailLayers().find(l => l.type === 'symbol'));
+    }
   } else {
     map.removeControl(trailTools);
     $('trail-open')?.focus({ preventScroll: true });

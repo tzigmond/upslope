@@ -214,7 +214,10 @@ async function getMap() {
   if (asking || !(view === 'map' || view === 'mountain' || (view === 'home' && !phoneSize()))) return;
   asking = true;
   const started = Date.now();
-  while (!M.some(m => m.wx) && !trouble && Date.now() - started < 5000) await new Promise(r => setTimeout(r, 50));
+  // Home's view is of the pick, so it also waits for that. Starting sooner would download all
+  // of Colorado first and then fly to the mountain, which is twice the data.
+  const ready = () => (view === 'home' ? pick : M.some(m => m.wx));
+  while (!ready() && !trouble && Date.now() - started < 5000) await new Promise(r => setTimeout(r, 50));
   document.body.append(
     // Scripts added this way run in any order unless told otherwise.
     el('script', { src: 'pages/trails.js', async: false }),

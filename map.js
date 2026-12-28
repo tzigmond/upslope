@@ -126,7 +126,9 @@ async function startMap() {
     style: mapStyle(),
     attributionControl: false,
     maxPitch: 75,
-    canvasContextAttributes: { antialias: true },
+    // Phone screens are so sharp that smoothing edges adds work and little else.
+    canvasContextAttributes: { antialias: !phone() },
+    pixelRatio: Math.min(devicePixelRatio, phone() ? 2 : 3),
     center: [-106.2, 39.6],
     zoom: 7,
     // One finger scrolls the page, two move the map. Otherwise the map would trap
