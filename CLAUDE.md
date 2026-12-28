@@ -23,7 +23,7 @@ All three should be easy to see on a phone in a few seconds.
 - Free to host on GitHub Pages. No server, no paid APIs, no secret keys. Open-Meteo is free for non-commercial use only, so no ads or charging.
 - Python for data and ML, plain HTML/CSS/JS for the site. One file per page in `pages/`, with the shared pieces in `pages/shared.js`.
 - **Every page has a real address** (`mountains/copper-mountain-co/`), saved as its own file so search engines can read it. After changing `index.html`, `pages/text.js`, `tools/how.html` or `mountains.json`, run `npm run build`. The tests fail if you forget. Visitors' browsers still need no build.
-- Run `npm test` and `npm run format` before every commit.
+- Run `npm test` and `npm run format` before every commit. After changing anything in `ml/`, also run `python -m unittest discover tests`.
 - Never show an accuracy claim that did not come from the held-out test.
 - Credit Open-Meteo, USDA NRCS and OpenStreetMap. Say the site is not affiliated with Upslope Brewing Company, Ikon, Epic or any ski resort.
 - No em dashes in anything written for the site or README.

@@ -98,7 +98,9 @@ def score(lock):
                 rows.append({"station": s["stationTriplet"].split(":")[0], "date": v["date"], "value": v.get("value"), "qcFlag": v.get("qcFlag"), "qaFlag": v.get("qaFlag")})
     m = pd.DataFrame(rows).assign(date=lambda d: pd.to_datetime(d["date"]), value=lambda d: d["value"].astype(float)).sort_values(["station", "date"], ignore_index=True)
     m, _ = clean(m, set(st["place"]))                   # the same rules for broken sensors as in training
-    m = add_local_time(m.dropna(subset=["value"])).set_index(["day", "station", "hour"])["value"]
+    m = add_local_time(m.dropna(subset=["value"]))
+    m = m[m["hour"].isin(HOURS)]                        # on the day clocks go back, 1am happens twice
+    m = m.set_index(["day", "station", "hour"])["value"]
     new = set(st.loc[st["unseen"], "place"])
     for f in due:
         plain, ours, stations = [], [], 0

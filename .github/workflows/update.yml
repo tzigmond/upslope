@@ -5,7 +5,7 @@ on:
   schedule:
     # Twice an hour. GitHub often starts these 5 to 20 minutes late when it is busy,
     # so odd minutes are used to stay away from the rush on the hour.
-    - cron: "11,41 * * * *"
+    - cron: "7,37 * * * *"
   workflow_dispatch:
 permissions:
   contents: write

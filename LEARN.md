@@ -172,3 +172,14 @@ Treat it as text, never as code. Put it in with `textContent` instead of `innerH
 
 **Interview question.** *You are joining two datasets with no shared ID. How do you decide how strict the match should be?*
 Compare what each kind of mistake costs. Here a false match is a safety problem and a missed match is a small gap, so we want high precision and accept lower recall. Then measure both, and keep a list of what did not match.
+
+## 11. Testing the code that keeps score
+
+**What we did.** We wrote tests for hour matching, sensor cleaning and scoring. They use made-up readings where we already know the answer. For example, the truth is set to exactly 2 degrees above the forecast, so the score must be exactly 2. Then we broke the real code on purpose in 10 ways, to see if the tests notice.
+
+**Why.** A website bug is easy to see. A scoring bug is not. If hours were off by one, everything would still run and print a believable number, and it would be wrong.
+
+**What we found.** A real bug. On November 1 the clocks go back, so 1am happens twice in Colorado. The live scoring crashed on that day. Also, one of our 10 deliberate mistakes was missed at first, so we added a test for it. And once, all 10 looked "caught" only because the tests were failing already. Always check that the tests pass before you break something.
+
+**Interview question.** *How do you test a machine learning pipeline when you don't know the right answer?*
+Make small fake data where you do know it. Test the parts that can be exact: time zones, joins, cleaning rules and the score itself. Then break the code on purpose, and see if a test fails.

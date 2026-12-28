@@ -34,8 +34,10 @@ def get(url, tries=8, timeout=60):
                 # Over a free limit. The message says which: minute, hour or day.
                 if "aily" in body:
                     raise SystemExit("Daily limit reached. Run this again tomorrow.")
-                wait = 600 if "ourly" in body else 65
-                print("  limit reached, waiting", wait, "s", flush=True)
+                # "Too many concurrent requests" means its queue for us is full, so wait
+                # longer each time instead of knocking every minute.
+                wait = 600 if "ourly" in body else min(600, 65 * (n + 1)) if "concurrent" in body else 65
+                print(" ", time.strftime("%H:%M"), body[24:90], "| waiting", wait, "s", flush=True)
                 time.sleep(wait)
             elif e.code >= 500:
                 time.sleep(5 * (n + 1))
@@ -158,7 +160,7 @@ def ahead():
             "latitude": r.lat, "longitude": r.lon, "elevation": round(r.feet / 3.28084),
             "hourly": ",".join(names), "start_date": SEASONS[s][0], "end_date": SEASONS[s][1],
             "temperature_unit": "fahrenheit", "wind_speed_unit": "mph", "precipitation_unit": "inch",
-            "timezone": "Etc/GMT+8"}), timeout=300)
+            "timezone": "Etc/GMT+8"}), timeout=300, tries=60)
         assert d["utc_offset_seconds"] == -8 * 3600
         path = where(n, s, r)
         path.parent.mkdir(parents=True, exist_ok=True)
