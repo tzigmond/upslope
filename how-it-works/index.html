@@ -52,7 +52,8 @@
   <!-- This row stays at the top while scrolling. The switch has its own space at the right
        end, so it can never cover the page or be cut off. One button, so any tap switches. -->
   <div id="dayrow"><nav id="days" aria-label="Day"></nav><button id="units"><span data-u="F">°F</span><span data-u="C">°C</span></button></div>
-  <section id="lead" aria-live="polite"><!-- build:lead -->
+  <p id="saved" role="status" hidden></p>
+    <section id="lead" aria-live="polite"><!-- build:lead -->
 
 <!-- /build --></section>
   <section id="stage" aria-label="Map"><img id="still" alt="" hidden><div id="map-box"></div><div id="pins"></div><p id="credit"></p></section>
@@ -74,7 +75,7 @@
       <h2>The snow</h2>
       <p>If a resort lets us read its snow report, we show its number. Otherwise we estimate. Government stations weigh the snow, and about 10 inches of new snow adds 1 inch of water. We average up to three stations within 10 miles and mark the answer "estimate", or "~" in the table. "Next 7 days" is today and the 6 after it, at the summit. When it shows two numbers, the weather models disagree a lot.</p>
       <h2>Lifts and runs</h2>
-      <p>These come from the resort's own report, and we check it each morning and evening. We only use resorts whose rules allow it, which right now is just Copper. Everywhere else says "no data". We never guess what is open.</p>
+      <p>These come from the resorts' own reports, which we check each morning and evening. Copper's comes straight from Copper. Eight others come through Ski Run Scraper, a public project that collects them. Everywhere else, the trail map shows where things are but not whether they are open. We never guess. Trail maps come from OpenStreetMap, which volunteers draw, so always follow the signs, the ropes and ski patrol.</p>
       <h2>The ranking</h2>
       <p>New snow counts the most, then how the season's snowpack compares with normal, then warmth and light wind. The drive counts too, starting from Denver unless you change it. Up to 2 hours it hardly matters, and after that a mountain needs clearly better snow to win. How much each thing counts is our own judgment. A mountain with no snow reading is marked "ranked without snow data" and is never the top pick. Neither is a hill with less than 1,000 ft of rise.</p>
       <h2>How we correct tomorrow's temperature</h2>
@@ -98,7 +99,7 @@
     <section id="about"><!-- build:about -->
 
 <!-- /build --></section>
-    <footer><a class="how-link" href="how-it-works/">How it works, and how accurate it is</a>Weather from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Snow from USDA NRCS SNOTEL stations and Copper Mountain's snow report. Lift and run status from Copper Mountain. Mountains from <a href="https://openskimap.org/">OpenSkiMap</a>. Map from <a href="https://openfreemap.org/">OpenFreeMap</a>, © OpenMapTiles, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Terrain from <a href="https://mapterhorn.com/attribution">Mapterhorn</a>. Forecasts can be wrong, and exposed ridges are often windier than shown.<br><br><span data-name="full">Upslope Snow</span>. Not affiliated with Upslope Brewing Company, Ikon, Epic or any ski resort.</footer>
+    <footer><a class="how-link" href="how-it-works/">How it works, and how accurate it is</a>Weather from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Snow from USDA NRCS SNOTEL stations and Copper Mountain's snow report. Lift and run status from Copper Mountain and, for other resorts, the <a href="https://github.com/jacobschulman/ski-run-scraper">Ski Run Scraper</a> project by Jacob Schulman (MIT License). Mountains from <a href="https://openskimap.org/">OpenSkiMap</a>. Map from <a href="https://openfreemap.org/">OpenFreeMap</a>, © OpenMapTiles, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Terrain from <a href="https://mapterhorn.com/attribution">Mapterhorn</a>. Forest © <a href="https://esa-worldcover.org/">ESA WorldCover</a> project 2021, contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium (CC BY 4.0, changed for this map). Trail maps can be wrong or out of date, so always follow the signs, the ropes and ski patrol. Forecasts can be wrong, and exposed ridges are often windier than shown.<br><br><span data-name="full">Upslope Snow</span>. Not affiliated with Upslope Brewing Company, Ikon, Epic or any ski resort.</footer>
   </main>
 </div>
 <noscript><p class="note">The live numbers need JavaScript. Everything else on this page is above.</p></noscript>

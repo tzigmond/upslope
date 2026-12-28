@@ -4,7 +4,7 @@
      Open-Meteo: hourly forecast at the exact height of the village, middle and summit
      USDA SNOTEL: snow depth, and how much water is in the snowpack
    A scheduled GitHub Action adds the rest: our correction for tomorrow, and lifts,
-   runs and reported snow from resorts that allow it. There is still no server.
+   runs and reported snow. There is still no server.
    ------------------------------------------------------------------------- */
 
 /* The mountains live in mountains.json, so adding one never means touching this
@@ -523,7 +523,7 @@ function live() {
     }
   }));
 }
-const OLD_STATUS = 3; // hours until lifts and runs are marked as old
+const OLD_STATUS = 14; // the job runs twice a day. Hours until lifts and runs are marked as old
 /* What to add to each hour at the village and summit. Only tomorrow has a proven
    correction. Every other day, and a file more than 15 hours old, means no change. */
 function correctionFor(m, d, date) {
@@ -563,6 +563,45 @@ async function models(group) {
 
 /* ---------- Getting data ---------- */
 const asked = new Set();
+/* ---------- Without signal ----------
+   The last good forecast is saved on this device, one small record per mountain, and used
+   only when the weather service can't be reached. sw.js does the same for the pages and maps. */
+let savedAt = null; // when the forecast on screen was saved, or null if it is live
+const SAVED = 'upslope-forecast',
+  savedUrl = m => new URL('saved/' + encodeURIComponent(keyOf(m)), document.baseURI).href;
+async function keep(group) {
+  try {
+    const box = await caches.open(SAVED),
+      at = Date.now();
+    for (const m of group)
+      if (m.wx && !m.saved) {
+        const { wx, stations, recent, snow, deep, models } = m;
+        await box.put(savedUrl(m), new Response(JSON.stringify({ at, wx, stations, recent, snow, deep, models })));
+      }
+  } catch {} // private windows can refuse. Then there is just nothing to fall back on
+}
+/* Days are found by counting from the start of the data, so an old forecast must be moved up
+   to today first. Otherwise Friday's numbers would be shown as Saturday's. */
+function moveUp(wx, today) {
+  const late = Math.round((Date.parse(today) - Date.parse(wx[0].time[PAST * 24].slice(0, 10))) / 864e5);
+  if (late < 0 || late > 2) return null; // too old to be worth trusting
+  return wx.map(h => Object.fromEntries(Object.entries(h).map(([k, v]) => [k, v.slice(late * 24)])));
+}
+async function bringBack(group) {
+  const today = new Date().toLocaleDateString('sv', { timeZone: 'America/Denver' });
+  try {
+    const box = await caches.open(SAVED);
+    for (const m of group) {
+      const old = await (await box.match(savedUrl(m)))?.json(),
+        wx = old && moveUp(old.wx, today);
+      if (!wx) continue;
+      const { at, ...rest } = old;
+      Object.assign(m, rest, { wx, saved: true });
+      savedAt = Math.min(savedAt ?? at, at);
+    }
+  } catch {}
+  return group.some(m => m.wx);
+}
 let waiting = [],
   timer = 0,
   trouble = '',
@@ -591,7 +630,10 @@ async function send() {
       snowDone = true;
       draw();
     });
-    models(group).then(draw);
+    Promise.all([models(group), snow, live()]).then(() => {
+      draw();
+      keep(group);
+    });
   }
 }
 const midOf = m => (m.base + m.top) / 2;
@@ -614,8 +656,11 @@ async function weather(group) {
     if (!r.ok) throw new Error(r.status);
     const data = await r.json();
     group.forEach((m, i) => (m.wx = [0, 1, 2].map(k => data[i * 3 + k].hourly)));
+    group.forEach(m => (m.saved = false));
     trouble = '';
+    savedAt = null;
   } catch (e) {
+    if (await bringBack(group)) return;
     group.forEach(m => asked.delete(m.id)); // allow another try later
     trouble =
       e.message === '429'

@@ -52,7 +52,8 @@
   <!-- This row stays at the top while scrolling. The switch has its own space at the right
        end, so it can never cover the page or be cut off. One button, so any tap switches. -->
   <div id="dayrow"><nav id="days" aria-label="Day"></nav><button id="units"><span data-u="F">°F</span><span data-u="C">°C</span></button></div>
-  <section id="lead" aria-live="polite"><!-- build:lead -->
+  <p id="saved" role="status" hidden></p>
+    <section id="lead" aria-live="polite"><!-- build:lead -->
 <a class="back" href="mountains/">All mountains</a><div class="name"><h1>Beaver Creek</h1></div><p class="soft">Getting the forecast…</p>
 <!-- /build --></section>
   <section id="stage" aria-label="Map"><img id="still" alt="" hidden><div id="map-box"></div><div id="pins"></div><p id="credit"></p></section>
@@ -74,11 +75,11 @@
 <h2>About Beaver Creek</h2>
 <p>Beaver Creek is a ski mountain in Colorado. The village sits at 7,411 ft and the summit at 11,430 ft, a rise of 4,019 ft. It is on the Epic Pass.</p>
 <p>Air usually cools about 3 to 5°F for every 1,000 ft you climb. Here that makes the summit roughly 12 to 20°F colder than the village before any wind. On calm, clear mornings it can flip, because cold air sinks into the valley.</p>
-<p>New snow here is an estimate from government snow stations nearby: Mccoy Park (0.7 miles), Beaver Ck Village (1 mile) and Vail Mountain (8.1 miles).</p>
+<p>New snow here comes from the resort’s own report. If that is missing, we estimate it from government snow stations nearby: Mccoy Park (0.7 miles), Beaver Ck Village (1 mile) and Vail Mountain (8.1 miles).</p>
 <p>The drive on dry roads with no traffic: 1 hr from Silverthorne, 1 hr from Glenwood Springs, 2.5 hrs from Denver, 2.5 hrs from Grand Junction, 2.5 hrs from Boulder, 3.5 hrs from Fort Collins and 3.5 hrs from Colorado Springs.</p>
 <p>Close by: <a href="mountains/vail-co/">Vail</a> (10 miles), <a href="mountains/ski-cooper-co/">Ski Cooper</a> (21 miles) and <a href="mountains/copper-mountain-co/">Copper Mountain</a> (21 miles), measured in a straight line.</p>
 <!-- /build --></section>
-    <footer><a class="how-link" href="how-it-works/">How it works, and how accurate it is</a>Weather from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Snow from USDA NRCS SNOTEL stations and Copper Mountain's snow report. Lift and run status from Copper Mountain. Mountains from <a href="https://openskimap.org/">OpenSkiMap</a>. Map from <a href="https://openfreemap.org/">OpenFreeMap</a>, © OpenMapTiles, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Terrain from <a href="https://mapterhorn.com/attribution">Mapterhorn</a>. Forecasts can be wrong, and exposed ridges are often windier than shown.<br><br><span data-name="full">Upslope Snow</span>. Not affiliated with Upslope Brewing Company, Ikon, Epic or any ski resort.</footer>
+    <footer><a class="how-link" href="how-it-works/">How it works, and how accurate it is</a>Weather from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Snow from USDA NRCS SNOTEL stations and Copper Mountain's snow report. Lift and run status from Copper Mountain and, for other resorts, the <a href="https://github.com/jacobschulman/ski-run-scraper">Ski Run Scraper</a> project by Jacob Schulman (MIT License). Mountains from <a href="https://openskimap.org/">OpenSkiMap</a>. Map from <a href="https://openfreemap.org/">OpenFreeMap</a>, © OpenMapTiles, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Terrain from <a href="https://mapterhorn.com/attribution">Mapterhorn</a>. Forest © <a href="https://esa-worldcover.org/">ESA WorldCover</a> project 2021, contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium (CC BY 4.0, changed for this map). Trail maps can be wrong or out of date, so always follow the signs, the ropes and ski patrol. Forecasts can be wrong, and exposed ridges are often windier than shown.<br><br><span data-name="full">Upslope Snow</span>. Not affiliated with Upslope Brewing Company, Ikon, Epic or any ski resort.</footer>
   </main>
 </div>
 <noscript><p class="note">The live numbers need JavaScript. Everything else on this page is above.</p></noscript>

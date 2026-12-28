@@ -52,7 +52,8 @@
   <!-- This row stays at the top while scrolling. The switch has its own space at the right
        end, so it can never cover the page or be cut off. One button, so any tap switches. -->
   <div id="dayrow"><nav id="days" aria-label="Day"></nav><button id="units"><span data-u="F">°F</span><span data-u="C">°C</span></button></div>
-  <section id="lead" aria-live="polite"><!-- build:lead -->
+  <p id="saved" role="status" hidden></p>
+    <section id="lead" aria-live="polite"><!-- build:lead -->
 <a class="back" href="mountains/">All mountains</a><div class="name"><h1>Eldora</h1></div><p class="soft">Getting the forecast…</p>
 <!-- /build --></section>
   <section id="stage" aria-label="Map"><img id="still" alt="" hidden><div id="map-box"></div><div id="pins"></div><p id="credit"></p></section>
@@ -78,7 +79,7 @@
 <p>The drive on dry roads with no traffic: 1 hr from Boulder, 1.5 hrs from Denver, 2 hrs from Silverthorne, 2 hrs from Fort Collins, 3 hrs from Colorado Springs, 4 hrs from Glenwood Springs and 5.5 hrs from Grand Junction.</p>
 <p>Close by: <a href="mountains/winter-park-co/">Winter Park</a> (11 miles), <a href="mountains/echo-mountain-co/">Echo Mountain</a> (17 miles) and <a href="mountains/granby-ranch-co/">Granby Ranch</a> (18 miles), measured in a straight line.</p>
 <!-- /build --></section>
-    <footer><a class="how-link" href="how-it-works/">How it works, and how accurate it is</a>Weather from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Snow from USDA NRCS SNOTEL stations and Copper Mountain's snow report. Lift and run status from Copper Mountain. Mountains from <a href="https://openskimap.org/">OpenSkiMap</a>. Map from <a href="https://openfreemap.org/">OpenFreeMap</a>, © OpenMapTiles, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Terrain from <a href="https://mapterhorn.com/attribution">Mapterhorn</a>. Forecasts can be wrong, and exposed ridges are often windier than shown.<br><br><span data-name="full">Upslope Snow</span>. Not affiliated with Upslope Brewing Company, Ikon, Epic or any ski resort.</footer>
+    <footer><a class="how-link" href="how-it-works/">How it works, and how accurate it is</a>Weather from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Snow from USDA NRCS SNOTEL stations and Copper Mountain's snow report. Lift and run status from Copper Mountain and, for other resorts, the <a href="https://github.com/jacobschulman/ski-run-scraper">Ski Run Scraper</a> project by Jacob Schulman (MIT License). Mountains from <a href="https://openskimap.org/">OpenSkiMap</a>. Map from <a href="https://openfreemap.org/">OpenFreeMap</a>, © OpenMapTiles, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Terrain from <a href="https://mapterhorn.com/attribution">Mapterhorn</a>. Forest © <a href="https://esa-worldcover.org/">ESA WorldCover</a> project 2021, contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium (CC BY 4.0, changed for this map). Trail maps can be wrong or out of date, so always follow the signs, the ropes and ski patrol. Forecasts can be wrong, and exposed ridges are often windier than shown.<br><br><span data-name="full">Upslope Snow</span>. Not affiliated with Upslope Brewing Company, Ikon, Epic or any ski resort.</footer>
   </main>
 </div>
 <noscript><p class="note">The live numbers need JavaScript. Everything else on this page is above.</p></noscript>

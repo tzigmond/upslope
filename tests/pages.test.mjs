@@ -112,6 +112,8 @@ test('the headline and the table never disagree about new snow', async () => {
 });
 
 test('if the weather service fails, people get a message and a way to try again', async () => {
+  // Nothing saved from an earlier visit.
+  await (await visit()).eval("caches.delete('upslope-forecast')");
   const page = await visit('', {
     extra:
       "const f = fetch; globalThis.fetch = (u, o) => String(u).includes('open-meteo') ? Promise.reject(new Error('down')) : f(u, o);",
@@ -171,5 +173,48 @@ test('the packing list saves ticks and own items, and a friend gets the same lis
     /A friend shared this list, for Sunday, Jan 17/,
   );
   await friend.eval('localStorage.clear()');
+  noErrors();
+});
+
+test('without signal, the last forecast is shown and says when it was saved', async () => {
+  const first = await visit();
+  assert.ok(
+    (await first.until(
+      "caches.open('upslope-forecast').then(b => b.keys()).then(k => (globalThis.n = k.length)), globalThis.n >= 24",
+    )) >= 0,
+  );
+  const offline =
+    "const f = fetch; globalThis.fetch = (u, o) => /open-meteo|usda/.test(u) ? Promise.reject(new Error('down')) : f(u, o);";
+  for (const path of ['', 'mountains/vail-co/']) {
+    const page = await visit(path, { extra: offline });
+    assert.match(await page.eval("document.querySelector('#saved').innerText"), /No connection.*saved/);
+    assert.match(
+      await page.eval("document.querySelector('#list').innerText + document.querySelector('#lead').innerText"),
+      /°/,
+    );
+  }
+  assert.equal(await first.eval("document.querySelector('#saved').hidden"), true);
+});
+
+test('the trail list finds runs and lifts, and its switch hides what is closed', async () => {
+  const page = await visit('mountains/copper-mountain-co/');
+  await page.until("typeof trailPanel === 'function'");
+  const names = await page.eval(`fetch('data/trails/copper-mountain-co.json').then(r => r.json()).then(t => {
+    trailData = trailShapes(open, t);
+    trailPanel();
+    const list = () => document.querySelector('#trail-list').innerText,
+      press = n => document.querySelectorAll('.two button')[n].click(),
+      out = { open: list() };
+    press(1);
+    out.all = list();
+    press(0);
+    Object.assign(document.querySelector('#trail-find'), { value: 'storm' }).oninput();
+    out.found = list();
+    return out;
+  })`);
+  assert.match(names.open, /American Eagle/);
+  assert.doesNotMatch(names.open, /Storm King/);
+  assert.match(names.all, /Storm King/);
+  assert.match(names.found, /Storm King\s+Closed/); // searching finds closed things too, and says so
   noErrors();
 });

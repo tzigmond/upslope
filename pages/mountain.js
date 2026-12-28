@@ -130,11 +130,13 @@ function drawMountain(m) {
           el('div', { className: 'plot', id: 'wind' }),
         ),
         sec('Snow', ...snowSection(m, d)),
+        sec('The week here', weekDays(), el('div', { className: 'plot', id: 'week' })),
         bestHere(m, sec),
       ),
     ),
   );
   charts(d);
+  weekChart(m);
 }
 
 /* The best day at this one mountain, for people who already know where they are going. */
@@ -166,7 +168,22 @@ const statusTable = rows =>
   el(
     'table',
     {},
-    el('tbody', {}, ...rows.map(([name, , state]) => el('tr', {}, el('th', {}, name), el('td', {}, cap(state))))),
+    el(
+      'tbody',
+      {},
+      ...rows.map(([name, , state, more]) =>
+        el(
+          'tr',
+          {},
+          el('th', {}, name),
+          el(
+            'td',
+            {},
+            cap(state === 'resting' ? 'not running now' : state) + (more && more !== 'not_groomed' ? ', ' + more : ''),
+          ),
+        ),
+      ),
+    ),
   );
 function openSection(m) {
   const s = m.status,
@@ -176,17 +193,12 @@ function openSection(m) {
       el(
         'p',
         {},
-        'Status not available. We don’t have a source we are allowed to use for this mountain yet. The map at the top shows where they are.',
+        'We don’t have open or closed status for this mountain yet. The trail map at the top shows where everything is.',
       ),
     );
   else
     out.push(
-      el('p', {}, `${s.lifts.open} of ${s.lifts.total} lifts and ${s.runs.open} of ${s.runs.total} runs are open.`),
-      el(
-        'small',
-        { className: isOld(m) ? 'warn' : '' },
-        `Source: ${s.source}. ${isOld(m) ? 'This is old: updated' : 'Updated'} ${clock(s.checked)}.`,
-      ),
+      ...statusLines(m),
       el('details', {}, el('summary', {}, 'See every lift'), statusTable(s.lift_list)),
       // The same list the trail map draws, for anyone who can't use the map.
       s.run_list ? el('details', {}, el('summary', {}, 'See every run'), statusTable(s.run_list)) : '',
@@ -278,6 +290,68 @@ function warmth() {
   );
   s.value = S.body;
   return s;
+}
+
+/* ---------- The week ----------
+   One column per day: how the village and summit feel, new snow, and the strongest gust.
+   The same numbers as the rest of the page, so nothing here can disagree with them. */
+function weekDays() {
+  const row = el('div', { className: 'week-days' });
+  for (let n = 0; n < 7; n++) {
+    const b = el('button', {
+      textContent: n ? new Date(Date.now() + n * 864e5).toLocaleDateString('en-US', { weekday: 'short' }) : 'Today',
+      onclick: () => ((day = n), draw()),
+    });
+    b.setAttribute('aria-pressed', n === day);
+    b.setAttribute('aria-label', 'Show ' + dayName(n, true));
+    row.append(b);
+  }
+  return row;
+}
+function weekChart(m) {
+  const box = $('week'),
+    days = Array.from({ length: 7 }, (_, n) => skiDay(m, n)),
+    snow = forecastDays(m) || [],
+    W = box.clientWidth,
+    mid = i => ((i + 0.5) * W) / 7,
+    text = (x, y, t, c = '') => `<text class="${c}" x="${x}" y="${y}" text-anchor="middle">${t}</text>`,
+    temps = days.flatMap(d => (d ? [shown(d.am.top.f), shown(d.am.base.f)] : []));
+  if (!temps.length) return;
+  const hi = Math.max(...temps),
+    lo = Math.min(...temps),
+    y = f => 46 + ((hi - f) * 74) / Math.max(hi - lo, 10),
+    most = Math.max(6, ...snow.map(x => x.snow));
+  let s =
+    `<rect class="now" x="${(day * W) / 7}" y="0" width="${W / 7}" height="270" rx="10"/>` +
+    text(4, 14, 'Feels like, 9am to noon', 'lab');
+  for (const [k, up] of [
+    ['base', -11],
+    ['top', 21],
+  ]) {
+    const at = days.map((d, i) => d && [mid(i), y(shown(d.am[k].f)), d.am[k].f]).filter(Boolean),
+      // Whichever is higher that day gets its number above the line, so the two never touch.
+      above = days.map(d => d && d.am.base.f >= d.am.top.f === (k === 'base')).filter(x => x !== null);
+    s += `<polyline class="${k}" points="${at.map(p => p.slice(0, 2)).join(' ')}"/>`;
+    at.forEach(
+      ([a, b, f], i) =>
+        (s += `<circle class="${k}" cx="${a}" cy="${b}" r="4"/>` + text(a, b + (above[i] ? -11 : 21), deg(f), 'name')),
+    );
+  }
+  s += text(4, 166, 'New snow', 'lab');
+  snow.forEach((x, i) => {
+    const h = x.snow >= 0.1 ? Math.max(3, (x.snow / most) * 34) : 0;
+    s += `<rect class="bar" x="${mid(i) - 11}" y="${222 - h}" width="22" height="${h}" rx="3"/>`;
+    s += text(mid(i), 216 - h, x.snow >= 0.95 ? Math.round(x.snow) + '"' : x.snow >= 0.1 ? '&lt;1"' : '0"', 'name');
+  });
+  s += text(4, 244, 'Gusts up top, mph', 'lab');
+  days.forEach((d, i) => d && (s += text(mid(i), 263, (d.gust >= LIFT_WIND ? '⚠ ' : '') + Math.round(d.gust), 'name')));
+  const say = days.map(
+    (d, i) =>
+      d &&
+      `${dayName(i, true)}: summit ${degU(d.am.top.f)}, village ${degU(d.am.base.f)}, snow ${Math.round(snow[i]?.snow || 0)} inches, gusts ${Math.round(d.gust)} mph`,
+  );
+  box.innerHTML = `<svg viewBox="0 0 ${W} 270" height="270" role="img" aria-label="${say.filter(Boolean).join('. ')}">${s}</svg>
+    <p class="week-key"><i class="base"></i>Village <i class="top"></i>Summit</p>`;
 }
 
 /* ---------- Charts ----------

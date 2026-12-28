@@ -92,7 +92,7 @@ Checked December 27, 2026. Each site's robots.txt and terms were read.
 - [ ] Eldora: the same kind of feed, but its site links to Powdr's terms, which ban automated collection. Ask first
 - [ ] Winter Park, Steamboat, A-Basin: Alterra's terms ban bots. Ask first
 - [ ] The four Aspen mountains: terms allow personal use only. Ask first
-- [ ] ski-run-scraper on GitHub: no license, so ask the owner. It reads some resorts with an access token, which we will not reuse
+- [x] ski-run-scraper on GitHub: its README says MIT. We read its published file, credit it, and never use its resort access token
 
 ## Accounts (after the 2025-26 test, plan only for now)
 Optional. The whole site must work without one.
@@ -114,6 +114,11 @@ Do not build these yet. The packing list comes first, after the design pass.
 - [x] Best day this week, on Home and on each mountain's page
 - [x] 15 more Colorado mountains, 24 in all, with an All, Ikon, Epic filter
 - [x] Private check of yesterday's forecast, on the live job's page on GitHub or with `python ml/live.py report`
+- [x] Clearer trail maps for all 24: snow and forest, lift names, villages, lodges, bowls and peaks, a list with search and an Open or All switch
+- [x] Open or closed for 9 mountains, 8 of them through Ski Run Scraper
+- [x] Works without signal: the last forecast, and any trail map someone has opened
+- [x] The week on each mountain's page: temperature, snow and gusts
+- [ ] Aspen, Snowmass, Winter Park, Eldora and Loveland still have no open or closed status
 - [ ] Best hours to ski. Needs a real source for crowds or traffic first, so the reason is not a guess
 - [ ] Drive times to far mountains (Crested Butte, Telluride) look up to an hour too long. Check them against another source
 - [ ] The rest of the Ikon mountains, then Epic and the rest of the US. The other 41 are prepared on the local branch `ikon-mountains`; its `IKON.md` lists what to decide first

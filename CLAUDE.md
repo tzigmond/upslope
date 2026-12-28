@@ -16,7 +16,7 @@ All three should be easy to see on a phone in a few seconds.
 ## Scope
 - **Now:** 24 Colorado mountains, on Ikon, Epic or neither. Left out: Silverton (experts only) and Cuchara, Hesperus, Howelson Hill and Kendall (tiny or rarely open).
 - **Next:** Ikon and Epic mountains in other states. Our correction only counts in Colorado until it is tested elsewhere.
-- One mountain = one entry in `mountains.json`. Adding one should never need code changes. Afterwards run `python ml/live.py places` for the model, `tools/snow_stations.py` for its nearby snow stations, `tools/drive_times.py` for its drive times, `tools/map_points.py` for its 3D labels, `tools/trails.py` for its lifts and runs, `tools/stills.mjs` for its pictures, a `webcams` address if the resort has a camera page, `tools/preview.mjs` for its link preview, and `npm run build` for its page.
+- One mountain = one entry in `mountains.json`. Adding one should never need code changes. Afterwards run `python ml/live.py places` for the model, `tools/snow_stations.py` for its nearby snow stations, `tools/drive_times.py` for its drive times, `tools/map_points.py` for its 3D labels, `tools/trails.py`, `tools/trail_places.py` and `tools/forest.py` for its trail map, `tools/stills.mjs` for its pictures, a `webcams` address if the resort has a camera page, `tools/preview.mjs` for its link preview, and `npm run build` for its page.
 - **Later, do not build yet:** too cold / good / too hot buttons, AI written morning report, I-70 traffic, crowds, phone app.
 
 ## Rules
@@ -115,10 +115,15 @@ Do not use Open-Meteo's past snowfall. It showed under 0.5" at Steamboat when th
 Do not train wind on these USDA stations. At Berthoud Summit the forecast averaged 20 mph and the station measured 3. The likely reason is that these stations sit in sheltered clearings, not that the ridge is calm. A model trained on them would tell people a brutal summit is calm. Show the forecast wind, and only correct it if we find stations on exposed ridges.
 
 ## Lifts, runs and resort reports
-- Only use a resort's feed after reading its terms and robots.txt. Add it as `feed` in `mountains.json`. Today only Copper qualifies. Never get around a block, use someone else's token, or scrape OnTheSnow.
+- Status is a `feed` in `mountains.json`. Copper's own feed is `dor`. Eleven more use `scraper`: the file published by the Ski Run Scraper project (MIT, credited in the footer). I decided to use it on December 27, 2026. We read that one public file, never those resorts' sites. If a resort or the project objects, delete the feed and the map still works.
+- Before adding any other feed, read the resort's terms and robots.txt. Never get around a block, use someone else's token, or scrape OnTheSnow.
+- The three Aspen feeds stopped in April 2026. `tools/status.py` refuses reports older than 20 hours, so they show nothing until they start again. Eldora, Winter Park, Snowmass, Loveland and the small mountains have no feed.
 - `.github/workflows/update.yml` fetches on a schedule and saves to the `data` branch. Visitors' browsers never contact a resort.
-- **Trail map:** OpenStreetMap says where a run is, only the resort says if it is open. Closed is faded and dashed, never color alone. After a resort renames runs, `node tools/trail_names.mjs` lists the ones that no longer match. Do not match them by guessing.
-- Never guess lift or run status. Show the source name and the time, mark it old after 3 hours, and drop it after a day.
+- **Trail map:** OpenStreetMap says where a run is, only the resort says if it is open. Closed is thin, gray and dashed, never color alone. A run missing from the report is pale, so it never looks open. After a resort renames runs, `node tools/trail_names.mjs` lists the ones that no longer match. Do not match them by guessing.
+- Never guess lift or run status. Show the source name and the time, mark it old after 14 hours (the job runs twice a day), and drop it after a day. Telluride only reports lifts while they turn, so before 9:15am its lifts are "not running now", not closed.
+- **Names on the map** come from `tools/trail_places.py`: villages at the foot of a lift, lodges and peaks from OpenStreetMap, bowls from the middle of their own runs. The snow and forest picture comes from `tools/forest.py` (ESA WorldCover). Never place anything by eye.
+- **Without signal:** `sw.js` keeps the pages, and any trail map someone has opened. `weather.js` keeps the last forecast, moves it up to today's date, and says when it was saved. Never show a saved forecast without saying so.
+- The "where am I" button only asks when tapped. The spot stays on the phone.
 
 ## Safety
 Warn clearly about frostbite-level wind chill and strong gusts. When unsure, do not make it sound warmer or calmer than the forecast. Base frostbite warnings and what to wear on the coldest hour at the village, middle or summit, using whichever forecast feels colder, original or corrected.

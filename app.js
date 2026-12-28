@@ -11,6 +11,9 @@ function draw() {
   }
 }
 function drawPage() {
+  // An old forecast must never pass for a live one.
+  $('saved').hidden = !savedAt;
+  if (savedAt) $('saved').textContent = `No connection. This forecast was saved ${clock(savedAt)}.`;
   // Redrawing replaces the buttons, so keyboard focus and scroll are put back.
   const at = document.activeElement,
     row = at?.closest?.('.item, .all tbody tr')?.dataset.id,
@@ -248,6 +251,10 @@ async function getMap() {
     }),
   );
 }
+
+// Saves the site on this device, so it opens without signal. After everything else, so it
+// never slows down the first visit. See sw.js.
+addEventListener('load', () => setTimeout(() => navigator.serviceWorker?.register('sw.js').catch(() => {}), 4000));
 
 const lost = new Set(); // still pictures that failed to load
 (async () => {

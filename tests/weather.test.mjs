@@ -329,3 +329,31 @@ test('a run only gets a status the resort gave to that run', () => {
   for (const n of ['Lower Far West', 'Drain', 'Nowhere', '']) assert.equal(at(n).state, 'unknown', n);
   assert.match(run('statusOf("Drain Pipe", undefined)').say, /not available/);
 });
+
+test('a lift is matched without its number, and is never called closed just because it is night', () => {
+  const at = (name, rows) => run('statusOf(name, rows, true)', { name, rows });
+  const rows = [
+    ["Earl's Express #38", 'quad', 'closed', ''],
+    ['Gondola One #1', 'gondola', 'scheduled', '8:30am to 4pm'],
+    ['Peak 8 SuperConnect Upper', 'quad', 'open', ''],
+    ['Peak 8 SuperConnect Lower', 'quad', 'closed', ''],
+  ];
+  assert.equal(at("Earl's Express Lift", rows).state, 'closed');
+  assert.equal(at('Gondola One', rows).state, 'open');
+  assert.equal(at('Gondola One', rows).more, '8:30am to 4pm');
+  assert.equal(at('Peak 8 SuperConnect Upper', rows).state, 'open');
+  assert.equal(at('Peak 8 SuperConnect Lower', rows).state, 'closed');
+  assert.equal(at('Plunge Lift', [['Plunge Lift', '', 'resting', '']]).state, 'none');
+});
+
+test('a saved forecast is moved up to today, and thrown away when too old', () => {
+  const day0 = Date.parse('2027-01-10T00:00Z'),
+    time = Array.from({ length: 240 }, (_, i) => new Date(day0 + i * 36e5).toISOString().slice(0, 16)),
+    wx = [{ time, temperature_2m: time.map((_, i) => i) }];
+  // Three days of history come first, so this was saved on the 13th.
+  const at = today => run('moveUp(wx, today)', { wx, today });
+  assert.equal(at('2027-01-13')[0].time[72], '2027-01-13T00:00');
+  assert.equal(at('2027-01-14')[0].time[72], '2027-01-14T00:00');
+  assert.equal(at('2027-01-14')[0].temperature_2m[72], 96);
+  assert.equal(at('2027-01-17'), null);
+});

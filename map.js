@@ -227,13 +227,17 @@ function camera(move) {
     }
     // Home's picture is shorter, so step back a little to keep the village in it.
     if (view === 'home') look.zoom -= 0.3;
-    if (trailsFull) look.zoom += 0.35;
+    const pad = phone()
+      ? { top: 120, bottom: 84, left: 12, right: 12 }
+      : { top: 110, bottom: 40, left: 40, right: 390 };
+    if (trailsFull) look = trailCamera(look.bearing, 50, pad);
+    trailLight(trailsFull);
     const to = {
       ...look,
-      pitch: trailsFull ? 55 : 66,
+      pitch: trailsFull ? 50 : 66,
       // The full screen trail map has nothing beside it, so it sits in the middle.
       padding: trailsFull
-        ? { top: 130, bottom: 40, left: 20, right: 20 }
+        ? pad
         : phone()
           ? { top: 60, bottom: 0, left: 0, right: 0 }
           : {
@@ -249,6 +253,7 @@ function camera(move) {
       $('map-box').style.pointerEvents = 'none'; // set after flyTo, which first ends the last flight
     } else map.jumpTo(to);
   } else {
+    trailLight(false);
     map.setTerrain(null); // flat again, which is lighter work for a phone
     map.fitBounds(boundsOf(M), {
       bearing: 0,

@@ -6,15 +6,19 @@
    Reads live/status.json, or the newest one from the data branch, and writes
    data/trails/names-to-check.md. A run on that list is still on the map, but it says
    "The resort does not list its status" instead of guessing. */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import vm from 'node:vm';
 
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const site = vm.createContext({ document: {}, addEventListener() {}, cap: s => s });
 vm.runInContext(read('pages/text.js') + read('pages/trails.js'), site);
-const { nameKey, slugOf } = vm.runInContext('({ nameKey, slugOf })', site);
-const status = JSON.parse(execFileSync('git', ['show', 'origin/data:status.json'], { encoding: 'utf8' })).mountains;
+const { nameKey, liftKey, slugOf } = vm.runInContext('({ nameKey, liftKey, slugOf })', site);
+const status = JSON.parse(
+  existsSync(new URL('../live/status.json', import.meta.url))
+    ? read('live/status.json')
+    : execFileSync('git', ['show', 'origin/data:status.json'], { encoding: 'utf8' }),
+).mountains;
 
 const out = [
   '# Lift and run names to check',
@@ -28,9 +32,10 @@ for (const m of JSON.parse(read('mountains.json')).filter(m => status[`${m.name}
     ['lifts', s.lift_list, map.lifts],
     ['runs', s.run_list, map.runs],
   ]) {
+    const key = what === 'lifts' ? liftKey : nameKey;
     const missing = (a, b) => {
-      const keys = new Set(b.map(x => nameKey(x[0]).key));
-      return [...new Set(a.map(x => x[0]))].filter(n => !keys.has(nameKey(n).key)).sort();
+      const keys = new Set(b.map(x => key(x[0]).key));
+      return [...new Set(a.map(x => x[0]))].filter(n => !keys.has(key(n).key)).sort();
     };
     const names = a => (a.length ? a.map(n => '- ' + (n || '(no name)')).join('\n') : 'None.');
     const a = missing(theirs, ours),

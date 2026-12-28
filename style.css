@@ -1431,17 +1431,26 @@ body:has(#trail-card):not(.trails-full) #trail-open {
 #trail-bar i {
   font-style: normal;
 }
-#trail-bar span:nth-child(1) i {
-  color: #5ad08b;
+#trail-bar .sign-0 {
+  font-size: 19px;
+  line-height: 1;
+  color: #35c476;
 }
-#trail-bar span:nth-child(2) i {
-  color: #5aa7ff;
+#trail-bar .sign-1 {
+  color: #5c9bff;
 }
-#trail-bar span:nth-child(5) i {
-  color: var(--glow);
+#trail-bar .sign-lift,
+#trail-bar .sign-shut {
+  font-weight: 900;
+}
+#trail-bar .sign-lift {
+  color: #ff7a52;
+}
+#trail-bar .sign-shut {
+  color: #a5abd6;
 }
 /* Black on dark blue can't be seen, so black diamonds get a white edge. */
-#trail-bar :is(span:nth-child(3), span:nth-child(4)) i {
+#trail-bar :is(.sign-2, .sign-3) {
   color: #05060f;
   -webkit-text-stroke: 1.5px #fff;
   paint-order: stroke;
@@ -1462,7 +1471,213 @@ body:has(#trail-card):not(.trails-full) #trail-open {
   display: none !important;
 }
 .trails-full .maplibregl-ctrl-top-right {
-  top: 126px;
+  top: 104px;
+}
+.trails-full .maplibregl-ctrl-group button {
+  width: 40px;
+  height: 40px;
+}
+/* The list of runs and lifts: a drawer on a phone, a side panel on a computer. */
+#trail-panel {
+  position: absolute;
+  z-index: 5;
+  inset: auto 0 0;
+  max-height: 72%;
+  display: flex;
+  flex-direction: column;
+  padding: 0 14px 10px;
+  border-radius: 18px 18px 0 0;
+  background: var(--night);
+  border-top: 1px solid #6a73b5;
+}
+#trail-panel:not(.up) > :not(.pull) {
+  display: none;
+}
+#trail-panel .pull {
+  min-height: 52px;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+}
+#trail-panel .pull::after {
+  content: ' ▲';
+  font-size: 12px;
+}
+#trail-panel.up .pull::after {
+  content: ' ▼';
+}
+#trail-panel > p {
+  font-size: 15px;
+}
+.finder {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+.finder input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #6a73b5;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px; /* smaller makes iPhones zoom in */
+}
+.finder .two {
+  display: flex;
+  border: 1px solid #6a73b5;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.finder .two button {
+  min-height: 44px;
+  padding: 0 14px;
+  font-weight: 600;
+}
+.finder .two [aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--night);
+}
+#trail-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#trail-list h3 {
+  margin: 14px 0 2px;
+  font-size: 14px;
+  color: var(--soft);
+}
+#trail-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#trail-list li button {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+#trail-list li small {
+  flex: none;
+  max-width: 55%;
+  text-align: right;
+}
+#trail-list li button:disabled {
+  cursor: default;
+}
+.trails-full #trail-card {
+  bottom: 66px;
+}
+.trails-full .maplibregl-ctrl-bottom-right {
+  bottom: 60px;
+}
+body:has(#trail-panel.up) #trail-card {
+  display: none;
+}
+@media (min-width: 800px) {
+  #trail-bar {
+    right: 350px;
+  }
+  .trails-full .maplibregl-ctrl-top-right {
+    top: 92px;
+    right: 350px;
+  }
+  #trail-panel {
+    inset: 0 0 0 auto;
+    width: 350px;
+    max-height: none;
+    padding: 14px 18px;
+    border-radius: 0;
+    border: 0;
+    border-left: 1px solid #6a73b5;
+  }
+  #trail-panel .pull {
+    display: none;
+  }
+  #trail-panel:not(.up) > :not(.pull) {
+    display: revert;
+  }
+  #trail-panel:not(.up) > .finder {
+    display: flex;
+  }
+  #trail-panel.up ~ #trail-card,
+  body:has(#trail-panel.up) #trail-card {
+    display: flex;
+  }
+  .trails-full #trail-card {
+    bottom: 20px;
+  }
+  .trails-full .maplibregl-ctrl-bottom-right {
+    right: 350px;
+    bottom: 0;
+  }
+}
+/* The week on a mountain's page */
+#week .now {
+  fill: #ffffff14;
+}
+#week .lab {
+  font-size: 12px;
+  text-anchor: start;
+}
+#week .bar {
+  fill: #9adcf5;
+}
+.week-key {
+  font-size: 14px;
+  color: var(--soft);
+}
+.week-key i {
+  display: inline-block;
+  width: 16px;
+  height: 3px;
+  margin: 0 4px 4px 0;
+  border-radius: 2px;
+}
+.week-key i.base {
+  background: var(--village);
+}
+.week-key i.top {
+  margin-left: 14px;
+  background: var(--summit);
+}
+.week-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+.week-days button {
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--soft);
+}
+.week-days [aria-pressed='true'] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--glow);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+/* Always on screen, so nobody takes an old forecast for a live one. */
+#saved {
+  position: fixed;
+  z-index: 40;
+  inset: auto 0 0;
+  padding: 10px 14px;
+  background: #ffb59e;
+  color: #10142f;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
 }
 /* Several mountains sharing one pin. Tap it to zoom in. */
 .pin.group b {

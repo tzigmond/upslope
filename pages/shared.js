@@ -42,6 +42,27 @@ const dayName = (d, long) =>
     : d === 1
       ? 'Tomorrow'
       : new Date(Date.now() + d * 864e5).toLocaleDateString('en-US', { weekday: long ? 'long' : 'short' });
+/* How much is open, who says so, and when. Used on the mountain page and the trail map. */
+function statusLines(m) {
+  const s = m.status;
+  if (!s) return [el('p', { className: 'soft' }, 'Open or closed: we don’t have that for this mountain yet.')];
+  const of = (x, what) => `${x.open} of ${x.total} ${what}`,
+    next = s.lift_list.some(x => x[2] === 'scheduled');
+  return [
+    el(
+      'p',
+      {},
+      s.lifts
+        ? `${of(s.lifts, 'lifts')} ${next ? 'are open or set to run next' : 'are open'}, and ${of(s.runs, 'runs')}.`
+        : `${of(s.runs, 'runs')} are open. This resort only reports its lifts while they run.`,
+    ),
+    el(
+      'small',
+      { className: isOld(m) ? 'warn' : '' },
+      `Source: ${s.source}. ${isOld(m) ? 'This is old: updated' : 'Updated'} ${clock(s.checked)}.`,
+    ),
+  ];
+}
 const when = () => (day < 2 ? dayName(day).toLowerCase() : 'on ' + dayName(day, true));
 const hour = h => (h % 12 || 12) + (h < 12 ? 'am' : 'pm');
 const cap = s => s[0].toUpperCase() + s.slice(1);
